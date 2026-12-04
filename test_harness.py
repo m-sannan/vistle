@@ -14,6 +14,12 @@ import numpy as np
 # Add project root to sys.path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+# Run against a throwaway data folder. Several checks save a fresh VistleConfig,
+# which would otherwise overwrite the real triggers in %LOCALAPPDATA%\Vistle.
+# Must be set before importing vistle.config, which resolves the path at import.
+_HARNESS_DATA_DIR = tempfile.mkdtemp(prefix="vistle_harness_")
+os.environ["VISTLE_DATA_DIR"] = _HARNESS_DATA_DIR
+
 from vistle.config import VistleConfig, PhraseConfig, APPDATA_DIR, CONFIG_PATH
 from vistle.mfcc import MfccExtractor
 from vistle.dtw import dtw_distance

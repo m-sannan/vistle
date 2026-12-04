@@ -19,7 +19,7 @@ def _resolve_data_dir() -> str:
     appdata = os.environ.get("LOCALAPPDATA")
     if appdata:
         target = os.path.join(appdata, "Vistle")
-        legacy = os.path.join(appdata, "Vistle")
+        legacy = os.path.join(appdata, "Whistle")
         if not os.path.exists(target) and os.path.exists(legacy):
             try:
                 import shutil
@@ -88,7 +88,10 @@ class PhraseConfig:
                     except (ValueError, TypeError):
                         cleaned[k] = 2.85
                 elif k == "enabled":
-                    cleaned[k] = bool(v)
+                    if isinstance(v, str):
+                        cleaned[k] = v.strip().lower() not in ("false", "0", "no", "off", "")
+                    else:
+                        cleaned[k] = bool(v)
                 elif k in ("name", "phrase", "action_type"):
                     cleaned[k] = str(v) if v is not None else ""
                 elif k in ("hotkey_spec", "app_path", "process_name", "window_title"):
@@ -142,16 +145,19 @@ class VistleConfig:
                         except Exception:
                             pass
                 phrases = list(reversed(phrases))
-                
-                changed = False
+
                 for p in phrases:
                     # Ensure threshold is set to the natural conversational tempo sweet spot (2.85)
                     if p.threshold > 3.2 or p.threshold < 1.8:
                         p.threshold = 2.85
                         changed = True
 
-                cooldown = data.get("cooldown_ms", 400)
-                if cooldown > 800:
+                try:
+                    cooldown = int(data.get("cooldown_ms", 400))
+                except (TypeError, ValueError):
+                    cooldown = 400
+                    changed = True
+                if cooldown > 800 or cooldown < 0:
                     cooldown = 400
                     changed = True
 

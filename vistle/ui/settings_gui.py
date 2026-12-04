@@ -3,7 +3,7 @@
 from vistle.audio import AudioCapture
 from vistle.config import VistleConfig
 from vistle.template_store import TemplateStore
-from vistle.ui.enrollment_gui import EnrollmentWindow
+from vistle.ui.enrollment_gui import EnrollmentWindow, unknown_keys
 
 
 def _phrase_payload(phrase):
@@ -28,6 +28,7 @@ class SettingsWindow:
         self.audio_capture = audio_capture
         self.config = config
         self.on_config_changed = on_config_changed
+        self.engine = None  # set by TrayApp so the page can show live status
         self.enrollment = enrollment or EnrollmentWindow(
             parent,
             audio_capture,
@@ -95,6 +96,9 @@ class SettingsWindow:
                 if spoken is not None and str(spoken).strip():
                     phrase.phrase = str(spoken).strip()
                 if hotkey is not None and str(hotkey).strip():
+                    bad = unknown_keys(hotkey)
+                    if bad:
+                        return {"ok": False, "error": f"Vistle can't press: {', '.join(bad)}"}
                     phrase.hotkey_spec = str(hotkey).strip()
                 found = phrase
                 break
@@ -105,3 +109,34 @@ class SettingsWindow:
         if self.on_config_changed:
             self.on_config_changed()
         return {"ok": True, "phrase": _phrase_payload(found), "phrases": [_phrase_payload(p) for p in config.phrases]}
+
+    def get_status(self):
+        engine = self.engine
+        if engine is None:
+            return {"ok": False, "error": "Engine not attached"}
+        enabled = len([p for p in self.config.phrases if p.enabled])
+        if engine.is_listening:
+            state = "listening"
+        elif getattr(engine, "_is_listening", False) and getattr(engine, "_is_paused", False):
+            state = "paused"
+        elif getattr(engine, "last_error", None):
+            state = "error"
+        else:
+            state = "stopped"
+        return {"ok": True, "state": state, "phrases": enabled}
+
+    def set_listening(self, on):
+        engine = self.engine
+        if engine is None:
+            return {"ok": False, "error": "Engine not attached"}
+        if on:
+            if getattr(engine, "_is_paused", False) and getattr(engine, "_is_listening", False):
+                engine.resume()
+            else:
+                engine.start()
+        else:
+            engine.stop()
+        status = self.get_status()
+        if on and status.get("state") == "error":
+            status["error"] = "Vistle could not open the microphone."
+        return status

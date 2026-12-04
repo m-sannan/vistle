@@ -159,6 +159,7 @@ class TrayApp:
             on_config_changed=self._reload,
             enrollment=self.enrollment,
         )
+        self.settings.engine = self.engine
 
         if self.config.start_listening_on_launch:
             self.engine.start()

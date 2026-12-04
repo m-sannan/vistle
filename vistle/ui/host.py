@@ -52,6 +52,12 @@ class VistleApi:
     def update_phrase(self, phrase_id, name=None, hotkey=None, spoken=None):
         return self._settings.update_phrase(phrase_id, name=name, hotkey=hotkey, spoken=spoken)
 
+    def get_status(self):
+        return self._settings.get_status()
+
+    def set_listening(self, on):
+        return self._settings.set_listening(bool(on))
+
     def start_enrollment(self):
         return self._enrollment.start_enrollment()
 

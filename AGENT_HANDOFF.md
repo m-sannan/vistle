@@ -129,3 +129,12 @@ python test_harness.py
    - *DSP Math:* NumPy linked against Apple's `Accelerate.framework` (vDSP) executes FFT and DTW at ~0% CPU.
    - *Action Dispatch:* Port `vistle/hotkey.py` to use macOS Quartz Event Services (`CGEventCreateKeyboardEvent` / `CGEventPost`) via `pyobjc-framework-Quartz`.
    - *Mic / Window Guard:* Port `window_monitor.py` to `CGWindowListCopyWindowInfo` to detect Wispr Flow's floating pill on macOS.
+
+## 7. UI redesign notes (ui-apple-flow-redesign)
+
+- `vistle/ui/assets/app.html` is one self-contained page. Inter is bundled at `assets/fonts/` (OFL) so Windows renders the same type as the screenshots.
+- New page calls: `get_status()` and `set_listening(on)`. They go through `SettingsWindow.engine`, which `TrayApp.run()` sets. The black pill at the top shows the real engine state and pauses or resumes on click.
+- New trigger is two steps: pick a preset tile (or Custom), then three takes. The page calls the same `reset_enrollment` / `start_enrollment` / `stop_sample` / `save_phrase` as before.
+- `save_phrase` and `update_phrase` now refuse key names that `VK_MAP` cannot press.
+- Only triggers for Wispr Flow (name contains "wispr" or the default `ctrl+windows+space`) wait for a Wispr window. Other triggers resume after the short fallback.
+- `test_harness.py` now runs in a temp `VISTLE_DATA_DIR`. Before this it overwrote the real `%LOCALAPPDATA%\Vistle\config.json` and left it empty.

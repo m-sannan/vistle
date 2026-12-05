@@ -62,6 +62,14 @@ jobs:
           Get-Content $out
           if ($p.ExitCode -ne 0) { throw "selftest exit code $($p.ExitCode)" }
           if (-not (Select-String -Path $out -Pattern "VISTLE SELFTEST OK" -Quiet)) { throw "selftest failed" }
+      - name: Launch smoke test (app stays up for 20s)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\Vistle\Vistle.exe" -PassThru
+          Start-Sleep -Seconds 20
+          if ($p.HasExited) { throw "Vistle.exe exited early with code $($p.ExitCode)" }
+          Stop-Process -Id $p.Id -Force
+          Write-Host "Vistle.exe was still running after 20s"
       - name: Portable zip
         shell: pwsh
         run: |
@@ -129,6 +137,17 @@ jobs:
           /usr/libexec/PlistBuddy -c "Print :NSMicrophoneUsageDescription" dist/Vistle.app/Contents/Info.plist
           codesign --verify --deep --verbose=2 dist/Vistle.app
           file dist/Vistle.app/Contents/MacOS/Vistle
+      - name: Launch smoke test (app stays up for 20s)
+        run: |
+          log="$RUNNER_TEMP/launch.log"
+          dist/Vistle.app/Contents/MacOS/Vistle > "$log" 2>&1 &
+          pid=$!
+          sleep 20
+          if ! kill -0 $pid 2>/dev/null; then
+            echo "Vistle exited early"; cat "$log"; exit 1
+          fi
+          kill $pid || true
+          echo "Vistle was still running after 20s. Log:"; cat "$log"
       - name: Collect
         run: mkdir -p dist/release && cp dist/*.dmg dist/release/
       - uses: actions/upload-artifact@v4

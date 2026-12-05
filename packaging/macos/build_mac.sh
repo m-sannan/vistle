@@ -11,6 +11,13 @@ rm -rf dist/dmg && mkdir -p dist/dmg
 cp -R dist/Vistle.app dist/dmg/
 cp LICENSE dist/dmg/LICENSE.txt
 ln -s /Applications dist/dmg/Applications
-DMG="dist/Vistle-${VERSION}-mac-arm64-beta-unsigned.dmg"
+# numpy/scipy ship separate arm64 and x86_64 wheels, so there is no universal2
+# build: one dmg per architecture, built on a runner of that architecture.
+case "$(uname -m)" in
+  arm64) ARCH=arm64 ;;
+  x86_64) ARCH=intel ;;
+  *) ARCH=$(uname -m) ;;
+esac
+DMG="dist/Vistle-${VERSION}-mac-${ARCH}-beta-unsigned.dmg"
 hdiutil create -volname "Vistle ${VERSION}" -srcfolder dist/dmg -ov -format UDZO "$DMG"
 echo "Built $DMG"

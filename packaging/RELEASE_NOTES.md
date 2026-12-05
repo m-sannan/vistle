@@ -8,7 +8,10 @@ Vistle listens on your computer for a short phrase you teach it, then presses th
 |---|---|
 | Windows 10/11 installer | `VistleSetup-0.2.0.exe` |
 | Windows portable (no install) | `Vistle-0.2.0-windows-portable.zip` |
-| Mac (Apple Silicon), **unsigned beta** | `Vistle-0.2.0-mac-arm64-beta-unsigned.dmg` |
+| Mac with Apple Silicon (M1, M2, M3, M4), **unsigned beta** | `Vistle-0.2.0-mac-arm64-beta-unsigned.dmg` |
+| Mac with Intel chip (2020 and older), **unsigned beta** | `Vistle-0.2.0-mac-intel-beta-unsigned.dmg` |
+
+Not sure which Mac you have? Apple menu → About This Mac. "Chip: Apple M…" means arm64. "Processor: … Intel …" means Intel.
 
 ## Install on Windows
 
@@ -21,7 +24,7 @@ Portable: unzip `Vistle-0.2.0-windows-portable.zip` anywhere and run `Vistle\Vis
 
 ## Install on Mac (unsigned beta)
 
-1. Open the `.dmg` and drag **Vistle** to **Applications**.
+1. Download the `.dmg` for your chip (arm64 for Apple M-series, intel for Intel), open it and drag **Vistle** to **Applications**.
 2. The app is not signed or notarized yet. The first time, macOS blocks it:
    - **Right-click (or Control-click) Vistle in Applications and choose Open**, then Open again.
    - On macOS 15 Sequoia and later that may not be offered. Try to open Vistle once, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Vistle.

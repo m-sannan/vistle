@@ -11,7 +11,8 @@ Runs on your computer. Audio is never saved or sent.
 | | |
 |---|---|
 | Windows 10/11 | `VistleSetup-<version>.exe` (installer) or the portable `.zip` |
-| Mac (Apple Silicon) | `Vistle-<version>-mac-arm64-beta-unsigned.dmg`, **unsigned beta** |
+| Mac, Apple Silicon (M1–M4) | `Vistle-<version>-mac-arm64-beta-unsigned.dmg`, **unsigned beta** |
+| Mac, Intel | `Vistle-<version>-mac-intel-beta-unsigned.dmg`, **unsigned beta** |
 
 ### Install on Windows
 1. Run `VistleSetup-<version>.exe`.
@@ -20,7 +21,7 @@ Runs on your computer. Audio is never saved or sent.
 4. Click **New trigger**, pick an app, say the phrase three times, save.
 
 ### Install on Mac (unsigned beta)
-1. Open the `.dmg` and drag **Vistle** into **Applications**.
+1. Pick the `.dmg` for your chip (Apple menu → About This Mac: "Apple M…" = arm64, "Intel" = intel), open it and drag **Vistle** into **Applications**.
 2. First launch is blocked because the app isn't signed or notarized:
    - Right-click (Control-click) Vistle → **Open** → **Open**, or
    - on macOS 15 and later: try to open it once, then **System Settings → Privacy & Security → Open Anyway**.
@@ -67,7 +68,7 @@ The harness swaps in a silent microphone so it runs on machines without one (CI)
 GitHub Actions (`.github/workflows/build.yml`) builds everything on every push, and pushing a `v*` tag publishes a GitHub Release:
 
 - **Windows:** PyInstaller (`Vistle.spec`), then Inno Setup (`packaging/windows/vistle.iss`), giving `VistleSetup-<version>.exe` and a portable zip.
-- **Mac:** PyInstaller → `Vistle.app` → `.dmg` (`packaging/macos/build_mac.sh`).
+- **Mac:** PyInstaller → `Vistle.app` → `.dmg` (`packaging/macos/build_mac.sh`), built twice: arm64 on `macos-latest` and Intel on `macos-15-intel`. There's no universal2 build because numpy and scipy ship separate wheels per architecture.
 
 Local Windows build: `build_exe.bat`. Local Mac build: `packaging/macos/build_mac.sh`.
 

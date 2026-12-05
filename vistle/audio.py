@@ -4,7 +4,7 @@ import numpy as np
 try:
     import sounddevice as sd
     SOUNDDEVICE_ERROR = None
-except (OSError, ImportError) as _exc:
+except Exception as _exc:  # OSError, ImportError, sounddevice.PortAudioError
     # No PortAudio or no audio server (e.g. a headless Linux box). Vistle still
     # imports; starting the microphone then fails with a clear message.
     sd = None

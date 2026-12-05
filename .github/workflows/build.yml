@@ -68,8 +68,19 @@ jobs:
           $p = Start-Process -FilePath "dist\Vistle\Vistle.exe" -PassThru
           Start-Sleep -Seconds 20
           if ($p.HasExited) { throw "Vistle.exe exited early with code $($p.ExitCode)" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          New-Item -ItemType Directory -Force -Path screens | Out-Null
+          $bmp.Save("screens\windows-launch.png")
           Stop-Process -Id $p.Id -Force
           Write-Host "Vistle.exe was still running after 20s"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screens-windows
+          path: screens/*
       - name: Portable zip
         shell: pwsh
         run: |
@@ -140,14 +151,19 @@ jobs:
       - name: Launch smoke test (app stays up for 20s)
         run: |
           log="$RUNNER_TEMP/launch.log"
-          dist/Vistle.app/Contents/MacOS/Vistle > "$log" 2>&1 &
+          PYTHONUNBUFFERED=1 dist/Vistle.app/Contents/MacOS/Vistle > "$log" 2>&1 &
           pid=$!
           sleep 20
+          mkdir -p screens && screencapture -x screens/macos-launch.png || true
           if ! kill -0 $pid 2>/dev/null; then
             echo "Vistle exited early"; cat "$log"; exit 1
           fi
           kill $pid || true
           echo "Vistle was still running after 20s. Log:"; cat "$log"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screens-macos
+          path: screens/*
       - name: Collect
         run: mkdir -p dist/release && cp dist/*.dmg dist/release/
       - uses: actions/upload-artifact@v4

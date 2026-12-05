@@ -9,6 +9,7 @@ python -m PyInstaller --noconfirm --clean Vistle.spec
 codesign --force --deep --sign - dist/Vistle.app
 rm -rf dist/dmg && mkdir -p dist/dmg
 cp -R dist/Vistle.app dist/dmg/
+cp LICENSE dist/dmg/LICENSE.txt
 ln -s /Applications dist/dmg/Applications
 DMG="dist/Vistle-${VERSION}-mac-arm64-beta-unsigned.dmg"
 hdiutil create -volname "Vistle ${VERSION}" -srcfolder dist/dmg -ov -format UDZO "$DMG"

@@ -24,7 +24,7 @@ a = Analysis(
     pathex=["."],
     binaries=[],
     # The page, its fonts and anything else under assets/ (app.html loads fonts/ relatively).
-    datas=[("vistle/ui/assets", "vistle/ui/assets")],
+    datas=[("vistle/ui/assets", "vistle/ui/assets"), ("LICENSE", ".")],
     hiddenimports=hiddenimports,
     hookspath=[],
     runtime_hooks=[],

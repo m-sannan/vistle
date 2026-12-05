@@ -21,6 +21,7 @@ OutputBaseFilename=VistleSetup-{#AppVersion}
 SetupIconFile=..\icons\vistle.ico
 UninstallDisplayIcon={app}\Vistle.exe
 UninstallDisplayName=Vistle
+LicenseFile=..\..\LICENSE
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -34,6 +35,7 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 
 [Files]
 Source: "..\..\dist\Vistle\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\Vistle"; Filename: "{app}\Vistle.exe"

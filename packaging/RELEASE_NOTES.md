@@ -38,4 +38,6 @@ Portable: unzip `Vistle-0.2.0-windows-portable.zip` anywhere and run `Vistle\Vis
 - **Unsigned builds**, hence the SmartScreen and Gatekeeper steps above.
 - On Mac, Vistle can't see the Wispr Flow window, so it starts listening again about 5 seconds after a trigger, or sooner if you press Esc, Return or the shortcut.
 
+Vistle is open source under the MIT license.
+
 Your triggers are stored in `%LOCALAPPDATA%\Vistle` (Windows) or `~/Library/Application Support/Vistle` (Mac). Uninstalling keeps them.

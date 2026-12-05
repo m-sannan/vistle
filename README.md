@@ -94,4 +94,4 @@ test_harness.py            Ralph harness
 ```
 
 ## License
-No license has been chosen yet.
+MIT, see [LICENSE](LICENSE). Copyright (c) 2026 Mohammed Sannan. The bundled Inter font is under the SIL Open Font License (`vistle/ui/assets/fonts/LICENSE-Inter.txt`).

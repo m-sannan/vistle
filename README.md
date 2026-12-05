@@ -14,6 +14,8 @@ Runs on your computer. Audio is never saved or sent.
 | Mac, Apple Silicon (M1–M4) | `Vistle-<version>-mac-arm64-beta-unsigned.dmg`, **unsigned beta** |
 | Mac, Intel | `Vistle-<version>-mac-intel-beta-unsigned.dmg`, **unsigned beta** |
 
+Mac builds need macOS 14 Sonoma or later.
+
 ### Install on Windows
 1. Run `VistleSetup-<version>.exe`.
 2. The build isn't code-signed yet. If SmartScreen says "Windows protected your PC", click **More info → Run anyway**.

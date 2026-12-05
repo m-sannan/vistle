@@ -64,7 +64,7 @@ if IS_MAC:
             "CFBundleDisplayName": "Vistle",
             "CFBundleShortVersionString": VERSION,
             "CFBundleVersion": VERSION,
-            "LSMinimumSystemVersion": "11.0",
+            "LSMinimumSystemVersion": "14.0",  # numpy/scipy wheels are built for macOS 14+
             "NSHighResolutionCapable": True,
             "NSMicrophoneUsageDescription": "Vistle listens on this Mac for the phrases you teach it. Audio is turned into numbers in memory and never saved or sent anywhere.",
             "NSAppleEventsUsageDescription": "Vistle shows a short message if it is already running.",

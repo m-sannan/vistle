@@ -11,6 +11,8 @@ Vistle listens on your computer for a short phrase you teach it, then presses th
 | Mac with Apple Silicon (M1, M2, M3, M4), **unsigned beta** | `Vistle-0.2.0-mac-arm64-beta-unsigned.dmg` |
 | Mac with Intel chip (2020 and older), **unsigned beta** | `Vistle-0.2.0-mac-intel-beta-unsigned.dmg` |
 
+Both Mac builds need **macOS 14 Sonoma or later** (every Intel Mac from 2018 onward can run it).
+
 Not sure which Mac you have? Apple menu → About This Mac. "Chip: Apple M…" means arm64. "Processor: … Intel …" means Intel.
 
 ## Install on Windows

@@ -11,6 +11,13 @@ import tempfile
 import threading
 import numpy as np
 
+# Windows consoles default to cp1252, which cannot print the check marks below.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 # Add project root to sys.path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -52,6 +59,9 @@ if os.environ.get("VISTLE_HARNESS_REAL_AUDIO") != "1":
         def close(self):
             pass
 
+    if _vistle_audio.sd is None:
+        import types as _types
+        _vistle_audio.sd = _types.SimpleNamespace(query_devices=lambda: [])
     _vistle_audio.sd.InputStream = _SilentInputStream
 
 

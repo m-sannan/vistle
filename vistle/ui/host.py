@@ -19,8 +19,11 @@ _state = {
 
 
 def _page_url(view: str) -> str:
+    # No query string: WebView2 in the frozen Windows build treated
+    # "app.html?view=..." as a file name and showed "File not found".
+    # The page asks get_start_view() instead.
     html = Path(__file__).resolve().parent / "assets" / "app.html"
-    return html.as_uri() + "?view=" + view
+    return html.as_uri()
 
 
 def _edge_or_default(start):
@@ -57,6 +60,9 @@ class VistleApi:
 
     def set_listening(self, on):
         return self._settings.set_listening(bool(on))
+
+    def get_start_view(self):
+        return {"ok": True, "view": _state.get("start_view") or "hub"}
 
     def get_platform(self):
         return {"ok": True, "platform": sys.platform}
@@ -151,6 +157,7 @@ def launch(enrollment, settings, start_view="hub"):
             reveal(start_view)
             return
         _state["started"] = True
+        _state["start_view"] = start_view
         _state["enrollment"] = enrollment
         _state["settings"] = settings
 

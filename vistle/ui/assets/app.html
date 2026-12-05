@@ -1160,7 +1160,10 @@
         } catch (e) {}
       }
       await refresh();
-      const view = new URLSearchParams(location.search).get('view');
+      let view = new URLSearchParams(location.search).get('view');
+      if (!view && api && typeof api.get_start_view === 'function') {
+        try { const r = await api.get_start_view(); view = r && r.view; } catch (e) {}
+      }
       if (view === 'enroll') openSheet();
       clearInterval(statusTimer);
       statusTimer = setInterval(() => { if (!document.hidden) pollStatus(); }, 1500);

@@ -58,6 +58,9 @@ class VistleApi:
     def set_listening(self, on):
         return self._settings.set_listening(bool(on))
 
+    def get_platform(self):
+        return {"ok": True, "platform": sys.platform}
+
     def start_enrollment(self):
         return self._enrollment.start_enrollment()
 
@@ -160,7 +163,9 @@ def launch(enrollment, settings, start_view="hub"):
         height=720,
         min_size=(860, 620),
         background_color="#F7F5F0",
-        hidden=(start_view != "enroll"),
+        # Windows starts hidden in the tray. On macOS a hidden first window looks
+        # like a failed launch, so the hub opens.
+        hidden=(start_view != "enroll") and sys.platform == "win32",
         text_select=True,
     )
     _state["window"] = window

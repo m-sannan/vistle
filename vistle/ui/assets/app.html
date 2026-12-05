@@ -312,6 +312,20 @@
     .empty h2 { font-size: 22px; font-weight: 680; letter-spacing: -0.025em; }
     .empty p { color: var(--ink-2); font-size: 14px; max-width: 420px; margin: 8px auto 24px; }
 
+    /* macOS first-run hint */
+    .hint-card {
+      display: none; gap: 14px; align-items: flex-start;
+      background: var(--card); border-radius: var(--r-lg);
+      box-shadow: var(--shadow-1), 0 0 0 1px var(--line);
+      padding: 16px 18px; margin-bottom: 18px;
+      animation: rise .4s var(--ease);
+    }
+    .hint-card.show { display: flex; }
+    .hint-card .glyph { background: var(--amber-bg); color: var(--amber-ink); flex-shrink: 0; }
+    .hint-card ol { margin: 6px 0 0 18px; color: var(--ink-2); font-size: 12.5px; line-height: 1.6; }
+    .hint-card b { color: var(--ink); font-weight: 600; }
+    .hint-card .x { margin-left: auto; flex-shrink: 0; }
+
     /* Privacy view */
     .panel { background: var(--card); border-radius: var(--r-lg); box-shadow: var(--shadow-1), 0 0 0 1px var(--line); overflow: hidden; }
     .row { display: flex; align-items: center; gap: 14px; padding: 16px 18px; }
@@ -527,6 +541,20 @@
             <button type="button" data-filter="off">Off <em id="cOff">0</em></button>
           </div>
         </div>
+        <div class="hint-card" id="macHint" role="note">
+          <div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg></div>
+          <div>
+            <div class="row-title">Two permissions on your Mac</div>
+            <ol>
+              <li><b>Microphone</b>: allow Vistle when macOS asks.</li>
+              <li><b>Accessibility</b>: System Settings → Privacy &amp; Security → Accessibility → turn on Vistle. Without it, macOS drops the key presses.</li>
+              <li><b>Wispr Flow</b>: in Flow → Settings → Shortcuts, set Hands-free to <b>⌃ ⌥ Space</b> (Control + Option + Space). That is what the Wispr preset presses.</li>
+            </ol>
+          </div>
+          <button class="x" id="macHintClose" type="button" aria-label="Hide">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
         <div id="triggerGrid" class="grid"></div>
       </section>
 
@@ -534,7 +562,7 @@
         <div class="head">
           <div>
             <h1>Privacy</h1>
-            <p class="lede">Everything happens on this PC. There is no account and no cloud.</p>
+            <p class="lede">Everything happens on this computer. There is no account and no cloud.</p>
           </div>
         </div>
         <div class="panel">
@@ -645,7 +673,7 @@
 
   <script>
     const TOTAL = 3;
-    const PRESETS = [
+    const PRESETS_WIN = [
       { key: 'wispr',   name: 'Wispr Flow',      sub: 'Start dictation', label: 'Open Wispr Flow',  say: 'Hey Wispr',    keys: 'ctrl+windows+space', glyph: 'W' },
       { key: 'chatgpt', name: 'ChatGPT Voice',   sub: 'Talk to ChatGPT', label: 'ChatGPT voice',    say: 'Talk to me',   keys: 'ctrl+shift+v',       glyph: 'G' },
       { key: 'snip',    name: 'Snipping Tool',   sub: 'Grab the screen', label: 'Screenshot',       say: 'Snap this',    keys: 'windows+shift+s',    glyph: 'S' },
@@ -653,13 +681,30 @@
       { key: 'desktop', name: 'Show desktop',    sub: 'Hide windows',    label: 'Show desktop',     say: 'Clear screen', keys: 'windows+d',          glyph: 'D' },
       { key: 'custom',  name: 'Custom',          sub: 'Any shortcut',    label: '',                 say: '',             keys: '',                   glyph: '+' },
     ];
+    // Mac: Flow's default hands-free key is Fn+Space, which a synthetic key press
+    // may not reproduce. The preset presses Ctrl+Opt+Space; the hint card tells
+    // the user to set that in Flow once.
+    const PRESETS_MAC = [
+      { key: 'wispr',   name: 'Wispr Flow',      sub: 'Start dictation', label: 'Open Wispr Flow',  say: 'Hey Wispr',    keys: 'ctrl+alt+space',     glyph: 'W' },
+      { key: 'snip',    name: 'Screenshot',      sub: 'Capture tools',   label: 'Screenshot',       say: 'Snap this',    keys: 'cmd+shift+5',        glyph: 'S' },
+      { key: 'spot',    name: 'Spotlight',       sub: 'Search your Mac', label: 'Spotlight',        say: 'Find it',      keys: 'cmd+space',          glyph: 'F' },
+      { key: 'chatgpt', name: 'ChatGPT',         sub: 'Open chat bar',   label: 'ChatGPT',          say: 'Talk to me',   keys: 'alt+space',          glyph: 'G' },
+      { key: 'mission', name: 'Mission Control', sub: 'See all windows', label: 'Mission Control',  say: 'Show windows', keys: 'ctrl+up',            glyph: 'M' },
+      { key: 'custom',  name: 'Custom',          sub: 'Any shortcut',    label: '',                 say: '',             keys: '',                   glyph: '+' },
+    ];
+    let PLATFORM = /Mac/i.test(navigator.platform || '') ? 'darwin' : 'win32';
+    let PRESETS = PLATFORM === 'darwin' ? PRESETS_MAC : PRESETS_WIN;
+    const isMac = () => PLATFORM === 'darwin';
     // Keys Vistle can press. Matches VK_MAP in vistle/hotkey.py.
     const CODE_MAP = {
       Space: 'space', Enter: 'enter', Tab: 'tab', Escape: 'esc', Backspace: 'backspace',
       Delete: 'delete', Insert: 'insert', Home: 'home', End: 'end', PageUp: 'pageup', PageDown: 'pagedown',
       ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', CapsLock: 'capslock',
     };
-    const CAP_LABEL = { ctrl: 'Ctrl', control: 'Ctrl', alt: 'Alt', shift: 'Shift', windows: 'Win', win: 'Win', super: 'Win', meta: 'Win',
+    const CAP_LABEL_MAC = { ctrl: '⌃', control: '⌃', alt: '⌥', opt: '⌥', option: '⌥', shift: '⇧', cmd: '⌘', command: '⌘',
+      windows: '⌘', win: '⌘', super: '⌘', meta: '⌘', fn: 'fn', space: 'Space', enter: '↩', esc: 'esc', escape: 'esc', tab: '⇥',
+      backspace: '⌫', up: '↑', down: '↓', left: '←', right: '→' };
+    const CAP_LABEL = { cmd: 'Win', command: 'Win', opt: 'Alt', option: 'Alt', ctrl: 'Ctrl', control: 'Ctrl', alt: 'Alt', shift: 'Shift', windows: 'Win', win: 'Win', super: 'Win', meta: 'Win',
       space: 'Space', enter: '↵', esc: 'Esc', escape: 'Esc', tab: 'Tab', backspace: '⌫', up: '↑', down: '↓', left: '←', right: '→' };
 
     let api = null;
@@ -680,7 +725,8 @@
       const parts = String(spec || '').split('+').map(s => s.trim()).filter(Boolean);
       return parts.map(k => {
         const low = k.toLowerCase();
-        const label = CAP_LABEL[low] || (k.length === 1 ? k.toUpperCase() : k.charAt(0).toUpperCase() + k.slice(1));
+        const map = isMac() ? CAP_LABEL_MAC : CAP_LABEL;
+        const label = map[low] || (k.length === 1 ? k.toUpperCase() : k.charAt(0).toUpperCase() + k.slice(1));
         return `<span class="cap">${esc(label)}</span>`;
       }).join('');
     }
@@ -707,7 +753,7 @@
         text.innerHTML = 'Paused <span class="sub">· your app has the mic</span>';
       } else if (state === 'error') {
         isl.classList.add('off');
-        text.innerHTML = 'Mic unavailable <span class="sub">· check Windows settings</span>';
+        text.innerHTML = `Mic unavailable <span class="sub">· check ${isMac() ? 'System Settings' : 'Windows settings'}</span>`;
       } else if (state === 'stopped') {
         isl.classList.add('off');
         text.innerHTML = 'Not listening <span class="sub">· click to start</span>';
@@ -722,8 +768,19 @@
       if (!api || typeof api.get_status !== 'function') { paintIsland('unknown'); return; }
       try {
         const s = await api.get_status();
-        if (s && s.ok) paintIsland(s.state, s.phrases);
+        if (s && s.ok) {
+          paintIsland(s.state, s.phrases);
+          if (s.platform === 'darwin') paintMacHint(s.accessibility);
+        }
       } catch (e) { paintIsland('unknown'); }
+    }
+
+    function paintMacHint(accessibilityOk) {
+      let dismissed = false;
+      try { dismissed = localStorage.getItem('vistle.macHint') === 'hidden'; } catch (e) {}
+      // Always come back while Accessibility is missing; otherwise respect "hide".
+      const show = isMac() && (accessibilityOk === false || !dismissed);
+      $('macHint').classList.toggle('show', show);
     }
 
     async function onIsland() {
@@ -765,7 +822,7 @@
         grid.style.display = 'block';
         grid.innerHTML = `
           <div class="empty">
-            <div class="demo">“Hey Wispr” <span class="arrow">→</span> <span class="caps">${capsHtml('ctrl+windows+space')}</span></div>
+            <div class="demo">“Hey Wispr” <span class="arrow">→</span> <span class="caps">${capsHtml(PRESETS[0].keys)}</span></div>
             <h2>Teach Vistle your first phrase</h2>
             <p>Pick an app, say the phrase three times, and from then on your voice presses the shortcut for you.</p>
             <button class="btn-primary" type="button" data-act="add">Set up in 30 seconds</button>
@@ -880,7 +937,7 @@
       if (e.ctrlKey) parts.push('ctrl');
       if (e.altKey) parts.push('alt');
       if (e.shiftKey) parts.push('shift');
-      if (e.metaKey) parts.push('windows');
+      if (e.metaKey) parts.push(isMac() ? 'cmd' : 'windows');
       const c = e.code || '';
       let key = null;
       if (/^Key[A-Z]$/.test(c)) key = c.slice(3).toLowerCase();
@@ -1047,7 +1104,7 @@
       const btn = $('btnSave');
       btn.disabled = true;
       try {
-        const res = await api.save_phrase(name, spoken, hotkey || 'ctrl+windows+space');
+        const res = await api.save_phrase(name, spoken, hotkey || (isMac() ? 'ctrl+alt+space' : 'ctrl+windows+space'));
         if (!res || res.ok === false) { toast((res && res.error) || 'Could not save.'); btn.disabled = false; return; }
         $('scrim').classList.remove('open');
         sampleCount = 0; ready = false;
@@ -1071,6 +1128,10 @@
     $('btnRecord').addEventListener('click', onRecord);
     $('btnSave').addEventListener('click', onSave);
     $('island').addEventListener('click', onIsland);
+    $('macHintClose').addEventListener('click', () => {
+      try { localStorage.setItem('vistle.macHint', 'hidden'); } catch (e) {}
+      $('macHint').classList.remove('show');
+    });
     $('fldName').addEventListener('input', paintSelected);
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && $('scrim').classList.contains('open') && document.activeElement !== $('fldHotkey')) closeSheet();
@@ -1085,6 +1146,19 @@
 
     async function boot() {
       api = window.pywebview && window.pywebview.api;
+      if (api && typeof api.get_platform === 'function') {
+        try {
+          const p = await api.get_platform();
+          if (p && p.platform) {
+            PLATFORM = p.platform === 'darwin' ? 'darwin' : 'win32';
+            PRESETS = isMac() ? PRESETS_MAC : PRESETS_WIN;
+            preset = PRESETS[0];
+            renderPresets('');
+            paintSelected();
+            paintMacHint(undefined);
+          }
+        } catch (e) {}
+      }
       await refresh();
       const view = new URLSearchParams(location.search).get('view');
       if (view === 'enroll') openSheet();

@@ -138,3 +138,12 @@ python test_harness.py
 - `save_phrase` and `update_phrase` now refuse key names that `VK_MAP` cannot press.
 - Only triggers for Wispr Flow (name contains "wispr" or the default `ctrl+windows+space`) wait for a Wispr window. Other triggers resume after the short fallback.
 - `test_harness.py` now runs in a temp `VISTLE_DATA_DIR`. Before this it overwrote the real `%LOCALAPPDATA%\Vistle\config.json` and left it empty.
+
+## 8. Installers and macOS beta (release-installers)
+
+- Key backends: `vistle/_keys_win.py` (the original Win32 code), `vistle/_keys_mac.py` (Quartz CGEvent, needs Accessibility), and `vistle/_keys_null.py` (Linux CI). `vistle/hotkey.py` picks one and keeps the same `HotkeySender` / `StopKeyWatcher` / `VK_MAP` API.
+- `window_monitor.py` only does Win32 window detection on Windows. Elsewhere it never sees the target, so it resumes after the grace period plus 1.5s.
+- macOS main thread: pywebview's Cocoa loop owns it. pystray uses `run_detached()` on the same NSApplication, and icon updates go through `PyObjCTools.AppHelper.callAfter`.
+- Single instance: a named mutex on Windows (unchanged), `fcntl.flock` on `<data dir>/vistle.lock` elsewhere.
+- `main.py --selftest <file>` imports the full bundle and checks assets. CI runs it on the built exe and app.
+- CI is `.github/workflows/build.yml`. Pushing a `v*` tag publishes the release, using `packaging/RELEASE_NOTES.md`.

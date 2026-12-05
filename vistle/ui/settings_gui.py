@@ -1,5 +1,7 @@
 """Trigger dashboard. The window is the same warm-light page as calibration."""
 
+import sys
+
 from vistle.audio import AudioCapture
 from vistle.config import VistleConfig
 from vistle.template_store import TemplateStore
@@ -123,7 +125,14 @@ class SettingsWindow:
             state = "error"
         else:
             state = "stopped"
-        return {"ok": True, "state": state, "phrases": enabled}
+        result = {"ok": True, "state": state, "phrases": enabled, "platform": sys.platform}
+        if sys.platform == "darwin":
+            try:
+                from vistle.hotkey import accessibility_trusted
+                result["accessibility"] = bool(accessibility_trusted(prompt=False))
+            except Exception:
+                result["accessibility"] = False
+        return result
 
     def set_listening(self, on):
         engine = self.engine

@@ -4,7 +4,8 @@ The Python methods below are the same ones the headless harness calls.
 They do not open a window. `show()` does.
 """
 
-from tkinter import messagebox
+import sys
+
 import numpy as np
 
 from vistle.audio import AudioCapture
@@ -89,7 +90,10 @@ class _QuietRoot:
             self_show()
 
 
-DEFAULT_HOTKEY = "ctrl+windows+space"
+# Wispr Flow's hands-free shortcut. On Mac, Flow's default is Fn+Space, which a
+# synthetic key press may not reproduce, so Vistle presses Ctrl+Opt+Space (Flow's
+# default on keyboards without Fn) and the user sets that in Flow once.
+DEFAULT_HOTKEY = "ctrl+alt+space" if sys.platform == "darwin" else "ctrl+windows+space"
 
 
 def unknown_keys(hotkey_spec):
@@ -143,7 +147,7 @@ class EnrollmentWindow:
 
         self.ent_name = _Field("Open Wispr Flow")
         self.ent_spoken = _Field("Hey Wispr")
-        self.ent_hotkey = _Field("ctrl+windows+space")
+        self.ent_hotkey = _Field(DEFAULT_HOTKEY)
         self.btn_save = _Button("disabled")
         self.btn_record = _Button("normal")
         self._calibrated_threshold = None
@@ -261,6 +265,7 @@ class EnrollmentWindow:
         if not name or not spoken:
             if notify:
                 try:
+                    from tkinter import messagebox
                     messagebox.showwarning("Incomplete", "Please provide a label and spoken trigger.")
                 except Exception:
                     pass
@@ -316,6 +321,7 @@ class EnrollmentWindow:
 
         if notify:
             try:
+                from tkinter import messagebox
                 messagebox.showinfo("Saved", f"Trigger '{phrase.name}' is active!")
             except Exception:
                 pass

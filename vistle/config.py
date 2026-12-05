@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 import tempfile
 import uuid
 from dataclasses import dataclass, field, asdict
@@ -15,7 +16,16 @@ def _resolve_data_dir() -> str:
         except (PermissionError, OSError):
             pass
 
-    # 2. Try AppData/Local/Vistle (or migrate legacy Whistle)
+    # 2. macOS: ~/Library/Application Support/Vistle
+    if sys.platform == "darwin":
+        mac_dir = os.path.join(os.path.expanduser("~"), "Library", "Application Support", "Vistle")
+        try:
+            os.makedirs(mac_dir, exist_ok=True)
+            return mac_dir
+        except (PermissionError, OSError):
+            pass
+
+    # 3. Windows: AppData/Local/Vistle (or migrate legacy Whistle)
     appdata = os.environ.get("LOCALAPPDATA")
     if appdata:
         target = os.path.join(appdata, "Vistle")

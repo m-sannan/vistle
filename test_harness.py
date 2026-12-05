@@ -32,6 +32,28 @@ from vistle.window_monitor import WindowMonitor
 from vistle.actions import ActionExecutor
 from vistle.template_store import TemplateStore
 
+# CI runners have no microphone, and PRD-07/PRD-15 call engine.start(), which
+# opens an input stream. Swap in a silent stream so the checks test Vistle's
+# logic, not the machine's audio hardware. Set VISTLE_HARNESS_REAL_AUDIO=1 to
+# use the real microphone instead.
+if os.environ.get("VISTLE_HARNESS_REAL_AUDIO") != "1":
+    import vistle.audio as _vistle_audio
+
+    class _SilentInputStream:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def start(self):
+            pass
+
+        def stop(self):
+            pass
+
+        def close(self):
+            pass
+
+    _vistle_audio.sd.InputStream = _SilentInputStream
+
 
 class RalphHarness:
     def __init__(self):

@@ -1,3 +1,4 @@
+import sys
 import threading
 from PIL import Image, ImageDraw
 import pystray
@@ -9,6 +10,21 @@ from vistle.engine import WakeWordEngine
 from vistle.actions import ActionExecutor
 from vistle.ui.enrollment_gui import EnrollmentWindow
 from vistle.ui.settings_gui import SettingsWindow
+
+IS_MAC = sys.platform == "darwin"
+
+
+def _on_main_thread(fn):
+    """AppKit objects (the menu bar icon) must only be touched from the main thread on macOS."""
+    if IS_MAC:
+        try:
+            from PyObjCTools import AppHelper
+            AppHelper.callAfter(fn)
+            return
+        except Exception:
+            pass
+    fn()
+
 
 class TrayApp:
     """
@@ -62,11 +78,15 @@ class TrayApp:
 
     def _on_wake_detected(self, phrase: PhraseConfig):
         self.engine.pause()
-        if self._icon:
-            self._icon.notify(
-                title=f"Vistle — '{phrase.phrase}'",
-                message=f"Triggering {phrase.name}..."
-            )
+        if self._icon and not IS_MAC:
+            # On macOS the menu bar icon already changes; a notification per trigger is noise.
+            try:
+                self._icon.notify(
+                    title=f"Vistle — '{phrase.phrase}'",
+                    message=f"Triggering {phrase.name}..."
+                )
+            except Exception as e:
+                print(f"[Vistle Tray] Notification failed: {e}")
         self.action_executor.execute(phrase)
 
     def _on_action_started(self, phrase: PhraseConfig):
@@ -79,8 +99,12 @@ class TrayApp:
     def _on_status_change(self, status: str):
         if self._icon:
             is_active = (status == "Listening")
-            self._icon.icon = self._create_icon_image(active=is_active)
-            self._icon.title = f"Vistle — {status}"
+            icon = self._icon
+
+            def apply():
+                icon.icon = self._create_icon_image(active=is_active)
+                icon.title = f"Vistle — {status}"
+            _on_main_thread(apply)
 
     def _toggle_listening(self, icon, item):
         if self.engine.is_listening:
@@ -108,12 +132,15 @@ class TrayApp:
     def _show_about(self, icon, item):
         msg = (
             f"Vistle v{__version__}\n\n"
-            "Hands-free voice triggers for Windows.\n"
+            "Hands-free voice triggers for Windows and macOS.\n"
             "100% on-device. Zero audio storage.\n\n"
             "Trigger Wispr Flow or any desktop action with your voice."
         )
         if self._icon:
-            self._icon.notify(title="About Vistle", message=msg)
+            try:
+                self._icon.notify(title="About Vistle", message=msg)
+            except Exception as e:
+                print(f"[Vistle Tray] Notification failed: {e}")
 
     def _exit_app(self, icon, item):
         print("[Vistle] Exiting...")
@@ -168,8 +195,23 @@ class TrayApp:
         if start_view == "enroll":
             print("[Vistle] No phrases enrolled yet. Opening calibration...")
 
-        threading.Thread(target=self._icon.run, daemon=True).start()
-        print("[Vistle] Running in system tray.")
+        if IS_MAC:
+            # pywebview's Cocoa loop owns the main thread and NSApplication.
+            # pystray's darwin backend shares that NSApplication: run_detached()
+            # registers the icon without starting a second loop. The icon is made
+            # visible here, on the main thread, instead of in pystray's setup thread.
+            self._icon.run_detached(setup=lambda icon: None)
+            self._icon.visible = True
+            try:
+                from vistle.hotkey import accessibility_trusted
+                if not accessibility_trusted(prompt=True):
+                    print("[Vistle] Accessibility permission not granted yet. Key presses will be dropped.")
+            except Exception as e:
+                print(f"[Vistle] Accessibility check failed: {e}")
+            print("[Vistle] Running in the menu bar.")
+        else:
+            threading.Thread(target=self._icon.run, daemon=True).start()
+            print("[Vistle] Running in system tray.")
 
         from vistle.ui.host import launch
         launch(self.enrollment, self.settings, start_view="hub" if start_view == "hub" else "enroll")

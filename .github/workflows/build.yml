@@ -118,8 +118,16 @@ jobs:
           if-no-files-found: error
 
   macos:
-    name: macOS build (beta)
-    runs-on: macos-latest
+    name: macOS build (beta, ${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest       # Apple Silicon (M1-M4)
+            arch: arm64
+          - runner: macos-15-intel     # Intel Macs
+            arch: intel
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -162,13 +170,13 @@ jobs:
           echo "Vistle was still running after 20s. Log:"; cat "$log"
       - uses: actions/upload-artifact@v4
         with:
-          name: screens-macos
+          name: screens-macos-${{ matrix.arch }}
           path: screens/*
       - name: Collect
         run: mkdir -p dist/release && cp dist/*.dmg dist/release/
       - uses: actions/upload-artifact@v4
         with:
-          name: macos
+          name: macos-${{ matrix.arch }}
           path: dist/release/*
           if-no-files-found: error
 
@@ -193,4 +201,4 @@ jobs:
             --title "Vistle $GITHUB_REF_NAME" \
             --notes-file packaging/RELEASE_NOTES.md \
             --latest \
-            artifacts/windows/* artifacts/macos/*
+            artifacts/windows/* artifacts/macos-arm64/* artifacts/macos-intel/*

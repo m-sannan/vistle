@@ -27,6 +27,9 @@ SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+; Do not reuse the task choices from a previous install: a box left unticked once
+; would stay unticked for every later install.
+UsePreviousTasks=no
 CloseApplications=yes
 RestartApplications=no
 

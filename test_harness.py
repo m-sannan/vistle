@@ -595,6 +595,20 @@ class RalphHarness:
             assert hasattr(vistle_main, "signal_existing_instance") and hasattr(vistle_main, "start_show_listener")
         self.check("PRD-23", "Interactive launch shows the window; only --background starts hidden", test_background_launch_flag)
 
+        # PRD-24: installer defaults and tray left-click
+        def test_installer_and_tray_defaults():
+            root = os.path.dirname(os.path.abspath(__file__))
+            iss = open(os.path.join(root, "packaging", "windows", "vistle.iss"), encoding="utf-8").read()
+            assert "UsePreviousTasks=no" in iss, "an earlier unticked choice would be reused"
+            startup = [l for l in iss.splitlines() if l.startswith('Name: "startup"')][0]
+            assert "unchecked" not in startup, "start-at-sign-in must be ticked by default"
+            desktop = [l for l in iss.splitlines() if l.startswith('Name: "desktopicon"')][0]
+            assert "unchecked" in desktop
+            assert "--background" in iss
+            tray_src = open(os.path.join(root, "vistle", "ui", "tray.py"), encoding="utf-8").read()
+            assert "self._open_settings, default=True" in tray_src, "left-click must open the dashboard"
+        self.check("PRD-24", "Installer ticks start-at-sign-in every time; tray left-click opens the dashboard", test_installer_and_tray_defaults)
+
         # Summary
         print("\n" + "=" * 70)
         print(f"RALPH HARNESS COMPLETE: {self.passed_count}/{self.passed_count + self.failed_count} PRD ITEMS PASSED")

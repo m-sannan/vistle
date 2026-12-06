@@ -90,7 +90,11 @@ DISMISS_KEYS = [0x1B, 0x0D]  # Escape, Enter
 def _send_input(inputs: List[INPUT]):
     n = len(inputs)
     arr = (INPUT * n)(*inputs)
-    ctypes.windll.user32.SendInput(n, ctypes.byref(arr), ctypes.sizeof(INPUT))
+    sent = ctypes.windll.user32.SendInput(n, ctypes.byref(arr), ctypes.sizeof(INPUT))
+    if sent != n:
+        # 0 usually means another process blocked the input (UIPI) or a bad struct size.
+        print(f"[Vistle Keys] SendInput delivered {sent} of {n} events (error {ctypes.GetLastError()})")
+    return sent
 
 
 def _create_key_input(vk: int, is_up: bool) -> INPUT:
@@ -105,11 +109,11 @@ def _create_key_input(vk: int, is_up: bool) -> INPUT:
 
 
 def send_chord(vk_codes: List[int]):
-    down_inputs = [_create_key_input(vk, is_up=False) for vk in vk_codes]
-    _send_input(down_inputs)
+    # Same delivery as v0.1 (which worked); only the result is logged now.
+    sent = _send_input([_create_key_input(vk, is_up=False) for vk in vk_codes])
     time.sleep(0.04)
-    up_inputs = [_create_key_input(vk, is_up=True) for vk in reversed(vk_codes)]
-    _send_input(up_inputs)
+    sent += _send_input([_create_key_input(vk, is_up=True) for vk in reversed(vk_codes)])
+    print(f"[Vistle Keys] Sent chord {[hex(v) for v in vk_codes]}: {sent} of {len(vk_codes) * 2} events accepted")
 
 
 def is_key_down(vk: int) -> bool:

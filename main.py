@@ -65,7 +65,12 @@ def _setup_logging():
             faulthandler.enable(log)
         except Exception:
             pass
-        print(f"---- Vistle starting (pid {os.getpid()}, argv {sys.argv[1:]}) ----")
+        try:
+            from vistle import __version__, __build__
+            tag = f"{__version__} build {__build__}"
+        except Exception:
+            tag = "unknown"
+        print(f"---- Vistle {tag} starting (pid {os.getpid()}, exe {sys.executable}, argv {sys.argv[1:]}) ----")
     except Exception:
         pass
 

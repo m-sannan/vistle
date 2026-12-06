@@ -7,7 +7,7 @@ from typing import Optional
 from PIL import Image, ImageDraw
 import pystray
 from pystray import MenuItem as item
-from vistle import __version__
+from vistle import __version__, __build__
 from vistle.audio import AudioCapture
 from vistle.config import VistleConfig, PhraseConfig
 from vistle.engine import WakeWordEngine
@@ -199,7 +199,7 @@ class TrayApp:
 
     def _show_about(self, icon, item):
         msg = (
-            f"Vistle v{__version__}\n\n"
+            f"Vistle v{__version__} ({__build__})\n\n"
             "Hands-free voice triggers for Windows and macOS.\n"
             "100% on-device. Zero audio storage.\n\n"
             "Trigger Wispr Flow or any desktop action with your voice."
@@ -228,7 +228,7 @@ class TrayApp:
             item("Listening", self._toggle_listening, checked=lambda item: self.engine.is_listening),
             pystray.Menu.SEPARATOR,
             item("Add Trigger...", self._open_enrollment),
-            item("Dashboard...", self._open_settings),
+            item("Dashboard...", self._open_settings, default=True),  # left-click opens it
             pystray.Menu.SEPARATOR,
             item("About Vistle", self._show_about),
             item("Exit", self._exit_app)

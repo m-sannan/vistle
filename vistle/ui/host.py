@@ -162,9 +162,9 @@ def launch(enrollment, settings, start_view="hub"):
         _state["settings"] = settings
 
     api = VistleApi(enrollment, settings)
-    window = webview.create_window(
-        "Vistle",
-        _page_url(start_view),
+    icon_name = "vistle.ico" if sys.platform == "win32" else "vistle.png"
+    icon_path = Path(__file__).resolve().parent / "assets" / "icons" / icon_name
+    window_kwargs = dict(
         js_api=api,
         width=980,
         height=720,
@@ -175,6 +175,14 @@ def launch(enrollment, settings, start_view="hub"):
         hidden=(start_view != "enroll") and sys.platform == "win32",
         text_select=True,
     )
+    # pywebview accepts `icon`; older versions may not, so fall back cleanly.
+    if icon_path.is_file():
+        window_kwargs["icon"] = str(icon_path)
+    try:
+        window = webview.create_window("Vistle", _page_url(start_view), **window_kwargs)
+    except TypeError:
+        window_kwargs.pop("icon", None)
+        window = webview.create_window("Vistle", _page_url(start_view), **window_kwargs)
     _state["window"] = window
 
     def _on_closing():

@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Vistle</title>
+  <link rel="icon" type="image/png" href="icons/favicon-32.png">
+  <link rel="icon" type="image/x-icon" href="icons/favicon.ico">
   <style>
     @font-face {
       font-family: "Inter Vistle";
@@ -74,12 +76,16 @@
     }
     .mark {
       width: 36px; height: 36px; border-radius: 11px;
-      background: var(--ink);
+      background: #4B3FF5;
       display: grid; place-items: center; margin-bottom: 18px;
-      box-shadow: 0 6px 14px -6px rgba(28, 26, 23, 0.5);
+      box-shadow: 0 6px 14px -6px rgba(75, 63, 245, 0.55);
     }
-    .mark span { display: flex; gap: 2px; align-items: center; height: 14px; }
-    .mark i { display: block; width: 2.5px; border-radius: 2px; background: #fff; }
+    .mark-logo {
+      width: 24px; height: 24px;
+      background: #fff;
+      -webkit-mask: url("icons/vistle-mark.svg") center / contain no-repeat;
+      mask: url("icons/vistle-mark.svg") center / contain no-repeat;
+    }
     .nav {
       width: 40px; height: 40px; border-radius: var(--r-sm);
       display: grid; place-items: center; color: var(--ink-2);
@@ -500,7 +506,7 @@
 </head>
 <body>
   <aside class="sidebar">
-    <div class="mark" aria-hidden="true"><span><i style="height:6px"></i><i style="height:12px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:5px"></i></span></div>
+    <div class="mark" aria-hidden="true"><span class="mark-logo"></span></div>
     <button class="nav active" data-view="triggers" title="Triggers" aria-label="Triggers">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2.2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.2"/></svg>
     </button>

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/brand/vistle-mark.svg" alt="Vistle" width="128">
+</p>
+
 # Vistle
 
 **Say "Hey Wispr" and Flow opens. No keypress, no cloud.**
@@ -92,6 +96,7 @@ vistle/
   config.py                settings with atomic writes
   template_store.py        saved phrase features
   ui/                      tray/menu bar icon + pywebview window (assets/app.html)
+assets/brand/              logo, app icon, social preview
 packaging/                 icons, Inno Setup script, macOS build script, release notes
 test_harness.py            Ralph harness
 ```

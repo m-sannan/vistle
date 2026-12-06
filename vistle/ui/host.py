@@ -19,8 +19,11 @@ _state = {
 
 
 def _page_url(view: str) -> str:
+    # No query string: WebView2 in the frozen Windows build treated
+    # "app.html?view=..." as a file name and showed "File not found".
+    # The page asks get_start_view() instead.
     html = Path(__file__).resolve().parent / "assets" / "app.html"
-    return html.as_uri() + "?view=" + view
+    return html.as_uri()
 
 
 def _edge_or_default(start):
@@ -51,6 +54,18 @@ class VistleApi:
 
     def update_phrase(self, phrase_id, name=None, hotkey=None, spoken=None):
         return self._settings.update_phrase(phrase_id, name=name, hotkey=hotkey, spoken=spoken)
+
+    def get_status(self):
+        return self._settings.get_status()
+
+    def set_listening(self, on):
+        return self._settings.set_listening(bool(on))
+
+    def get_start_view(self):
+        return {"ok": True, "view": _state.get("start_view") or "hub"}
+
+    def get_platform(self):
+        return {"ok": True, "platform": sys.platform}
 
     def start_enrollment(self):
         return self._enrollment.start_enrollment()
@@ -142,21 +157,32 @@ def launch(enrollment, settings, start_view="hub"):
             reveal(start_view)
             return
         _state["started"] = True
+        _state["start_view"] = start_view
         _state["enrollment"] = enrollment
         _state["settings"] = settings
 
     api = VistleApi(enrollment, settings)
-    window = webview.create_window(
-        "Vistle",
-        _page_url(start_view),
+    icon_name = "vistle.ico" if sys.platform == "win32" else "vistle.png"
+    icon_path = Path(__file__).resolve().parent / "assets" / "icons" / icon_name
+    window_kwargs = dict(
         js_api=api,
         width=980,
         height=720,
         min_size=(860, 620),
         background_color="#F7F5F0",
-        hidden=(start_view != "enroll"),
+        # Windows starts hidden in the tray. On macOS a hidden first window looks
+        # like a failed launch, so the hub opens.
+        hidden=(start_view != "enroll") and sys.platform == "win32",
         text_select=True,
     )
+    # pywebview accepts `icon`; older versions may not, so fall back cleanly.
+    if icon_path.is_file():
+        window_kwargs["icon"] = str(icon_path)
+    try:
+        window = webview.create_window("Vistle", _page_url(start_view), **window_kwargs)
+    except TypeError:
+        window_kwargs.pop("icon", None)
+        window = webview.create_window("Vistle", _page_url(start_view), **window_kwargs)
     _state["window"] = window
 
     def _on_closing():

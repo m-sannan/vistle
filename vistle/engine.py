@@ -40,6 +40,7 @@ class WakeWordEngine:
         self._is_listening = False
         self._is_paused = False
         self._last_trigger_time = 0.0
+        self.last_error: Optional[str] = None
         self._lock = threading.Lock()
 
         self.reload_phrases()
@@ -141,8 +142,13 @@ class WakeWordEngine:
                 self.audio_capture.start()
             except Exception as e:
                 print(f"[Vistle Engine] Failed to start audio: {e}")
+                self.last_error = str(e)
                 self._is_listening = False
+                self.audio_capture.remove_callback(self._audio_callback)
+                if self.on_status_change:
+                    self.on_status_change("Stopped")
                 return
+        self.last_error = None
 
         print("[Vistle Engine] Started listening")
         if self.on_status_change:

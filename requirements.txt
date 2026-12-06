@@ -5,3 +5,6 @@ scipy>=1.10.0
 pystray>=0.19.4
 Pillow>=9.5.0
 pywebview>=5.0
+# macOS: key presses (Quartz CGEvent) and the Accessibility permission check
+pyobjc-framework-Quartz>=10.0; sys_platform == "darwin"
+pyobjc-framework-ApplicationServices>=10.0; sys_platform == "darwin"

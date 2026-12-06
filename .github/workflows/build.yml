@@ -1,0 +1,204 @@
+name: Build installers
+
+on:
+  push:
+    branches: [main, release-installers]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  harness-linux:
+    name: Harness (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libportaudio2 xvfb
+      - name: Python packages
+        run: python -m pip install --upgrade pip numpy scipy sounddevice
+      - name: Ralph harness
+        run: xvfb-run -a python test_harness.py
+      - name: Core checks
+        run: python test_core.py
+
+  windows:
+    name: Windows build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+      - name: Ralph harness
+        run: python test_harness.py
+      - name: Core checks
+        run: python test_core.py
+      - name: Version
+        id: ver
+        shell: bash
+        run: echo "version=$(python -c 'import vistle;print(vistle.__version__)')" >> "$GITHUB_OUTPUT"
+      - name: PyInstaller
+        run: python -m PyInstaller --noconfirm --clean Vistle.spec
+      - name: Smoke test the built exe
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP "selftest.txt"
+          $p = Start-Process -FilePath "dist\Vistle\Vistle.exe" -ArgumentList "--selftest", "`"$out`"" -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "Vistle.exe --selftest timed out" }
+          Get-Content $out
+          if ($p.ExitCode -ne 0) { throw "selftest exit code $($p.ExitCode)" }
+          if (-not (Select-String -Path $out -Pattern "VISTLE SELFTEST OK" -Quiet)) { throw "selftest failed" }
+      - name: Launch smoke test (app stays up for 20s)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\Vistle\Vistle.exe" -PassThru
+          Start-Sleep -Seconds 20
+          if ($p.HasExited) { throw "Vistle.exe exited early with code $($p.ExitCode)" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          New-Item -ItemType Directory -Force -Path screens | Out-Null
+          $bmp.Save("screens\windows-launch.png")
+          Stop-Process -Id $p.Id -Force
+          Write-Host "Vistle.exe was still running after 20s"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screens-windows
+          path: screens/*
+      - name: Portable zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist\release | Out-Null
+          Compress-Archive -Path dist\Vistle -DestinationPath "dist\release\Vistle-${{ steps.ver.outputs.version }}-windows-portable.zip"
+      - name: Inno Setup installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          & $iscc "/DAppVersion=${{ steps.ver.outputs.version }}" packaging\windows\vistle.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+          Copy-Item "dist\installer\VistleSetup-${{ steps.ver.outputs.version }}.exe" dist\release\
+      - name: Silent install check
+        shell: pwsh
+        run: |
+          $setup = "dist\release\VistleSetup-${{ steps.ver.outputs.version }}.exe"
+          $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "installer exit code $($p.ExitCode)" }
+          $exe = Join-Path $env:LOCALAPPDATA "Programs\Vistle\Vistle.exe"
+          if (-not (Test-Path $exe)) { throw "Vistle.exe not installed at $exe" }
+          $out = Join-Path $env:RUNNER_TEMP "selftest-installed.txt"
+          $q = Start-Process -FilePath $exe -ArgumentList "--selftest", "`"$out`"" -PassThru
+          if (-not $q.WaitForExit(120000)) { $q.Kill(); throw "installed selftest timed out" }
+          Get-Content $out
+          if ($q.ExitCode -ne 0) { throw "installed selftest failed" }
+          $un = Join-Path $env:LOCALAPPDATA "Programs\Vistle\unins000.exe"
+          Start-Process -FilePath $un -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/release/*
+          if-no-files-found: error
+
+  macos:
+    name: macOS build (beta, ${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest       # Apple Silicon (M1-M4)
+            arch: arm64
+          - runner: macos-15-intel     # Intel Macs
+            arch: intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+      - name: Ralph harness
+        run: python test_harness.py
+      - name: Core checks
+        run: python test_core.py
+      - name: Build Vistle.app and dmg
+        run: packaging/macos/build_mac.sh
+      - name: Smoke test the built app
+        run: |
+          out="$RUNNER_TEMP/selftest.txt"
+          dist/Vistle.app/Contents/MacOS/Vistle --selftest "$out" &
+          pid=$!
+          for i in $(seq 1 120); do kill -0 $pid 2>/dev/null || break; sleep 1; done
+          if kill -0 $pid 2>/dev/null; then kill $pid; echo "selftest timed out"; exit 1; fi
+          wait $pid
+          cat "$out"
+          grep -q "VISTLE SELFTEST OK" "$out"
+          /usr/libexec/PlistBuddy -c "Print :NSMicrophoneUsageDescription" dist/Vistle.app/Contents/Info.plist
+          codesign --verify --deep --verbose=2 dist/Vistle.app
+          file dist/Vistle.app/Contents/MacOS/Vistle
+      - name: Launch smoke test (app stays up for 20s)
+        run: |
+          log="$RUNNER_TEMP/launch.log"
+          PYTHONUNBUFFERED=1 dist/Vistle.app/Contents/MacOS/Vistle > "$log" 2>&1 &
+          pid=$!
+          sleep 20
+          mkdir -p screens && screencapture -x screens/macos-launch.png || true
+          if ! kill -0 $pid 2>/dev/null; then
+            echo "Vistle exited early"; cat "$log"; exit 1
+          fi
+          kill $pid || true
+          echo "Vistle was still running after 20s. Log:"; cat "$log"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screens-macos-${{ matrix.arch }}
+          path: screens/*
+      - name: Collect
+        run: mkdir -p dist/release && cp dist/*.dmg dist/release/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}
+          path: dist/release/*
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [harness-linux, windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -R artifacts
+          gh release create "$GITHUB_REF_NAME" \
+            --title "Vistle $GITHUB_REF_NAME" \
+            --notes-file packaging/RELEASE_NOTES.md \
+            --latest \
+            artifacts/windows/* artifacts/macos-arm64/* artifacts/macos-intel/*

@@ -11,8 +11,21 @@ import tempfile
 import threading
 import numpy as np
 
+# Windows consoles default to cp1252, which cannot print the check marks below.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 # Add project root to sys.path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+# Run against a throwaway data folder. Several checks save a fresh VistleConfig,
+# which would otherwise overwrite the real triggers in %LOCALAPPDATA%\Vistle.
+# Must be set before importing vistle.config, which resolves the path at import.
+_HARNESS_DATA_DIR = tempfile.mkdtemp(prefix="vistle_harness_")
+os.environ["VISTLE_DATA_DIR"] = _HARNESS_DATA_DIR
 
 from vistle.config import VistleConfig, PhraseConfig, APPDATA_DIR, CONFIG_PATH
 from vistle.mfcc import MfccExtractor
@@ -25,6 +38,31 @@ from vistle.hotkey import HotkeySender, StopKeyWatcher, VK_MAP
 from vistle.window_monitor import WindowMonitor
 from vistle.actions import ActionExecutor
 from vistle.template_store import TemplateStore
+
+# CI runners have no microphone, and PRD-07/PRD-15 call engine.start(), which
+# opens an input stream. Swap in a silent stream so the checks test Vistle's
+# logic, not the machine's audio hardware. Set VISTLE_HARNESS_REAL_AUDIO=1 to
+# use the real microphone instead.
+if os.environ.get("VISTLE_HARNESS_REAL_AUDIO") != "1":
+    import vistle.audio as _vistle_audio
+
+    class _SilentInputStream:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def start(self):
+            pass
+
+        def stop(self):
+            pass
+
+        def close(self):
+            pass
+
+    if _vistle_audio.sd is None:
+        import types as _types
+        _vistle_audio.sd = _types.SimpleNamespace(query_devices=lambda: [])
+    _vistle_audio.sd.InputStream = _SilentInputStream
 
 
 class RalphHarness:

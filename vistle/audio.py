@@ -1,7 +1,14 @@
 import queue
 import threading
 import numpy as np
-import sounddevice as sd
+try:
+    import sounddevice as sd
+    SOUNDDEVICE_ERROR = None
+except Exception as _exc:  # OSError, ImportError, sounddevice.PortAudioError
+    # No PortAudio or no audio server (e.g. a headless Linux box). Vistle still
+    # imports; starting the microphone then fails with a clear message.
+    sd = None
+    SOUNDDEVICE_ERROR = str(_exc)
 from typing import Callable, Optional, List, Dict
 
 SAMPLE_RATE = 16000
@@ -113,6 +120,8 @@ class AudioCapture:
         with self._lock:
             if self._running:
                 return
+            if sd is None:
+                raise RuntimeError(f"Audio system unavailable: {SOUNDDEVICE_ERROR}")
             try:
                 device_idx = None
                 if self.device is not None:
@@ -174,6 +183,8 @@ class AudioCapture:
 
     @staticmethod
     def list_input_devices() -> List[Dict]:
+        if sd is None:
+            return []
         try:
             devices = sd.query_devices()
             inputs = []

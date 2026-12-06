@@ -28,9 +28,10 @@ WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 CloseApplications=yes
+RestartApplications=no
 
 [Tasks]
-Name: "startup"; Description: "Start Vistle when I sign in to Windows"; GroupDescription: "Options:"; Flags: unchecked
+Name: "startup"; Description: "Start Vistle when I sign in to Windows"; GroupDescription: "Options:"
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Options:"; Flags: unchecked
 
 [Files]
@@ -42,7 +43,7 @@ Name: "{autoprograms}\Vistle"; Filename: "{app}\Vistle.exe"
 Name: "{autodesktop}\Vistle"; Filename: "{app}\Vistle.exe"; Tasks: desktopicon
 
 [Registry]
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Vistle"; ValueData: """{app}\Vistle.exe"""; Flags: uninsdeletevalue; Tasks: startup
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Vistle"; ValueData: """{app}\Vistle.exe"" --background"; Flags: uninsdeletevalue; Tasks: startup
 
 [Run]
 Filename: "{app}\Vistle.exe"; Description: "Open Vistle now"; Flags: nowait postinstall skipifsilent
@@ -50,3 +51,32 @@ Filename: "{app}\Vistle.exe"; Description: "Open Vistle now"; Flags: nowait post
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM Vistle.exe"; Flags: runhidden; RunOnceId: "StopVistle"
 ; Your triggers in %LOCALAPPDATA%\Vistle are kept, so a reinstall picks them up.
+
+[Code]
+// A running Vistle holds the single-instance mutex and the microphone. Close it
+// before files are replaced, then check that nothing else (for example a copy
+// started from Python with run.bat) still holds the mutex.
+function VistleMutexHeld(): Boolean;
+var
+  rc: Integer;
+begin
+  Result := False;
+  if Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    '-NoProfile -ExecutionPolicy Bypass -Command "$m=$null; if ([System.Threading.Mutex]::TryOpenExisting(''Local\Vistle_SingleInstance_Mutex_98234'', [ref]$m)) { $m.Dispose(); exit 1 } else { exit 0 }"',
+    '', SW_HIDE, ewWaitUntilTerminated, rc) then
+    Result := (rc = 1);
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  rc: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM Vistle.exe', '', SW_HIDE, ewWaitUntilTerminated, rc);
+  Sleep(1000);
+  if VistleMutexHeld() then
+    SuppressibleMsgBox(
+      'Another copy of Vistle is still running, probably one started from Python (run.bat).' + #13#10 + #13#10 +
+      'Close that window (or press Ctrl+C in it) and then click OK, otherwise the new Vistle will not be able to start.',
+      mbInformation, MB_OK, IDOK);
+  Result := '';
+end;

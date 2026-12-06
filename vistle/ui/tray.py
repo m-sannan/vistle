@@ -1,5 +1,6 @@
 import sys
 import threading
+import time
 from pathlib import Path
 from typing import Optional
 
@@ -65,7 +66,9 @@ class TrayApp:
     Vistle background system tray host.
     Runs silently in the Windows taskbar notification area.
     """
-    def __init__(self):
+    def __init__(self, background: bool = False):
+        # background=True is the Windows sign-in launch: stay in the tray, no window.
+        self.background = background
         self.config = VistleConfig.load()
         self.audio_capture = AudioCapture(device_name_or_index=self.config.preferred_microphone)
 
@@ -83,6 +86,7 @@ class TrayApp:
 
         self._icon: pystray.Icon = None
         self._ui_ready = False
+        self._quitting = False
 
     def _create_icon_image(self, active: bool = True) -> Image.Image:
         """Menu bar / tray mark. On Mac this is a black template image; on Windows
@@ -154,6 +158,34 @@ class TrayApp:
     def _reload(self, *_args):
         self.config = VistleConfig.load()
         self.engine.reload_phrases()
+        # A saved trigger must start working right away, even if the mic could
+        # not be opened at launch.
+        try:
+            self.engine.ensure_listening()
+        except Exception as e:
+            print(f"[Vistle Tray] Could not start listening after save: {e}")
+
+    def _watchdog(self):
+        """Every few seconds: retry a failed mic start, restart a dead stream, log health."""
+        ticks = 0
+        while not self._quitting:
+            time.sleep(5)
+            ticks += 1
+            try:
+                eng = self.engine
+                eng.ensure_listening()
+                stale = (
+                    eng._is_listening and not eng._is_paused and self.audio_capture.is_running
+                    and eng.last_frame_at and time.monotonic() - eng.last_frame_at > 6
+                )
+                if stale:
+                    print("[Vistle Tray] Microphone stream went quiet; reopening it.")
+                    self.audio_capture.stop()
+                    self.audio_capture.start()
+                if ticks % 12 == 0:
+                    print(eng.health_line())
+            except Exception as e:
+                print(f"[Vistle Tray] Watchdog error: {e}")
 
     def _open_enrollment(self, icon=None, item=None):
         from vistle.ui.host import reveal
@@ -180,6 +212,7 @@ class TrayApp:
 
     def _exit_app(self, icon, item):
         print("[Vistle] Exiting...")
+        self._quitting = True
         self.engine.stop()
         self.audio_capture.stop()
         self.action_executor.stop()
@@ -226,6 +259,8 @@ class TrayApp:
 
         if self.config.start_listening_on_launch:
             self.engine.start()
+            print(self.engine.health_line())
+        threading.Thread(target=self._watchdog, daemon=True).start()
 
         start_view = "enroll" if len(self.config.phrases) == 0 else "hub"
         if start_view == "enroll":
@@ -251,4 +286,9 @@ class TrayApp:
             print("[Vistle] Running in system tray.")
 
         from vistle.ui.host import launch
-        launch(self.enrollment, self.settings, start_view="hub" if start_view == "hub" else "enroll")
+        launch(
+            self.enrollment,
+            self.settings,
+            start_view="hub" if start_view == "hub" else "enroll",
+            start_hidden=self.background and start_view == "hub",
+        )

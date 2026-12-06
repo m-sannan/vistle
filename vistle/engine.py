@@ -42,6 +42,13 @@ class WakeWordEngine:
         self._last_trigger_time = 0.0
         self.last_error: Optional[str] = None
         self._lock = threading.Lock()
+        # Listening is wanted until the user turns it off. A failed start (mic busy
+        # at launch, device unplugged) leaves this True so ensure_listening() can retry.
+        self._stopped_by_user = not getattr(config, "start_listening_on_launch", True)
+        self.last_frame_at = 0.0
+        self._frames_seen = 0
+        self._peak_rms = 0.0
+        self._utterances = 0
 
         self.reload_phrases()
 
@@ -87,6 +94,7 @@ class WakeWordEngine:
         if query_frames < 5:
             return
 
+        self._utterances += 1
         print(f"[Vistle Engine] Heard utterance: {query_frames} frames (~{query_frames * 10}ms)")
 
         best_match: Optional[PhraseConfig] = None
@@ -125,11 +133,50 @@ class WakeWordEngine:
                     print(f"[Vistle Engine] Error in wake handler: {e}")
 
     def _audio_callback(self, samples: np.ndarray):
+        self.last_frame_at = time.monotonic()
+        self._frames_seen += 1
+        if len(samples):
+            rms = float(np.sqrt(np.mean((samples - np.mean(samples)) ** 2)))
+            if rms > self._peak_rms:
+                self._peak_rms = rms
         if self._is_listening and not self._is_paused:
             self.vad.process(samples)
 
+    def has_enabled_phrases(self) -> bool:
+        with self._lock:
+            return any(p.enabled and p.id in self.templates for p in self.config.phrases)
+
+    def ensure_listening(self) -> bool:
+        """Start listening if the user has not turned it off and it is not running.
+
+        Called after a trigger is saved and by the tray's watchdog, so a mic that
+        was busy at launch does not leave the app deaf for the rest of the session.
+        Returns True when the engine is listening afterwards.
+        """
+        if self._stopped_by_user:
+            return self.is_listening
+        if self._is_listening:
+            return self.is_listening
+        if not self.has_enabled_phrases():
+            return False
+        print("[Vistle Engine] Not listening although triggers exist; starting.")
+        self.start()
+        return self.is_listening
+
+    def health_line(self) -> str:
+        peak, self._peak_rms = self._peak_rms, 0.0
+        frames, self._frames_seen = self._frames_seen, 0
+        age = (time.monotonic() - self.last_frame_at) if self.last_frame_at else -1.0
+        return (
+            f"[Vistle Health] listening={self._is_listening} paused={self._is_paused} "
+            f"stopped_by_user={self._stopped_by_user} mic_running={self.audio_capture.is_running} "
+            f"frames={frames} peak_rms={peak:.4f} last_frame_age={age:.1f}s "
+            f"phrases_loaded={len(self.templates)} utterances={self._utterances} last_error={self.last_error}"
+        )
+
     def start(self):
         with self._lock:
+            self._stopped_by_user = False
             if self._is_listening and not self._is_paused:
                 return
             self._is_listening = True
@@ -156,6 +203,7 @@ class WakeWordEngine:
 
     def stop(self):
         with self._lock:
+            self._stopped_by_user = True
             if not self._is_listening:
                 return
             self._is_listening = False

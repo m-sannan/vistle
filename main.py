@@ -1,5 +1,6 @@
 import os
 import sys
+import time
 
 from vistle.config import APPDATA_DIR
 
@@ -9,6 +10,112 @@ IS_MAC = sys.platform == "darwin"
 ERROR_ALREADY_EXISTS = 183
 MUTEX_NAME = "Local\\Vistle_SingleInstance_Mutex_98234"
 _lock_handle = None  # kept open for the life of the process
+
+
+SHOW_EVENT_NAME = "Local\\Vistle_ShowWindow_Event_98234"
+
+
+def _setup_logging():
+    """Write everything Vistle prints to <data dir>/vistle.log (kept to ~1 MB).
+
+    The installed app has no console, so without this a problem like "my trigger
+    does nothing" leaves nothing to look at.
+    """
+    try:
+        path = os.path.join(APPDATA_DIR, "vistle.log")
+        try:
+            if os.path.getsize(path) > 1_000_000:
+                os.replace(path, path + ".1")
+        except OSError:
+            pass
+        log = open(path, "a", encoding="utf-8", buffering=1)
+
+        class _Tee:
+            def __init__(self, other):
+                self._other = other
+
+            def write(self, text):
+                try:
+                    if text and text.strip():
+                        log.write(time.strftime("%Y-%m-%d %H:%M:%S ") + text.rstrip("\n") + "\n")
+                except Exception:
+                    pass
+                if self._other is not None:
+                    try:
+                        self._other.write(text)
+                    except Exception:
+                        pass
+                return len(text or "")
+
+            def flush(self):
+                try:
+                    log.flush()
+                    if self._other is not None:
+                        self._other.flush()
+                except Exception:
+                    pass
+
+            def isatty(self):
+                return False
+
+        sys.stdout = _Tee(sys.stdout)
+        sys.stderr = _Tee(sys.stderr)
+        try:
+            import faulthandler
+            faulthandler.enable(log)
+        except Exception:
+            pass
+        print(f"---- Vistle starting (pid {os.getpid()}, argv {sys.argv[1:]}) ----")
+    except Exception:
+        pass
+
+
+def signal_existing_instance() -> bool:
+    """Windows: ask the running Vistle to show its window. True if it heard us."""
+    if not IS_WINDOWS:
+        return False
+    import ctypes
+    k32 = ctypes.windll.kernel32
+    k32.OpenEventW.restype = ctypes.c_void_p
+    k32.OpenEventW.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_wchar_p]
+    k32.SetEvent.argtypes = [ctypes.c_void_p]
+    k32.CloseHandle.argtypes = [ctypes.c_void_p]
+    handle = k32.OpenEventW(0x0002, False, SHOW_EVENT_NAME)  # EVENT_MODIFY_STATE
+    if not handle:
+        return False
+    k32.SetEvent(handle)
+    k32.CloseHandle(handle)
+    return True
+
+
+def start_show_listener():
+    """Windows: bring the window to the front when a second launch signals us."""
+    if not IS_WINDOWS:
+        return
+    import ctypes
+    import threading
+    k32 = ctypes.windll.kernel32
+    k32.CreateEventW.restype = ctypes.c_void_p
+    k32.CreateEventW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_wchar_p]
+    k32.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+    k32.WaitForSingleObject.restype = ctypes.c_uint32
+    handle = k32.CreateEventW(None, False, False, SHOW_EVENT_NAME)  # auto-reset
+    if not handle:
+        return
+
+    def _loop():
+        while True:
+            if k32.WaitForSingleObject(handle, 0xFFFFFFFF) != 0:
+                time.sleep(1)
+                continue
+            print("[Vistle] Another launch asked for the window.")
+            from vistle.ui.host import reveal
+            for _ in range(40):  # the window may still be starting
+                if reveal("hub"):
+                    break
+                time.sleep(0.25)
+
+    threading.Thread(target=_loop, daemon=True).start()
 
 
 def _show_message(title: str, text: str, error: bool = False):
@@ -103,8 +210,15 @@ def main():
         out = sys.argv[idx + 1] if len(sys.argv) > idx + 1 else None
         sys.exit(selftest(out))
 
-    # Enforce single instance
+    _setup_logging()
+    background = "--background" in sys.argv
+
+    # Enforce single instance. A second launch brings the first one's window up.
     if acquire_single_instance_lock() is None:
+        if not background and signal_existing_instance():
+            sys.exit(0)
+        if background:
+            sys.exit(0)
         where = "menu bar" if IS_MAC else "system tray"
         _show_message(
             "Vistle Already Running",
@@ -113,11 +227,13 @@ def main():
         sys.exit(0)
 
     try:
+        start_show_listener()
         from vistle.ui.tray import TrayApp
-        app = TrayApp()
+        app = TrayApp(background=background)
         app.run()
     except Exception as e:
-        print(f"[Vistle Fatal Error] {e}")
+        import traceback
+        print(f"[Vistle Fatal Error] {e}\n{traceback.format_exc()}")
         _show_message("Vistle Error", f"Vistle encountered an error:\n\n{e}", error=True)
 
 

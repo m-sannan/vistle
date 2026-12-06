@@ -545,6 +545,56 @@ class RalphHarness:
             assert len(vad._preroll) == 0
         self.check("PRD-21", "VAD Deque Pre-Roll Bounded Memory (Zero Memory Leak on Silence)", test_vad_deque_bounded_memory)
 
+        # PRD-22: A saved trigger must start working even if the mic failed at launch
+        def test_ensure_listening_after_failed_start():
+            class FlakyCapture(AudioCapture):
+                fail_next = True
+                def start(self):
+                    if FlakyCapture.fail_next:
+                        raise RuntimeError("mic busy")
+                    super().start()
+
+            cfg = VistleConfig()
+            phrase = PhraseConfig(name="Open Test", phrase="hey test", hotkey_spec="ctrl+shift+space")
+            cfg.phrases = [phrase]
+            tmpl = [np.random.RandomState(1).randn(60, 39).astype(np.float32) for _ in range(3)]
+            TemplateStore.save(phrase.id, tmpl)
+            cfg.save()
+            try:
+                cap = FlakyCapture()
+                eng = WakeWordEngine(cap, cfg)
+                eng.start()
+                assert not eng.is_listening, "start should have failed while the mic is busy"
+                assert eng.last_error and "mic busy" in eng.last_error
+                assert eng.has_enabled_phrases()
+                # The mic frees up; saving a trigger (or the watchdog) calls ensure_listening()
+                FlakyCapture.fail_next = False
+                assert eng.ensure_listening(), "engine stayed deaf after the mic became available"
+                assert eng.is_listening
+                assert eng.health_line().startswith("[Vistle Health]")
+                # A user who turned listening off stays off
+                eng.stop()
+                assert not eng.ensure_listening(), "ensure_listening overrode a user stop"
+                assert not eng.is_listening
+                eng.start()
+                assert eng.is_listening
+                eng.stop()
+            finally:
+                TemplateStore.delete(phrase.id)
+                VistleConfig().save()
+        self.check("PRD-22", "Saved trigger starts listening after a failed mic start; user stop is respected", test_ensure_listening_after_failed_start)
+
+        # PRD-23: windows only start hidden for the sign-in (--background) launch
+        def test_background_launch_flag():
+            import inspect
+            from vistle.ui import host
+            assert "hidden=bool(start_hidden)" in inspect.getsource(host.launch)
+            sig = inspect.signature(host.launch)
+            assert sig.parameters["start_hidden"].default is False, "interactive launches must show the window"
+            import main as vistle_main
+            assert hasattr(vistle_main, "signal_existing_instance") and hasattr(vistle_main, "start_show_listener")
+        self.check("PRD-23", "Interactive launch shows the window; only --background starts hidden", test_background_launch_flag)
+
         # Summary
         print("\n" + "=" * 70)
         print(f"RALPH HARNESS COMPLETE: {self.passed_count}/{self.passed_count + self.failed_count} PRD ITEMS PASSED")

@@ -101,6 +101,10 @@ def reveal(view: str):
     if window is None:
         return False
     try:
+        try:
+            window.restore()  # un-minimise if needed
+        except Exception:
+            pass
         window.show()
         window.evaluate_js(f"window.vistleShow && window.vistleShow({view!r})")
     except Exception as exc:
@@ -148,7 +152,7 @@ def reveal_or_launch(enrollment, view: str, on_config_changed=None):
     launch(enrollment, settings, start_view=view)
 
 
-def launch(enrollment, settings, start_view="hub"):
+def launch(enrollment, settings, start_view="hub", start_hidden=False):
     """Blocking. Call from the main thread. Returns when the window is destroyed."""
     import webview
 
@@ -170,9 +174,10 @@ def launch(enrollment, settings, start_view="hub"):
         height=720,
         min_size=(860, 620),
         background_color="#F7F5F0",
-        # Windows starts hidden in the tray. On macOS a hidden first window looks
-        # like a failed launch, so the hub opens.
-        hidden=(start_view != "enroll") and sys.platform == "win32",
+        # Only the sign-in launch (--background) starts hidden in the tray. A launch
+        # from the installer, Start menu or a shortcut opens the window. On macOS a
+        # hidden first window looks like a failed launch, so the hub always opens.
+        hidden=bool(start_hidden) and sys.platform == "win32",
         text_select=True,
     )
     # pywebview accepts `icon`; older versions may not, so fall back cleanly.

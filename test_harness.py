@@ -609,6 +609,139 @@ class RalphHarness:
             assert "self._open_settings, default=True" in tray_src, "left-click must open the dashboard"
         self.check("PRD-24", "Installer ticks start-at-sign-in every time; tray left-click opens the dashboard", test_installer_and_tray_defaults)
 
+        # PRD-25: Resume logic (mic released / modifier combo / Fn / Enter / cap), all signals mocked
+        def test_resume_watcher_signals():
+            from vistle.resume import ResumeWatcher
+
+            class Fake:
+                """A fake clock. sleep() advances it and runs scripted changes."""
+                def __init__(self):
+                    self.t = 0.0
+                    self.script = []   # (time, callable)
+                def clock(self):
+                    return self.t
+                def sleep(self, dt):
+                    self.t += dt
+                    for when, fn in list(self.script):
+                        if self.t >= when:
+                            fn()
+                            self.script.remove((when, fn))
+
+            def run(mic_apps=None, down=None, fn=None, script=(), spec="ctrl+windows+space", **kw):
+                f = Fake()
+                f.script = [(w, (lambda fn_=fn_: fn_(f))) for w, fn_ in script]
+                got = []
+                held = down if down is not None else set()
+                w = ResumeWatcher(
+                    spec, lambda r: got.append((r, f.t)), VK_MAP, lambda vk: vk in held,
+                    dismiss_keys=[VK_MAP["esc"], VK_MAP["enter"]], mic_apps=mic_apps, fn_down=fn,
+                    clock=f.clock, sleep=f.sleep, **kw,
+                )
+                w._run()
+                return got, f, held
+
+            # 1. Mic picked up, then released: resumes ~1s after release
+            mic = {"apps": []}
+            got, f, _ = run(
+                mic_apps=lambda: list(mic["apps"]),
+                script=[(2.0, lambda f: mic.update(apps=["WisprFlow.exe"])), (8.0, lambda f: mic.update(apps=[]))],
+            )
+            assert got and got[0][0] == "mic-released", got
+            assert 9.0 <= got[0][1] <= 9.8, f"should resume ~1s after release at 8s, got {got[0][1]}"
+
+            # 2. Nobody takes the mic: resume anyway after ~10s
+            got, f, _ = run(mic_apps=lambda: [])
+            assert got[0][0] == "mic-never-used" and 10.0 <= got[0][1] <= 10.6, got
+
+            # 3. An app already holding the mic before the shortcut is ignored (a call in progress)
+            got, f, _ = run(mic_apps=lambda: ["Teams"])
+            assert got[0][0] == "mic-never-used", got
+
+            # 4. Modifier combo: keys still held from Vistle's own press do not count; a later press does
+            held = {VK_MAP["ctrl"], VK_MAP["windows"]}
+            got, f, held = run(
+                mic_apps=lambda: ["WisprFlow.exe"], down=held,
+                script=[(1.0, lambda f: held.clear()), (3.0, lambda f: held.update({VK_MAP["ctrl"], VK_MAP["windows"]}))],
+            )
+            assert got[0][0] == "modifier-combo" and 3.0 <= got[0][1] < 3.2, got
+
+            # 5. Enter / Escape
+            held = set()
+            got, f, held = run(mic_apps=lambda: ["WisprFlow.exe"], down=held,
+                               script=[(2.0, lambda f: held.add(VK_MAP["esc"]))])
+            assert got[0][0] == "enter-or-escape", got
+
+            # 6. Fn key (macOS): held at the start is ignored, a fresh press resumes
+            fn_state = {"down": True}
+            got, f, _ = run(mic_apps=lambda: ["(another app)"], fn=lambda: fn_state["down"], spec="ctrl+alt+space",
+                            script=[(1.0, lambda f: fn_state.update(down=False)), (4.0, lambda f: fn_state.update(down=True))])
+            assert got[0][0] == "fn-key" and 4.0 <= got[0][1] < 4.2, got
+
+            # 7. Last resort: 5 minute cap when the mic never goes quiet
+            mic2 = {"n": 0}
+            def busy():
+                mic2["n"] += 1
+                return ["Other.exe"] if mic2["n"] > 3 else []
+            got, f, _ = run(mic_apps=busy)
+            assert got[0][0] == "cap" and 300.0 <= got[0][1] < 300.5, got
+
+            # 8. A broken mic reader falls back to keys, then the cap
+            def boom():
+                raise OSError("registry unavailable")
+            got, f, _ = run(mic_apps=boom)
+            assert got[0][0] == "cap", got
+        self.check("PRD-25", "Resume watcher: mic-released primary, key combos/Fn/Enter/Esc backups, 10s no-mic and 5min cap", test_resume_watcher_signals)
+
+        # PRD-26: ActionExecutor resumes after the mic is released, and the Mac pause really frees the mic
+        def test_executor_resumes_on_mic_release():
+            apps = {"list": []}
+            finished = []
+            ex = ActionExecutor(
+                on_action_finished=lambda p: finished.append(time.time()),
+                mic_apps=lambda: list(apps["list"]),
+                resume_timings=dict(key_grace=0.05, key_poll=0.01, mic_poll=0.02, mic_start_timeout=2.0, mic_release_hold=0.1),
+            )
+            phrase = PhraseConfig(name="Open Wispr Flow", phrase="hey wispr", hotkey_spec="ctrl+windows+space",
+                                  process_name="Wispr", window_title="Wispr")
+            ex.execute(phrase)
+            time.sleep(0.15)
+            assert not finished, "must stay paused while nothing has used the mic yet"
+            apps["list"] = ["WisprFlow.exe"]
+            time.sleep(0.25)
+            assert not finished, "must stay paused while Flow holds the mic"
+            apps["list"] = []
+            deadline = time.time() + 2.0
+            while not finished and time.time() < deadline:
+                time.sleep(0.02)
+            assert finished, "executor did not resume after the mic was released"
+            assert len(finished) == 1
+            ex.stop()
+
+            # macOS: pause must close the mic stream (CoreAudio would otherwise always say 'in use')
+            cap = AudioCapture()
+            eng = WakeWordEngine(cap, VistleConfig())
+            eng.release_mic_on_pause = True
+            eng.start()
+            assert cap.is_running
+            eng.pause()
+            assert not cap.is_running, "pause did not release the mic"
+            eng.resume()
+            assert cap.is_running and eng.is_listening, "resume did not reopen the mic"
+            eng.stop()
+            cap.stop()
+        self.check("PRD-26", "ActionExecutor resumes on mic release; Mac pause releases the mic and resume reopens it", test_executor_resumes_on_mic_release)
+
+        # PRD-27: Windows consent-store parsing (mic in use = Stop==0 or Start>Stop; Vistle excluded)
+        def test_mic_usage_rules():
+            from vistle import mic_usage
+            f = mic_usage._app_is_using
+            assert f(5, 0), "open now: stop is 0"
+            assert f(10, 5), "start after stop means open now"
+            assert not f(5, 10), "closed: stop after start"
+            assert not f(0, 0), "never used"
+            assert mic_usage.create_reader() is None or sys.platform in ("win32", "darwin")
+        self.check("PRD-27", "Mic-in-use rule matches the Windows consent-store data", test_mic_usage_rules)
+
         # Summary
         print("\n" + "=" * 70)
         print(f"RALPH HARNESS COMPLETE: {self.passed_count}/{self.passed_count + self.failed_count} PRD ITEMS PASSED")

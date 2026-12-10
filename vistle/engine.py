@@ -1,3 +1,4 @@
+import sys
 import time
 import threading
 import numpy as np
@@ -45,6 +46,9 @@ class WakeWordEngine:
         # Listening is wanted until the user turns it off. A failed start (mic busy
         # at launch, device unplugged) leaves this True so ensure_listening() can retry.
         self._stopped_by_user = not getattr(config, "start_listening_on_launch", True)
+        # macOS reports "mic running somewhere" for Vistle's own stream too, so the
+        # mic must really be released while paused for the resume signal to work.
+        self.release_mic_on_pause = sys.platform == "darwin"
         self.last_frame_at = 0.0
         self._frames_seen = 0
         self._peak_rms = 0.0
@@ -219,6 +223,11 @@ class WakeWordEngine:
         with self._lock:
             self._is_paused = True
             self.vad.reset()
+        if self.release_mic_on_pause:
+            try:
+                self.audio_capture.stop()
+            except Exception as e:
+                print(f"[Vistle Engine] Could not release the mic while paused: {e}")
         print("[Vistle Engine] Paused listening (mic freed for target app)")
         if self.on_status_change:
             self.on_status_change("Paused")
@@ -228,6 +237,12 @@ class WakeWordEngine:
             self._is_paused = False
             self.vad.reset()
             self._last_trigger_time = time.time()
+        if self._is_listening and not self.audio_capture.is_running:
+            try:
+                self.audio_capture.start()
+            except Exception as e:
+                print(f"[Vistle Engine] Failed to reopen the mic on resume: {e}")
+                self.last_error = str(e)
         print("[Vistle Engine] Resumed listening")
         if self.on_status_change:
             self.on_status_change("Listening")

@@ -19,6 +19,9 @@ else:
 
 VK_MAP = _backend.VK_MAP
 accessibility_trusted = _backend.accessibility_trusted
+is_key_down = _backend.is_key_down
+DISMISS_KEYS = list(_backend.DISMISS_KEYS)
+is_fn_down = getattr(_backend, "is_fn_down", None)  # macOS only
 
 
 class HotkeySender:

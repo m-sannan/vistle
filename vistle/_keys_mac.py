@@ -92,6 +92,17 @@ def is_key_down(code: int) -> bool:
         return False
 
 
+def is_fn_down() -> bool:
+    """True while the Fn key is held (the secondary-fn flag). Wispr Flow starts and stops on it."""
+    if Quartz is None:
+        return False
+    try:
+        flags = Quartz.CGEventSourceFlagsState(Quartz.kCGEventSourceStateHIDSystemState)
+        return bool(flags & 0x00800000)
+    except Exception:
+        return False
+
+
 def accessibility_trusted(prompt: bool = False) -> bool:
     """True when macOS lets Vistle post key presses. prompt=True shows the system dialog."""
     try:

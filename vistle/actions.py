@@ -3,7 +3,9 @@ import threading
 import time
 from typing import Callable, Optional
 from vistle.config import PhraseConfig
-from vistle.hotkey import HotkeySender, StopKeyWatcher
+from vistle.hotkey import HotkeySender, StopKeyWatcher, VK_MAP, DISMISS_KEYS, is_key_down, is_fn_down
+from vistle.resume import ResumeWatcher
+from vistle import mic_usage
 from vistle.window_monitor import WindowMonitor
 
 class ActionExecutor:
@@ -16,8 +18,14 @@ class ActionExecutor:
     def __init__(
         self,
         on_action_started: Optional[Callable[[PhraseConfig], None]] = None,
-        on_action_finished: Optional[Callable[[PhraseConfig], None]] = None
+        on_action_finished: Optional[Callable[[PhraseConfig], None]] = None,
+        mic_apps="auto",
+        resume_timings: Optional[dict] = None,
     ):
+        # mic_apps: function returning the apps using the mic, None to disable, "auto" for this platform's reader.
+        self.mic_apps = mic_usage.create_reader() if mic_apps == "auto" else mic_apps
+        self.resume_timings = resume_timings or {}
+        self._current_resume: Optional[ResumeWatcher] = None
         self.on_action_started = on_action_started
         self.on_action_finished = on_action_finished
         self._current_monitor: Optional[WindowMonitor] = None
@@ -37,12 +45,32 @@ class ActionExecutor:
             if self._current_key_watcher:
                 self._current_key_watcher.stop()
                 self._current_key_watcher = None
+            if self._current_resume:
+                self._current_resume.stop()
+                self._current_resume = None
             self._action_in_flight = True
 
         if self.on_action_started:
             self.on_action_started(phrase)
 
         print(f"[Vistle Actions] Executing '{phrase.name}' action: {phrase.action_type}")
+
+        # Dictation apps (a phrase with a watch target) are tracked by mic usage.
+        resume = None
+        if (self.mic_apps and phrase.action_type == "hotkey" and phrase.hotkey_spec
+                and (phrase.process_name or phrase.window_title)):
+            def on_resume(reason, _sid=session_id):
+                with self._lock:
+                    if self._session_id != _sid:
+                        return
+                finish(reason)
+            resume = ResumeWatcher(
+                phrase.hotkey_spec, on_resume, VK_MAP, is_key_down,
+                dismiss_keys=DISMISS_KEYS, mic_apps=self.mic_apps, fn_down=is_fn_down,
+                **self.resume_timings,
+            )  # snapshots who has the mic before the shortcut is pressed
+            with self._lock:
+                self._current_resume = resume
 
         try:
             if phrase.action_type == "hotkey":
@@ -56,6 +84,9 @@ class ActionExecutor:
         except Exception as e:
             print(f"[Vistle Actions] Failed to execute action: {e}")
 
+        def finish(reason="timer"):
+            handle_completion()
+
         # Combined completion handler
         def handle_completion():
             with self._lock:
@@ -64,8 +95,15 @@ class ActionExecutor:
                 self._action_in_flight = False
                 mon = self._current_monitor
                 kw = self._current_key_watcher
+                rs = self._current_resume
                 self._current_monitor = None
                 self._current_key_watcher = None
+                self._current_resume = None
+            if rs:
+                try:
+                    rs.stop()
+                except Exception as e:
+                    print(f"[Vistle Actions] Error stopping resume watcher: {e}")
 
             if mon:
                 try:
@@ -81,6 +119,10 @@ class ActionExecutor:
             print(f"[Vistle Actions] Dictation session finished for '{phrase.name}'.")
             if self.on_action_finished:
                 self.on_action_finished(phrase)
+
+        if resume is not None:
+            resume.start()
+            return
 
         # 1. Start Stop Key Watcher (if shortcut configured)
         if phrase.action_type == "hotkey" and phrase.hotkey_spec:
@@ -124,3 +166,6 @@ class ActionExecutor:
             if self._current_key_watcher:
                 self._current_key_watcher.stop()
                 self._current_key_watcher = None
+            if self._current_resume:
+                self._current_resume.stop()
+                self._current_resume = None

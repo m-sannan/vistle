@@ -32,6 +32,12 @@ ArchitecturesInstallIn64BitMode=x64compatible
 UsePreviousTasks=no
 CloseApplications=yes
 RestartApplications=no
+; Code signing, only when CI passes /DSignInstaller=1 and a /Svistlesign=... command
+; (see packaging/SIGNING.md). Local and unsigned builds skip this.
+#ifdef SignInstaller
+SignTool=vistlesign
+SignedUninstaller=yes
+#endif
 
 [Tasks]
 Name: "startup"; Description: "Start Vistle when I sign in to Windows"; GroupDescription: "Options:"

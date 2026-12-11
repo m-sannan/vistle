@@ -38,6 +38,10 @@ jobs:
   windows:
     name: Windows build
     runs-on: windows-latest
+    env:
+      # 'true' only when the signing secrets exist. Forks and pull requests from
+      # forks get no secrets, so the signing steps below are skipped there.
+      HAS_WIN_SIGNING: ${{ secrets.WIN_CERT_PFX != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -57,6 +61,34 @@ jobs:
         run: echo "version=$(python -c 'import vistle;print(vistle.__version__)')" >> "$GITHUB_OUTPUT"
       - name: PyInstaller
         run: python -m PyInstaller --noconfirm --clean Vistle.spec
+      # Code signing. Skipped unless the WIN_CERT_PFX secret is set (see packaging/SIGNING.md).
+      - name: Import code signing certificate
+        if: env.HAS_WIN_SIGNING == 'true'
+        shell: pwsh
+        env:
+          WIN_CERT_PFX: ${{ secrets.WIN_CERT_PFX }}
+          WIN_CERT_PASSWORD: ${{ secrets.WIN_CERT_PASSWORD }}
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP "vistle-cert.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WIN_CERT_PFX))
+          $pw = ConvertTo-SecureString $env:WIN_CERT_PASSWORD -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $pw
+          Remove-Item $pfx
+          if (-not $cert) { throw "Could not import WIN_CERT_PFX" }
+          $st = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe |
+            Where-Object { $_.FullName -match '\\x64\\' } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $st) { throw "signtool.exe not found" }
+          # Sign by thumbprint from the user store, so no password is on a command line.
+          "SIGNTOOL=$($st.FullName)" >> $env:GITHUB_ENV
+          "SIGN_THUMBPRINT=$($cert.Thumbprint)" >> $env:GITHUB_ENV
+      - name: Sign Vistle.exe
+        if: env.HAS_WIN_SIGNING == 'true'
+        shell: pwsh
+        run: |
+          & $env:SIGNTOOL sign /sha1 $env:SIGN_THUMBPRINT /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /d Vistle "dist\Vistle\Vistle.exe"
+          if ($LASTEXITCODE -ne 0) { throw "signtool sign failed" }
+          & $env:SIGNTOOL verify /pa /v "dist\Vistle\Vistle.exe"
+          if ($LASTEXITCODE -ne 0) { throw "signtool verify failed" }
       - name: Smoke test the built exe
         shell: pwsh
         run: |
@@ -97,9 +129,21 @@ jobs:
           if (-not (Test-Path $iscc)) {
             choco install innosetup -y --no-progress
           }
-          & $iscc "/DAppVersion=${{ steps.ver.outputs.version }}" packaging\windows\vistle.iss
+          $isccArgs = @("/DAppVersion=${{ steps.ver.outputs.version }}")
+          if ($env:HAS_WIN_SIGNING -eq 'true') {
+            # Inno Setup signs the installer and its uninstaller with this command.
+            # $q is a quote and $f the quoted file name; Inno fills them in.
+            $isccArgs += "/DSignInstaller=1"
+            $isccArgs += ('/Svistlesign=$q' + $env:SIGNTOOL + '$q sign /sha1 ' + $env:SIGN_THUMBPRINT +
+                          ' /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /d Vistle $f')
+          }
+          & $iscc @isccArgs packaging\windows\vistle.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
           Copy-Item "dist\installer\VistleSetup-${{ steps.ver.outputs.version }}.exe" dist\release\
+          if ($env:HAS_WIN_SIGNING -eq 'true') {
+            & $env:SIGNTOOL verify /pa /v "dist\release\VistleSetup-${{ steps.ver.outputs.version }}.exe"
+            if ($LASTEXITCODE -ne 0) { throw "installer signature check failed" }
+          }
       - name: Silent install check
         shell: pwsh
         run: |
@@ -132,6 +176,10 @@ jobs:
             arch: arm64
           - runner: macos-15-intel     # Intel Macs
             arch: intel
+    env:
+      # 'true' only when both the certificate and the notary password exist.
+      # Without them the build keeps the ad-hoc signature (the default).
+      HAS_MACOS_SIGNING: ${{ secrets.MACOS_CERT_P12 != '' && secrets.APPLE_APP_PASSWORD != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -145,6 +193,29 @@ jobs:
         run: python test_harness.py
       - name: Core checks
         run: python test_core.py
+      # Developer ID signing. Skipped unless the secrets are set (see packaging/SIGNING.md).
+      - name: Import Developer ID certificate
+        if: env.HAS_MACOS_SIGNING == 'true'
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: |
+          set -euo pipefail
+          keychain="$RUNNER_TEMP/vistle-signing.keychain-db"
+          kc_pass="$(uuidgen)"
+          echo "$MACOS_CERT_P12" | base64 --decode > "$RUNNER_TEMP/vistle-cert.p12"
+          security create-keychain -p "$kc_pass" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$kc_pass" "$keychain"
+          security import "$RUNNER_TEMP/vistle-cert.p12" -P "$MACOS_CERT_PASSWORD" -f pkcs12 -k "$keychain" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/vistle-cert.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kc_pass" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          identity="$(security find-identity -v -p codesigning "$keychain" | grep 'Developer ID Application' | head -1 | awk '{print $2}')"
+          if [ -z "$identity" ]; then echo "::error::No 'Developer ID Application' identity in MACOS_CERT_P12"; exit 1; fi
+          # build_mac.sh signs with this identity instead of ad-hoc when it is set.
+          echo "VISTLE_CODESIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+          echo "VISTLE_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
       - name: Build Vistle.app and dmg
         run: packaging/macos/build_mac.sh
       - name: Smoke test the built app
@@ -176,6 +247,31 @@ jobs:
         with:
           name: screens-macos-${{ matrix.arch }}
           path: screens/*
+      - name: Notarize and staple the dmg
+        if: env.HAS_MACOS_SIGNING == 'true'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          dmg="$(ls dist/*.dmg)"
+          xcrun notarytool submit "$dmg" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" \
+            --password "$APPLE_APP_PASSWORD" --wait --timeout 45m --output-format json > "$RUNNER_TEMP/notary.json"
+          cat "$RUNNER_TEMP/notary.json"
+          status="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("status",""))' "$RUNNER_TEMP/notary.json")"
+          if [ "$status" != "Accepted" ]; then
+            id="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("id",""))' "$RUNNER_TEMP/notary.json")"
+            [ -n "$id" ] && xcrun notarytool log "$id" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" || true
+            echo "::error::Notarization status: $status"; exit 1
+          fi
+          xcrun stapler staple "$dmg"
+          xcrun stapler validate "$dmg"
+          spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg"
+      - name: Remove signing keychain
+        if: always() && env.HAS_MACOS_SIGNING == 'true'
+        run: |
+          if [ -n "${VISTLE_KEYCHAIN:-}" ]; then security delete-keychain "$VISTLE_KEYCHAIN" || true; fi
       - name: Collect
         run: mkdir -p dist/release && cp dist/*.dmg dist/release/
       - uses: actions/upload-artifact@v4
@@ -191,6 +287,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write       # build provenance (Sigstore signing via GitHub OIDC)
+      attestations: write   # store the attestation on GitHub
     steps:
       - uses: actions/checkout@v4
       - name: Check tag matches version
@@ -204,13 +302,27 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
+      - name: Gather release files and write SHA256SUMS.txt
+        run: |
+          set -euo pipefail
+          ls -R artifacts
+          mkdir -p release
+          cp artifacts/windows/* artifacts/macos-arm64/* artifacts/macos-intel/* release/
+          # Written outside release/ first so the file does not list itself.
+          (cd release && sha256sum -- *) > SHA256SUMS.txt
+          mv SHA256SUMS.txt release/
+          cat release/SHA256SUMS.txt
+          (cd release && sha256sum --check --strict SHA256SUMS.txt)
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: release/*
       - name: Create release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ls -R artifacts
           gh release create "$GITHUB_REF_NAME" \
             --title "Vistle $GITHUB_REF_NAME" \
             --notes-file packaging/RELEASE_NOTES.md \
             --latest \
-            artifacts/windows/* artifacts/macos-arm64/* artifacts/macos-intel/*
+            release/*

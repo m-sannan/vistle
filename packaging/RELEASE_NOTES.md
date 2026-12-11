@@ -25,6 +25,8 @@ Vistle listens on your computer for a short phrase you teach it, then presses th
 | Mac with Apple Silicon (M1, M2, M3, M4), **unsigned beta** | `Vistle-0.2.0-mac-arm64-beta-unsigned.dmg` |
 | Mac with Intel chip (2020 and older), **unsigned beta** | `Vistle-0.2.0-mac-intel-beta-unsigned.dmg` |
 
+**Check your download is genuine:** compare it with `SHA256SUMS.txt` (attached below) using `certutil -hashfile <file> SHA256` on Windows or `shasum -a 256 <file>` on Mac, or run `gh attestation verify <file> --repo m-sannan/vistle`.
+
 Both Mac builds need **macOS 14 Sonoma or later** (every Intel Mac from 2018 onward can run it).
 
 Not sure which Mac you have? Apple menu → About This Mac. "Chip: Apple M…" means arm64. "Processor: … Intel …" means Intel.
@@ -56,6 +58,8 @@ Portable: unzip `Vistle-0.2.0-windows-portable.zip` anywhere and run `Vistle\Vis
 - **The automated tests only use synthetic beeps**, not recorded speech.
 - **Unsigned builds**, hence the SmartScreen and Gatekeeper steps above.
 - **If Vistle doesn't start listening again**, press the whole shortcut again (Ctrl+Win+Space on Windows), Enter or Esc, or Fn on Mac. On Mac any other app using the mic, such as a call, makes Vistle wait for one of these keys, the mic to be free, or 45 seconds. The log, `vistle.log` in the folder below, says what Vistle was waiting for.
+
+Privacy and permissions, in plain words: [PRIVACY.md](https://github.com/m-sannan/vistle/blob/main/PRIVACY.md). In short: audio is never saved or sent, and Vistle works offline.
 
 Vistle is open source under the MIT license.
 

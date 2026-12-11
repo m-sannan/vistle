@@ -212,7 +212,8 @@ class TrayApp:
         msg = (
             f"Vistle v{__version__} ({__build__})\n\n"
             "Hands-free voice triggers for Windows and macOS.\n"
-            "100% on-device. Zero audio storage.\n\n"
+            "Works offline. Audio never leaves this computer.\n"
+            "Audio is never saved.\n\n"
             "Trigger Wispr Flow or any desktop action with your voice."
         )
         if self._icon:

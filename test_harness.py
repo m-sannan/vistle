@@ -1597,6 +1597,88 @@ class RalphHarness:
             assert 0.8 <= len(trimmed) / SR <= 1.3, f"quiet take should trim to ~1.1s, got {len(trimmed) / SR:.2f}s"
         self.check("PRD-39", "Adaptive loudness: quiet mics trigger, noisy rooms get segment ends, floor holds during speech, fixed values during warm-up", test_adaptive_vad)
 
+        # PRD-40: Vistle's own code has no way to reach the network
+        def test_no_network_code():
+            import ast
+            import importlib
+            import pkgutil
+            import types
+            import vistle as _vistle_pkg
+
+            # Top-level module names that can open a network connection.
+            banned = {"socket", "ssl", "http", "urllib", "urllib3", "requests", "httpx",
+                      "aiohttp", "ftplib", "smtplib", "imaplib", "poplib", "nntplib",
+                      "telnetlib", "xmlrpc", "websocket", "websockets"}
+
+            def network_imports(source, filename):
+                """(line, module) for each banned import, including __import__("x")
+                and importlib.import_module("x") with a literal name."""
+                hits = []
+                for node in ast.walk(ast.parse(source, filename=filename)):
+                    names = []
+                    if isinstance(node, ast.Import):
+                        names = [a.name for a in node.names]
+                    elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+                        names = [node.module]
+                    elif isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.Constant) \
+                            and isinstance(node.args[0].value, str):
+                        fn = node.func
+                        fname = fn.id if isinstance(fn, ast.Name) else (fn.attr if isinstance(fn, ast.Attribute) else "")
+                        if fname in ("__import__", "import_module"):
+                            names = [node.args[0].value]
+                    for n in names:
+                        if n.split(".")[0] in banned:
+                            hits.append((node.lineno, n))
+                return hits
+
+            # The scanner itself must catch each form, or a clean result means nothing.
+            planted = ("import socket\nfrom urllib.request import urlopen\nimport http.client as h\n"
+                       "__import__('ssl')\nimportlib.import_module('requests')\nimport numpy\n")
+            found = {n for _, n in network_imports(planted, "<planted>")}
+            assert found == {"socket", "urllib.request", "http.client", "ssl", "requests"}, found
+
+            # 1. Static: every .py under vistle/ plus main.py.
+            root = os.path.dirname(os.path.abspath(__file__))
+            files = [os.path.join(root, "main.py")]
+            for dirpath, _dirs, fnames in os.walk(os.path.join(root, "vistle")):
+                files += [os.path.join(dirpath, f) for f in fnames if f.endswith(".py")]
+            assert len(files) > 20, f"scan found too few files: {len(files)}"
+            offenders = []
+            for path in files:
+                with open(path, encoding="utf-8") as f:
+                    for line, name in network_imports(f.read(), path):
+                        offenders.append(f"{os.path.relpath(path, root)}:{line} imports {name}")
+            assert not offenders, "network imports in Vistle's code: " + "; ".join(offenders)
+            print(f"    static scan: {len(files)} files, no network imports")
+
+            # 2. Runtime: import every vistle module, then look at each one's own globals.
+            # Platform backends and the tray (needs pystray, Pillow and a display) may
+            # not import here; everything else must. Third-party libraries may still
+            # pull socket into sys.modules; that is fine.
+            optional = {"vistle._keys_win", "vistle._keys_mac", "vistle.ui.tray", "vistle.ui.host"}
+            names = sorted(m.name for m in pkgutil.walk_packages(_vistle_pkg.__path__, "vistle."))
+            skipped = []
+            for name in names:
+                try:
+                    importlib.import_module(name)
+                except Exception as e:
+                    if name not in optional:
+                        raise AssertionError(f"{name} failed to import: {e!r}")
+                    skipped.append(f"{name} ({type(e).__name__})")
+            loaded = [m for n, m in list(sys.modules.items()) if (n == "vistle" or n.startswith("vistle.")) and m]
+            leaks = []
+            for mod in loaded:
+                g = vars(mod)
+                if "socket" in g:
+                    leaks.append(f"{mod.__name__} has 'socket' in its globals")
+                for key, val in g.items():
+                    if isinstance(val, types.ModuleType) and val.__name__.split(".")[0] in banned:
+                        leaks.append(f"{mod.__name__}.{key} is {val.__name__}")
+            assert not leaks, "; ".join(leaks)
+            print(f"    runtime: {len(loaded)} vistle modules loaded, none holds a network module"
+                  + (f"; not importable here: {', '.join(skipped)}" if skipped else ""))
+        self.check("PRD-40", "Vistle's code imports no network module (static scan of vistle/ and main.py, plus loaded modules)", test_no_network_code)
+
         # Summary
         print("\n" + "=" * 70)
         print(f"RALPH HARNESS COMPLETE: {self.passed_count}/{self.passed_count + self.failed_count} PRD ITEMS PASSED")

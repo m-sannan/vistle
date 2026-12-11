@@ -20,6 +20,21 @@ Runs on your computer. Audio is never saved or sent.
 
 Mac builds need macOS 14 Sonoma or later.
 
+Privacy and permissions, in plain words: [PRIVACY.md](PRIVACY.md).
+
+### Check your download is genuine
+Each release has a `SHA256SUMS.txt` file and a GitHub build attestation, which proves the file was built by this repo's GitHub Actions workflow.
+
+- **With the GitHub CLI** (signed in with `gh auth login`):
+  ```
+  gh attestation verify <file> --repo m-sannan/vistle
+  ```
+- **Or compare the checksum** with the line for your file in `SHA256SUMS.txt`:
+  - Windows (Command Prompt): `certutil -hashfile <file> SHA256`
+  - Mac (Terminal): `shasum -a 256 <file>`
+
+  The two values must match exactly (upper or lower case doesn't matter). If they don't, delete the file and download it again from the releases page.
+
 ### Install on Windows
 1. Run `VistleSetup-<version>.exe`.
 2. The build isn't code-signed yet. If SmartScreen says "Windows protected your PC", click **More info → Run anyway**.
@@ -75,7 +90,7 @@ If the shortcut can't be pressed at all (for example a permission is missing), V
 - **Very loud rooms.** The loudness gate adapts to your mic's background noise, but steady noise close to speech level (a loud fan right by the mic, music) can still keep each cut open until its 3.5 second limit.
 - **False triggers and misses haven't been measured with real voices.** Thresholds are hand-tuned. Re-record a trigger if it misbehaves, and please open an issue.
 - **Mac is untested on real hardware.** It builds and passes the automated checks on GitHub's macOS runners only.
-- **Unsigned builds.** Expect the SmartScreen and Gatekeeper steps above.
+- **Unsigned builds.** Expect the SmartScreen and Gatekeeper steps above. Signing is ready in CI but off until a certificate is bought ([packaging/SIGNING.md](packaging/SIGNING.md)). Until then, check your download as shown above.
 - **Sound-alike phrases trigger.** In the speech benchmark, a "Hey Wispr" trigger also fires on "hey sister", "pay wiser", "hey Siri", "hey whiskers" and "hey vista". Ordinary sentences did not trigger it.
 - **Tests use synthetic speech** (espeak-ng voices) and beeps, not recorded human voices. `tools/measure_my_voice.py` measures your own voice.
 
@@ -103,7 +118,7 @@ Python 3.10+ works. The release builds use Python 3.12.
 
 ```bash
 python test_release_qa.py  # 76 black-box release checks
-python test_harness.py   # 38 checks, PRD-1 to PRD-38 ("Ralph" harness), runs in a temp data folder
+python test_harness.py   # 40 checks, PRD-1 to PRD-40 ("Ralph" harness), runs in a temp data folder
 python test_core.py
 python test_speech_bench.py  # speech checks with espeak-ng; skips if it isn't installed
 ```
@@ -140,7 +155,8 @@ vistle/
   template_store.py        saved phrase features
   ui/                      tray/menu bar icon + pywebview window (assets/app.html)
 assets/brand/              logo, app icon, social preview
-packaging/                 icons, Inno Setup script, macOS build script, release notes
+packaging/                 icons, Inno Setup script, macOS build script, release notes, SIGNING.md
+PRIVACY.md                 what is stored, what is never sent, permissions
 test_harness.py            Ralph harness
 tools/                     speech benchmark and measure_my_voice.py
 ```

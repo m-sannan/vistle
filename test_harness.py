@@ -1344,6 +1344,152 @@ class RalphHarness:
             assert re.search(pat, body), "CurStepChanged does not delete the Run value when the task is unticked"
         self.check("PRD-36", "Release checks the tag against __version__ first; installer removes the Run value when sign-in start is unticked", test_release_and_installer_checks)
 
+        # PRD-37: follow the system default mic when the user switches (AirPods, headset)
+        def test_follow_default_mic():
+            import types
+            import vistle.audio as va
+
+            class FakeStream:
+                fail = False
+                opened = []
+                def __init__(self, *args, **kwargs):
+                    if FakeStream.fail:
+                        raise RuntimeError("device unavailable")
+                    FakeStream.opened.append(kwargs.get("device"))
+                    assert "finished_callback" in kwargs, "stream must report a removed device"
+                def start(self): pass
+                def stop(self): pass
+                def close(self): pass
+
+            devices = [
+                {"name": "Built-in Microphone", "max_input_channels": 1, "default_samplerate": 48000},
+                {"name": "Speakers", "max_input_channels": 0, "default_samplerate": 48000},
+                {"name": "USB Mic", "max_input_channels": 1, "default_samplerate": 48000},
+            ]
+            calls = {"terminate": 0, "initialize": 0}
+            fake_sd = types.SimpleNamespace(
+                InputStream=FakeStream,
+                query_devices=lambda device=None, kind=None: (
+                    devices if device is None and kind is None else devices[device or 0]),
+                _terminate=lambda: calls.__setitem__("terminate", calls["terminate"] + 1),
+                _initialize=lambda: calls.__setitem__("initialize", calls["initialize"] + 1),
+            )
+            real_sd = va.sd
+            va.sd = fake_sd
+            try:
+                current = {"id": "dev-A"}
+                cap = AudioCapture(default_reader=lambda: current["id"])
+                statuses = []
+                eng = WakeWordEngine(cap, VistleConfig(), on_status_change=statuses.append)
+                eng.release_mic_on_pause = False
+                eng.start()
+                assert cap.is_running and cap.following_default and cap.opened_default == "dev-A"
+                assert not cap.default_changed(), "same default must not count as a change"
+                assert eng.follow_default_mic() is False and calls["terminate"] == 0
+
+                # 1. The user plugs in a headset: the OS default changes while listening.
+                current["id"] = "dev-B"
+                assert cap.default_changed()
+                assert eng.follow_default_mic() is True, "a new default mic must be picked up"
+                assert calls["terminate"] == 1 and calls["initialize"] == 1, "PortAudio must re-read its device list"
+                assert cap.is_running and cap.opened_default == "dev-B" and eng.is_listening
+                assert statuses[-1] == "Listening", statuses
+                assert eng._audio_callback in cap._callbacks
+
+                # 2. Never switch mid-dictation (paused) or after the user turned listening off.
+                eng.pause()
+                current["id"] = "dev-C"
+                assert eng.follow_default_mic() is False and calls["terminate"] == 1
+                eng.resume()
+                eng.stop()
+                assert eng.follow_default_mic() is False
+
+                # 3. Unknown default (reader failed) never counts as a change.
+                eng.start()
+                current["id"] = None
+                assert not cap.default_changed() and eng.follow_default_mic() is False
+
+                # 4. A failed reopen reports Error; the next start re-reads devices and recovers.
+                current["id"] = "dev-D"
+                t = calls["terminate"]
+                FakeStream.fail = True
+                assert eng.follow_default_mic() is False
+                assert statuses[-1] == "Error" and not eng.is_listening, statuses
+                FakeStream.fail = False
+                assert eng.ensure_listening() is True and cap.opened_default == "dev-D"
+                assert calls["terminate"] >= t + 2, "a failed start must re-read the device list next time"
+                eng.stop()
+
+                # 5. Mac-style pause closes the mic; resume after a switch opens the new default.
+                cap2 = AudioCapture(default_reader=lambda: current["id"])
+                eng2 = WakeWordEngine(cap2, VistleConfig())
+                eng2.release_mic_on_pause = True
+                current["id"] = "dev-E"
+                eng2.start()
+                eng2.pause()
+                current["id"] = "dev-F"
+                t = calls["terminate"]
+                eng2.resume()
+                assert cap2.opened_default == "dev-F" and calls["terminate"] == t + 1
+                eng2.stop()
+
+                # 6. A chosen mic that exists is kept even if the system default changes.
+                cap3 = AudioCapture(device_name_or_index="usb", default_reader=lambda: current["id"])
+                cap3.start()
+                assert FakeStream.opened[-1] == 2 and not cap3.following_default
+                current["id"] = "dev-G"
+                assert not cap3.default_changed(), "a chosen mic must not be swapped for the default"
+                cap3.stop()
+
+                # 7. A chosen mic that is missing falls back to the default and follows it.
+                cap4 = AudioCapture(device_name_or_index="AirPods", default_reader=lambda: current["id"])
+                cap4.start()
+                assert FakeStream.opened[-1] is None and cap4.following_default
+                current["id"] = "dev-H"
+                assert cap4.default_changed()
+                cap4.stop()
+            finally:
+                va.sd = real_sd
+        self.check("PRD-37", "Follows a new system default mic while listening (not mid-dictation); re-reads devices after a failure", test_follow_default_mic)
+
+        # PRD-38: trigger phrase templates are saved atomically
+        def test_atomic_template_save():
+            import json as _json
+            import vistle.template_store as ts
+            from vistle.config import TEMPLATES_DIR
+            pid = "prd38_atomic"
+            good = [np.ones((20, 13), dtype=np.float32), np.full((18, 13), 2.0, dtype=np.float32)]
+            TemplateStore.save(pid, good)
+            loaded = TemplateStore.load(pid)
+            assert loaded is not None and len(loaded) == 2
+
+            real_dump = ts.json.dump
+            def crashing_dump(obj, f, *a, **k):
+                f.write('{"phrase_id": "prd38_atomic", "samples": [[[1.0')  # half a file
+                raise OSError("disk full / power cut")
+            ts.json.dump = crashing_dump
+            try:
+                try:
+                    TemplateStore.save(pid, [np.zeros((5, 13), dtype=np.float32)])
+                    raise AssertionError("save must report the failure")
+                except OSError:
+                    pass
+            finally:
+                ts.json.dump = real_dump
+            after = TemplateStore.load(pid)
+            assert after is not None and len(after) == 2 and float(after[1][0, 0]) == 2.0, \
+                "a failed save must leave the old template intact"
+            leftovers = [n for n in os.listdir(TEMPLATES_DIR) if n.endswith(".tmp")]
+            assert not leftovers, f"temp files left behind: {leftovers}"
+            with open(VistleConfig.template_path(pid), encoding="utf-8") as f:
+                _json.load(f)  # still valid JSON
+
+            TemplateStore.save(pid, [np.full((7, 13), 3.0, dtype=np.float32)])
+            new = TemplateStore.load(pid)
+            assert new is not None and len(new) == 1 and float(new[0][0, 0]) == 3.0
+            TemplateStore.delete(pid)
+        self.check("PRD-38", "Trigger templates are written to a temp file and swapped in; a failed save keeps the old one", test_atomic_template_save)
+
         # Summary
         print("\n" + "=" * 70)
         print(f"RALPH HARNESS COMPLETE: {self.passed_count}/{self.passed_count + self.failed_count} PRD ITEMS PASSED")

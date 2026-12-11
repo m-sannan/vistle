@@ -185,6 +185,26 @@ class WakeWordEngine:
             self.on_status_change("Listening")
         return True
 
+    def follow_default_mic(self) -> bool:
+        """If Vistle follows the system default mic and the user switched it (AirPods,
+        a headset, a USB mic), reopen on the new one. Only while listening and not
+        paused, so a dictation in progress is never interrupted. Called by the tray's
+        watchdog. Returns True when it switched."""
+        cap = self.audio_capture
+        if self._stopped_by_user or not self._is_listening or self._is_paused:
+            return False
+        if not cap.is_running or not getattr(cap, "default_changed", None) or not cap.default_changed():
+            return False
+        print("[Vistle Engine] Default microphone changed; switching to it.")
+        cap.stop()
+        if hasattr(cap, "request_device_refresh"):
+            cap.request_device_refresh()
+        if self._reopen_mic():
+            return True
+        if self.on_status_change:
+            self.on_status_change("Error")
+        return False
+
     def health_line(self) -> str:
         peak, self._peak_rms = self._peak_rms, 0.0
         frames, self._frames_seen = self._frames_seen, 0

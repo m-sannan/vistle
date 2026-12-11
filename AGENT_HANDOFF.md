@@ -96,7 +96,7 @@ Computes normalized dynamic distance between query sequence $Q \in \mathbb{R}^{N
 
 ## 5. Ralph Autonomous Verification Suite (`test_harness.py`)
 
-The codebase contains an automated, non-interactive verification harness (`test_harness.py`) enforcing 36 distinct PRD requirements (PRD-22 onward: packaging, resume and release fixes; see section 9):
+The codebase contains an automated, non-interactive verification harness (`test_harness.py`) enforcing 38 distinct PRD requirements (PRD-22 onward: packaging, resume and release fixes; see section 9):
 
 ```bash
 python test_harness.py
@@ -108,7 +108,7 @@ python test_harness.py
 - **PRD-15 to PRD-16:** Full End-to-End lifecycle simulation (Recording $\rightarrow$ Matching $\rightarrow$ Action Dispatch) and Headless GUI enrollment.
 - **PRD-17 to PRD-21:** Command injection immunity (subprocess without shell=True), Config schema hardening against corrupted JSON, WindowMonitor custom process isolation, Spotter lazy evaluation latency optimization (< 15ms), and VAD deque pre-roll bounded memory.
 
-*Rule for Incoming Agents:* Any proposed architectural change must pass `python test_harness.py` (36/36) and `python test_release_qa.py` (76/76) cleanly before being considered valid.
+*Rule for Incoming Agents:* Any proposed architectural change must pass `python test_harness.py` (38/38) and `python test_release_qa.py` (76/76) cleanly before being considered valid.
 
 ---
 
@@ -155,4 +155,5 @@ python test_harness.py
 - macOS re-reads the snapshot for up to 0.6s (`mic_usage.SNAPSHOT_SETTLE`) so Vistle's own just-closed stream isn't mistaken for another app.
 - fix6: while "blind" (no mic reader, or the mic was busy at start and no new user showed up) the cap is 45s (`blind_cap`), not 300s. Key signals are ignored while a new mic user is active. `modifier-combo` needs the whole trigger spec down, and arms only after every key in it was released. `HotkeySender.send` returns a bool; a failed send ends the session at once.
 - fix6 engine: `is_listening` also requires a running mic; `resume()`, `start()` and the watchdog retry the mic and set Error if it stays dead. Corrupt `config.json` is copied to `config.json.bad`. The log is size-capped (`vistle/logfile.py`). The release job checks the tag matches `vistle.__version__`.
+- fix7: `vistle/audio_default.py` reads the OS default input (Windows MMDevice COM, macOS CoreAudio; None on error). `AudioCapture` remembers the default it opened; the tray watchdog calls `engine.follow_default_mic()` every 5s and reopens on a new default, only while listening and not paused. `start()` restarts PortAudio (`sd._terminate/_initialize`) after a failure, a stale stream or a default change, because PortAudio caches the device list. `TemplateStore.save` writes a temp file, fsyncs and `os.replace`s it. Covered by PRD-37 and PRD-38; the COM and CoreAudio readers only run on real Windows and macOS.
 - Harness PRD-25 to PRD-36 cover these with mocked readers and keys; `test_release_qa.py` is an independent black-box check of the same fixes. The real registry and CoreAudio readers only run on Windows and macOS.

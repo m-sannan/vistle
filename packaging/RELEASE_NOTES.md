@@ -10,7 +10,8 @@ Vistle listens on your computer for a short phrase you teach it, then presses th
 - **Never deaf while showing Listening.** If the mic can't be reopened, Vistle retries and shows Error instead of Listening.
 - **No resume mid-dictation from typing.** Enter, Esc and shortcuts are ignored while the dictation app holds the mic.
 - **Fails fast.** If the shortcut can't be pressed, Vistle listens again straight away instead of waiting.
-- **Safer settings.** A damaged settings file is kept as `config.json.bad` instead of being lost.
+- **Follows your mic.** Connect AirPods or a headset and Vistle switches to the new default mic within a few seconds; unplug it and Vistle goes back.
+- **Safer settings.** A damaged settings file is kept as `config.json.bad` instead of being lost. Recorded triggers are saved safely too, so a crash mid-save can't corrupt them.
 - **Log file.** `vistle.log` in the Vistle data folder records each resume and why it happened, plus the build tag. It is capped at about 1 MB.
 - **Installer.** Unticking "Start with Windows" on an upgrade now removes the old autostart entry.
 

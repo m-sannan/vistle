@@ -68,7 +68,8 @@ If the shortcut can't be pressed at all (for example a permission is missing), V
 ### Troubleshooting: Vistle didn't start listening again
 - Press the whole shortcut again (Ctrl+Win+Space for the Windows Wispr preset), or Enter or Esc. On Mac, press Fn. If none of these work, Vistle listens again on its own after 45 seconds while the mic was already busy, or 5 minutes otherwise.
 - Check the log: `%LOCALAPPDATA%\Vistle\vistle.log` (Windows) or `~/Library/Application Support/Vistle/vistle.log` (Mac). Each resume writes a line like `Resuming listening: signal=mic-released after 4.2s`. If it says the mic was already in use, another app had the mic open when you triggered.
-- The log's start line (`Vistle 0.2.0 build fix6`) and the tray's About box show which build is installed. Include it when you report a problem.
+- Switched mics (AirPods, a headset)? Vistle follows the system default mic within a few seconds. If you chose a specific mic in settings, it stays on that one.
+- The log's start line (`Vistle 0.2.0 build fix7`) and the tray's About box show which build is installed. Include it when you report a problem.
 
 ## Known issues
 - **Fixed loudness threshold.** Very quiet mics may never trigger, and noisy rooms can slow it down.
@@ -92,7 +93,7 @@ Python 3.10+ works. The release builds use Python 3.12.
 
 ```bash
 python test_release_qa.py  # 76 black-box release checks
-python test_harness.py   # 36 checks, PRD-1 to PRD-36 ("Ralph" harness), runs in a temp data folder
+python test_harness.py   # 38 checks, PRD-1 to PRD-38 ("Ralph" harness), runs in a temp data folder
 python test_core.py
 ```
 

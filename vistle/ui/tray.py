@@ -174,6 +174,7 @@ class TrayApp:
             try:
                 eng = self.engine
                 eng.ensure_listening()
+                eng.follow_default_mic()
                 stale = (
                     eng._is_listening and not eng._is_paused and self.audio_capture.is_running
                     and eng.last_frame_at and time.monotonic() - eng.last_frame_at > 6
@@ -181,6 +182,9 @@ class TrayApp:
                 if stale:
                     print("[Vistle Tray] Microphone stream went quiet; reopening it.")
                     self.audio_capture.stop()
+                    refresh = getattr(self.audio_capture, "request_device_refresh", None)
+                    if refresh:
+                        refresh()  # the mic may have been unplugged; re-read the device list
                     try:
                         self.audio_capture.start()
                     except Exception as e:

@@ -10,6 +10,7 @@ except Exception as _exc:  # OSError, ImportError, sounddevice.PortAudioError
     sd = None
     SOUNDDEVICE_ERROR = str(_exc)
 from typing import Callable, Optional, List, Dict
+from vistle import audio_default
 
 SAMPLE_RATE = 16000
 
@@ -71,9 +72,17 @@ class AudioRingBuffer:
 
 class AudioCapture:
     """Microphone audio capture using sounddevice (WASAPI/DirectSound)."""
-    def __init__(self, device_name_or_index=None, sample_rate: int = SAMPLE_RATE):
+    def __init__(self, device_name_or_index=None, sample_rate: int = SAMPLE_RATE,
+                 default_reader: Optional[Callable[[], Optional[str]]] = None):
         self.sample_rate = sample_rate
         self.device = device_name_or_index
+        # Following the system default mic (no mic chosen, or the chosen one is
+        # missing): remember which default was opened so a new headset or AirPods
+        # can be picked up while running. See default_changed().
+        self._default_reader = default_reader or audio_default.default_input_id
+        self.following_default = False
+        self.opened_default: Optional[str] = None
+        self._refresh_next = False
         self._stream: Optional[sd.InputStream] = None
         self._callbacks: List[Callable[[np.ndarray], None]] = []
         self._lock = threading.RLock()
@@ -116,12 +125,48 @@ class AudioCapture:
                     print(f"[Vistle Audio] Callback error: {e}")
             self._queue.task_done()
 
+    def request_device_refresh(self):
+        """Re-read the OS device list on the next start() (a mic was added or removed)."""
+        self._refresh_next = True
+
+    def _refresh_devices(self):
+        """PortAudio only sees devices that existed when it started. Restart it so a
+        headset plugged in, or a mic unplugged, since then is seen. Only called with
+        our stream closed, and Vistle opens no other PortAudio stream."""
+        try:
+            sd._terminate()
+            sd._initialize()
+            print("[Vistle Audio] Re-read the list of microphones")
+        except Exception as e:
+            print(f"[Vistle Audio] Could not re-read the list of microphones: {e}")
+
+    def default_changed(self) -> bool:
+        """True when Vistle follows the system default mic and the OS now reports a
+        different default than the one that is open. False when unsure."""
+        if not self._running or not self.following_default or self.opened_default is None:
+            return False
+        current = self._default_reader()
+        return current is not None and current != self.opened_default
+
+    def _stream_finished(self):
+        # PortAudio ends the stream on its own when the device disappears.
+        if self._running:
+            print("[Vistle Audio] Microphone stream ended (device removed?)")
+            self._refresh_next = True
+
     def start(self):
         with self._lock:
             if self._running:
                 return
             if sd is None:
                 raise RuntimeError(f"Audio system unavailable: {SOUNDDEVICE_ERROR}")
+            current_default = self._default_reader()
+            if self._refresh_next or (
+                current_default is not None and self.opened_default is not None
+                and current_default != self.opened_default
+            ):
+                self._refresh_next = False
+                self._refresh_devices()
             try:
                 device_idx = None
                 if self.device is not None:
@@ -133,6 +178,9 @@ class AudioCapture:
                             if d['max_input_channels'] > 0 and self.device.lower() in d['name'].lower():
                                 device_idx = i
                                 break
+                        if device_idx is None:
+                            print(f"[Vistle Audio] Chosen microphone '{self.device}' not found; using the default")
+                self.following_default = device_idx is None
 
                 while not self._queue.empty():
                     try:
@@ -150,12 +198,30 @@ class AudioCapture:
                     dtype='float32',
                     blocksize=512,
                     device=device_idx,
-                    callback=self._audio_callback
+                    callback=self._audio_callback,
+                    finished_callback=self._stream_finished,
                 )
                 self._stream.start()
-                print(f"[Vistle Audio] Started capture at {self.sample_rate}Hz")
+                self.opened_default = current_default if self.following_default else None
+                name = ""
+                try:
+                    name = sd.query_devices(device_idx, 'input')['name'] if device_idx is not None \
+                        else sd.query_devices(kind='input')['name']
+                except Exception:
+                    pass
+                print(f"[Vistle Audio] Started capture at {self.sample_rate}Hz"
+                      + (f" from '{name}'" if name else "")
+                      + (" (system default)" if self.following_default else ""))
             except Exception as e:
                 self._running = False
+                if self._stream is not None:
+                    try:
+                        self._stream.close()
+                    except Exception:
+                        pass
+                    self._stream = None
+                # The device list may be out of date (mic unplugged): re-read it next time.
+                self._refresh_next = True
                 print(f"[Vistle Audio] Failed to start stream: {e}")
                 raise
 

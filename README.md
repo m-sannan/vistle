@@ -38,9 +38,31 @@ Mac builds need macOS 14 Sonoma or later.
 ## How it works
 1. **Record:** you say the phrase three times. Each take is turned into a small grid of numbers (MFCC features, about 2 KB) in memory. The audio itself is discarded.
 2. **Listen:** a loudness gate cuts out each thing you say, and Vistle compares it with your three takes (dynamic time warping). There's no speech-to-text and no AI model.
-3. **Press:** on a match, Vistle presses your shortcut (Win32 `SendInput` on Windows, Quartz events on Mac), then ignores the mic while your app is open. On Windows it watches for the Wispr Flow window to close. On Mac it resumes after a few seconds, or when you press Esc, Enter or the shortcut.
+3. **Press:** on a match, Vistle presses your shortcut (Win32 `SendInput` on Windows, Quartz events on Mac). For a Wispr Flow trigger it then pauses while you dictate (see below). Other triggers start listening again right away.
 
 Your triggers live in `%LOCALAPPDATA%\Vistle` (Windows) or `~/Library/Application Support/Vistle` (Mac).
+
+### How Vistle knows you're done dictating
+After it presses a dictation shortcut, Vistle pauses and watches the microphone. When the dictation app lets go of the mic for about a second, Vistle starts listening again.
+
+- **Windows** reads the microphone privacy records Windows keeps for each app (the consent-store registry).
+- **Mac** asks CoreAudio whether the mic is running anywhere. Vistle closes its own mic while paused so it doesn't count itself.
+
+Other ways it resumes:
+- **Nobody picked up the mic within 10 seconds:** Vistle assumes nothing is dictating and listens again.
+- **The mic was already in use when the shortcut was pressed** (a call, or Flow keeping the mic open): the mic can't show when dictation ends, so Vistle does not resume at 10 seconds. It waits for one of these:
+  - the shortcut's modifier keys pressed again (for example Ctrl+Win)
+  - Fn (Mac)
+  - Enter or Esc
+  - the mic becoming fully free
+  - 5 minutes, as a last resort
+
+On Mac, any other app using the mic counts as "already in use", because macOS only says that some app has it.
+
+### Troubleshooting: Vistle didn't start listening again
+- Press the shortcut's modifier keys again (Ctrl+Win for the Windows Wispr preset), or Enter or Esc. On Mac, press Fn.
+- Check the log: `%LOCALAPPDATA%\Vistle\vistle.log` (Windows) or `~/Library/Application Support/Vistle/vistle.log` (Mac). Each resume writes a line like `Resuming listening: signal=mic-released after 4.2s`. If it says the mic was already in use, another app had the mic open when you triggered.
+- The log's start line (`Vistle 0.2.0 build fix4`) and the tray's About box show which build is installed. Include it when you report a problem.
 
 ## Known issues
 - **Fixed loudness threshold.** Very quiet mics may never trigger, and noisy rooms can slow it down.
@@ -63,7 +85,7 @@ Python 3.10+ works. The release builds use Python 3.12.
 ## Tests
 
 ```bash
-python test_harness.py   # 21 checks ("Ralph" harness), runs in a temp data folder
+python test_harness.py   # 28 checks, PRD-1 to PRD-28 ("Ralph" harness), runs in a temp data folder
 python test_core.py
 ```
 
@@ -91,8 +113,10 @@ vistle/
   spotter.py               accept/reject a heard phrase
   engine.py                ties capture, VAD and spotting together
   actions.py               runs a trigger, then pauses listening
+  resume.py                decides when to listen again after a dictation shortcut
+  mic_usage.py             which other apps have the mic (Windows registry, macOS CoreAudio)
   hotkey.py                press a shortcut (backends: _keys_win, _keys_mac, _keys_null)
-  window_monitor.py        Wispr Flow window watch (Windows only)
+  window_monitor.py        Wispr Flow window watch (fallback where the mic can't be read)
   config.py                settings with atomic writes
   template_store.py        saved phrase features
   ui/                      tray/menu bar icon + pywebview window (assets/app.html)

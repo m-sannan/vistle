@@ -2,6 +2,13 @@
 
 Vistle listens on your computer for a short phrase you teach it, then presses the keyboard shortcut you picked: Wispr Flow, ChatGPT voice, a screenshot, a launcher, or any shortcut. You record the phrase three times. The audio is turned into numbers in memory and never saved or sent anywhere.
 
+## What's new in 0.2.0
+
+- **Resumes when you finish dictating.** After a Wispr Flow trigger, Vistle starts listening again about a second after Flow lets go of the mic, on Windows and Mac.
+- **No early resume during a call.** If the mic was already in use when the shortcut was pressed, Vistle no longer resumes after 10 seconds. It waits for the shortcut's modifier keys, Fn (Mac), Enter or Esc, the mic to be free, or 5 minutes.
+- **Mac pauses properly.** Vistle closes its own mic while paused.
+- **Log file.** `vistle.log` in the Vistle data folder records each resume and why it happened, plus the build tag.
+
 ## Downloads
 
 | | File |
@@ -41,7 +48,7 @@ Portable: unzip `Vistle-0.2.0-windows-portable.zip` anywhere and run `Vistle\Vis
 - **Fixed loudness threshold.** Very quiet microphones may never trigger, and loud rooms can make it slower to react.
 - **The automated tests only use synthetic beeps**, not recorded speech.
 - **Unsigned builds**, hence the SmartScreen and Gatekeeper steps above.
-- On Mac, Vistle can't see the Wispr Flow window, so it starts listening again about 5 seconds after a trigger, or sooner if you press Esc, Return or the shortcut.
+- **If Vistle doesn't start listening again**, press the shortcut's modifier keys (Ctrl+Win on Windows), Enter or Esc, or Fn on Mac. On Mac any other app using the mic, such as a call, makes Vistle wait for one of these keys, the mic to be free, or 5 minutes. The log, `vistle.log` in the folder below, says what Vistle was waiting for.
 
 Vistle is open source under the MIT license.
 

@@ -32,9 +32,12 @@ FLOORS = {
     ("gain", "gain +6 dB"): 0.85,
     ("noise", "white noise 20 dB SNR"): 0.75,
     ("noise", "pink noise 20 dB SNR"): 0.75,
+    # With the adaptive loudness gate (PRD-39) these went from 0% to 100%.
+    ("gain", "gain -20 dB"): 0.75,
+    ("noise", "white noise 10 dB SNR"): 0.75,
+    ("noise", "pink noise 10 dB SNR"): 0.75,
 }
-# Not floored yet, all 0% at fix8: gain -20 dB (a quiet mic never crosses the
-# fixed loudness gate) and 10 or 5 dB SNR noise (segments run to 3.5 s).
+# Not floored: 5 dB SNR noise (white 0%, pink 90% at fix8).
 SENTENCE_FALSE_ACCEPTS_MAX = 0
 # 0 triggers in 90 s at fix8. One trigger in 90 s is 40 per hour.
 CONTINUOUS_TRIGGERS_MAX = 1

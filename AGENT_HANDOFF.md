@@ -96,7 +96,7 @@ Computes normalized dynamic distance between query sequence $Q \in \mathbb{R}^{N
 
 ## 5. Ralph Autonomous Verification Suite (`test_harness.py`)
 
-The codebase contains an automated, non-interactive verification harness (`test_harness.py`) enforcing 38 distinct PRD requirements (PRD-22 onward: packaging, resume and release fixes; see section 9):
+The codebase contains an automated, non-interactive verification harness (`test_harness.py`) enforcing 40 distinct PRD requirements (PRD-22 onward: packaging, resume and release fixes; see section 9):
 
 ```bash
 python test_harness.py
@@ -108,7 +108,7 @@ python test_harness.py
 - **PRD-15 to PRD-16:** Full End-to-End lifecycle simulation (Recording $\rightarrow$ Matching $\rightarrow$ Action Dispatch) and Headless GUI enrollment.
 - **PRD-17 to PRD-21:** Command injection immunity (subprocess without shell=True), Config schema hardening against corrupted JSON, WindowMonitor custom process isolation, Spotter lazy evaluation latency optimization (< 15ms), and VAD deque pre-roll bounded memory.
 
-*Rule for Incoming Agents:* Any proposed architectural change must pass `python test_harness.py` (38/38) and `python test_release_qa.py` (76/76) cleanly before being considered valid.
+*Rule for Incoming Agents:* Any proposed architectural change must pass `python test_harness.py` (40/40), `python test_release_qa.py` (76/76) and `python test_speech_bench.py` cleanly before being considered valid.
 
 ---
 
@@ -157,3 +157,10 @@ python test_harness.py
 - fix6 engine: `is_listening` also requires a running mic; `resume()`, `start()` and the watchdog retry the mic and set Error if it stays dead. Corrupt `config.json` is copied to `config.json.bad`. The log is size-capped (`vistle/logfile.py`). The release job checks the tag matches `vistle.__version__`.
 - fix7: `vistle/audio_default.py` reads the OS default input (Windows MMDevice COM, macOS CoreAudio; None on error). `AudioCapture` remembers the default it opened; the tray watchdog calls `engine.follow_default_mic()` every 5s and reopens on a new default, only while listening and not paused. `start()` restarts PortAudio (`sd._terminate/_initialize`) after a failure, a stale stream or a default change, because PortAudio caches the device list. `TemplateStore.save` writes a temp file, fsyncs and `os.replace`s it. Covered by PRD-37 and PRD-38; the COM and CoreAudio readers only run on real Windows and macOS.
 - Harness PRD-25 to PRD-36 cover these with mocked readers and keys; `test_release_qa.py` is an independent black-box check of the same fixes. The real registry and CoreAudio readers only run on Windows and macOS.
+
+## 10. fix8: recognition and trust
+
+- `vistle/vad.py` adaptive mode (on in the engine): the noise floor is the 20th percentile of non-speech chunk RMS over 2 s. Speech threshold = clamp(floor x 8, 0.004, 0.04), silence = clamp(floor x 4, 0.002, 0.025). Fixed values are used during a 0.5 s warm-up. PRD-39.
+- `tools/speech_bench.py` (espeak-ng voices through the real pipeline) and `tools/measure_my_voice.py` (the user's own mic). The CI version is `test_speech_bench.py`.
+- Known weakness: the speech bench shows sound-alike phrases ("hey Siri", "hey sister") accepted for "hey wispr". Next step for the spotter.
+- Trust: SHA256SUMS.txt and build provenance attestation on releases, `PRIVACY.md`, and signing steps in CI that run only when the signing secrets exist (`packaging/SIGNING.md`). PRD-40 proves Vistle's own code imports no network module.

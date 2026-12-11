@@ -55,7 +55,8 @@ Portable: unzip `Vistle-0.2.0-windows-portable.zip` anywhere and run `Vistle\Vis
 - **Mac is untested on real hardware.** It builds and passes automated checks on GitHub's Mac machines, but nobody has said a phrase into it on a real Mac yet. Please report what happens.
 - **False triggers and misses haven't been measured with real voices.** The matching thresholds were tuned by hand. If it fires when you didn't say the phrase, or misses you, re-record the trigger and tell us.
 - **Very loud rooms.** Vistle now adapts to your mic's background noise, so quiet mics and moderately noisy rooms should now work (checked with synthetic signals only). Steady noise close to speech level (a loud fan right by the mic, music) can still make it slower to react.
-- **The automated tests only use synthetic beeps**, not recorded speech.
+- **Sound-alike phrases can trigger.** In tests with synthetic voices, a "Hey Wispr" trigger also fired on "hey Siri", "hey sister" and similar phrases. Ordinary sentences and continuous talk did not trigger it.
+- **Tested with synthetic voices, not people.** `tools/measure_my_voice.py` measures your own voice; please send its result line.
 - **Unsigned builds**, hence the SmartScreen and Gatekeeper steps above.
 - **If Vistle doesn't start listening again**, press the whole shortcut again (Ctrl+Win+Space on Windows), Enter or Esc, or Fn on Mac. On Mac any other app using the mic, such as a call, makes Vistle wait for one of these keys, the mic to be free, or 45 seconds. The log, `vistle.log` in the folder below, says what Vistle was waiting for.
 

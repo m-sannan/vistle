@@ -10,7 +10,7 @@ Tick each box as you go. If a step fails, keep going and fill in section 5 at th
 
 ### 1.1 Get the right build
 
-- [ ] **1.** On GitHub, open the repo, then **Actions**, then the **Build installers** workflow. Pick the newest green run on the `release-installers` branch whose log line says `build fix7`.
+- [ ] **1.** On GitHub, open the repo, then **Actions**, then the **Build installers** workflow. Pick the newest green run on the `release-installers` branch whose log line says `build fix8`.
   Expected: the run has these artifacts at the bottom of the page: `windows`, `macos-arm64`, `macos-intel` (ignore the ones starting with `screens-`).
 - [ ] **2.** Download the artifacts you need and unzip each one.
   Expected:
@@ -32,9 +32,9 @@ When the log passes about 1 MB, Vistle renames it to `vistle.log.1` at the next 
 ### 1.3 Check the build tag
 
 - [ ] **3.** After installing (section 2 or 3), open the log and find the newest line that starts with `---- Vistle`.
-  Expected: it reads `---- Vistle 0.2.0 build fix7 starting (...)`. If it does not say `fix7`, you have an old build: stop and get the right one.
+  Expected: it reads `---- Vistle 0.2.0 build fix8 starting (...)`. If it does not say `fix8`, you have an old build: stop and get the right one.
 - [ ] **4.** Optional: click the Vistle icon (tray or menu bar), then **About Vistle**.
-  Expected: if a notification appears, it shows `Vistle v0.2.0 (fix7)`.
+  Expected: if a notification appears, it shows `Vistle v0.2.0 (fix8)`.
 
 ### 1.4 How to read the "signal=" lines
 
@@ -89,7 +89,7 @@ Windows version tested: ______  Microphone: ______  Wispr Flow version: ______
 - [ ] **3.** Go through the installer. On the options page, look at the two boxes under "Options:".
   Expected: "Start Vistle when I sign in to Windows" is ticked. "Create a desktop shortcut" is not ticked. Leave the first ticked for now.
 - [ ] **4.** On the last page leave "Open Vistle now" ticked and finish.
-  Expected: Vistle opens. With no triggers yet, its window shows the first-trigger setup (either "Teach Vistle your first phrase" or the **New trigger** sheet). The log shows `build fix7`.
+  Expected: Vistle opens. With no triggers yet, its window shows the first-trigger setup (either "Teach Vistle your first phrase" or the **New trigger** sheet). The log shows `build fix8`.
 
 ### 2.2 Tray icon
 
@@ -196,7 +196,7 @@ Mac model and chip: ______  macOS version: ______  Wispr Flow version: ______
   Expected: Vistle appears in Applications.
 - [ ] **2.** Open Vistle from Applications.
   Expected: macOS blocks it the first time (it is not signed or notarized). Right-click (or Control-click) Vistle in Applications, choose **Open**, then **Open** again. On macOS 15 Sequoia and later that may not be offered: try to open it once, then go to **System Settings, Privacy & Security**, scroll down and click **Open Anyway** next to Vistle.
-- [ ] **3.** Once it opens, check the log for `build fix7`.
+- [ ] **3.** Once it opens, check the log for `build fix8`.
   Expected: present.
 
 ### 3.2 Permissions
@@ -311,7 +311,7 @@ For each failure, send:
 
 1. The step number (for example "Windows 2.4 step 16" or "Mac arm64 3.4 step 17").
 2. What you did and what you expected, in one line each.
-3. The build tag line from the log (the `---- Vistle 0.2.0 build fix7 starting ...` line).
+3. The build tag line from the log (the `---- Vistle 0.2.0 build fix8 starting ...` line).
 4. Your OS version, Mac chip if it's a Mac, Wispr Flow version, and which call app you used if it was a call test.
 5. The log lines from about 10 lines before the `TRIGGERED` line to about 10 lines after the `[Vistle Resume] Resuming listening` line (or to the end of the log if it never resumed). Make sure every `[Vistle Resume]` line from that attempt is included.
 6. Also include any line containing `Could not read mic usage`, `Mic usage reader failed`, `Failed to reopen the mic on resume`, `Fatal Error` or `SendInput delivered`, and the newest `[Vistle Health]` line.

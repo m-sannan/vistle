@@ -84,7 +84,7 @@ If the shortcut can't be pressed at all (for example a permission is missing), V
 - Press the whole shortcut again (Ctrl+Win+Space for the Windows Wispr preset), or Enter or Esc. On Mac, press Fn. If none of these work, Vistle listens again on its own after 45 seconds while the mic was already busy, or 5 minutes otherwise.
 - Check the log: `%LOCALAPPDATA%\Vistle\vistle.log` (Windows) or `~/Library/Application Support/Vistle/vistle.log` (Mac). Each resume writes a line like `Resuming listening: signal=mic-released after 4.2s`. If it says the mic was already in use, another app had the mic open when you triggered.
 - Switched mics (AirPods, a headset)? Vistle follows the system default mic within a few seconds. If you chose a specific mic in settings, it stays on that one.
-- The log's start line (`Vistle 0.2.0 build fix7`) and the tray's About box show which build is installed. Include it when you report a problem.
+- The log's start line (`Vistle 0.2.0 build fix8`) and the tray's About box show which build is installed. Include it when you report a problem.
 
 ## Known issues
 - **Very loud rooms.** The loudness gate adapts to your mic's background noise, but steady noise close to speech level (a loud fan right by the mic, music) can still keep each cut open until its 3.5 second limit.

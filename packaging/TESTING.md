@@ -10,7 +10,7 @@ Tick each box as you go. If a step fails, keep going and fill in section 5 at th
 
 ### 1.1 Get the right build
 
-- [ ] **1.** On GitHub, open the repo, then **Actions**, then the **Build installers** workflow. Pick the newest green run for the commit "Don't resume mid-dictation when the mic was already busy (fix4)" or later.
+- [ ] **1.** On GitHub, open the repo, then **Actions**, then the **Build installers** workflow. Pick the newest green run on the `release-installers` branch whose log line says `build fix6`.
   Expected: the run has these artifacts at the bottom of the page: `windows`, `macos-arm64`, `macos-intel` (ignore the ones starting with `screens-`).
 - [ ] **2.** Download the artifacts you need and unzip each one.
   Expected:
@@ -32,9 +32,9 @@ When the log passes about 1 MB, Vistle renames it to `vistle.log.1` at the next 
 ### 1.3 Check the build tag
 
 - [ ] **3.** After installing (section 2 or 3), open the log and find the newest line that starts with `---- Vistle`.
-  Expected: it reads `---- Vistle 0.2.0 build fix4 starting (...)`. If it does not say `fix4`, you have an old build: stop and get the right one.
+  Expected: it reads `---- Vistle 0.2.0 build fix6 starting (...)`. If it does not say `fix6`, you have an old build: stop and get the right one.
 - [ ] **4.** Optional: click the Vistle icon (tray or menu bar), then **About Vistle**.
-  Expected: if a notification appears, it shows `Vistle v0.2.0 (fix4)`.
+  Expected: if a notification appears, it shows `Vistle v0.2.0 (fix6)`.
 
 ### 1.4 How to read the "signal=" lines
 
@@ -51,10 +51,10 @@ The word after `signal=` says why it started listening again:
 | `mic-released` | Wispr Flow (or another app) had the mic and let go of it for about 1 second. This is the normal, best case. |
 | `mic-never-used` | Nothing picked up the mic within about 10 seconds, so nothing is dictating. |
 | `mic-freed` | The mic was already busy when the shortcut was pressed (for example a call), and every app has now let go of it. Only happens at least 10 seconds after the trigger. |
-| `modifier-combo` | You pressed the trigger's modifier keys again (Ctrl + Win on Windows, Control + Option on Mac). |
+| `modifier-combo` | You pressed the trigger's whole shortcut again (Ctrl + Win + Space on Windows, Control + Option + Space on Mac). Only counts while Vistle can't see the dictation app holding the mic. |
 | `fn-key` | You pressed the Fn key (Mac only). |
 | `enter-or-escape` | You pressed Enter (Return) or Esc. |
-| `cap` | 5 minutes passed with no other signal. Last resort. |
+| `cap` | No other signal: 45 seconds when the mic was busy at the start or can't be read, otherwise 5 minutes. Last resort. |
 
 Keys pressed in the first half second after the trigger are ignored on purpose (they are Vistle's own key press).
 
@@ -89,7 +89,7 @@ Windows version tested: ______  Microphone: ______  Wispr Flow version: ______
 - [ ] **3.** Go through the installer. On the options page, look at the two boxes under "Options:".
   Expected: "Start Vistle when I sign in to Windows" is ticked. "Create a desktop shortcut" is not ticked. Leave the first ticked for now.
 - [ ] **4.** On the last page leave "Open Vistle now" ticked and finish.
-  Expected: Vistle opens. With no triggers yet, its window shows the first-trigger setup (either "Teach Vistle your first phrase" or the **New trigger** sheet). The log shows `build fix4`.
+  Expected: Vistle opens. With no triggers yet, its window shows the first-trigger setup (either "Teach Vistle your first phrase" or the **New trigger** sheet). The log shows `build fix6`.
 
 ### 2.2 Tray icon
 
@@ -127,14 +127,14 @@ Before each scenario, make sure the pill says "Listening" and the tray dot is gr
   Expected: the log shows `[Vistle Resume] Mic picked up by ...` (a name pointing to Wispr Flow) within a second or two of the trigger, then about 1 to 2 seconds after Flow stops, `signal=mic-released`, then `Resumed listening`. The dot goes back to green.
   If instead you see `Mic was already in use by ...` with no call running, write down the app name: it means that app keeps the mic open all the time.
 - [ ] **14.** Repeat, but this time end dictation by pressing Ctrl + Win + Space again.
-  Expected: `signal=modifier-combo` as soon as you press the keys.
+  Expected: `signal=mic-released` about a second after Flow stops. Keys are ignored while Flow holds the mic, so this is not `modifier-combo`.
 
 **(b) Trigger fires but nobody dictates**
 
 - [ ] **15.** Quit Wispr Flow completely (so nothing picks up the mic). Say "Hey Wispr" and then stay silent.
   Expected: Vistle pauses, nothing else happens, and about 10 seconds later the log shows `signal=mic-never-used after 10.x s` and Vistle is listening again. Start Wispr Flow again afterwards.
 
-**(c) A call is already using the mic (the fix4 case)**
+**(c) A call is already using the mic (the fix4 and fix6 case)**
 
 Use a real Teams, Google Meet or Zoom call (a test meeting with only yourself is fine). Keep your call mic unmuted.
 
@@ -143,11 +143,11 @@ Use a real Teams, Google Meet or Zoom call (a test meeting with only yourself is
 - [ ] **17.** End that dictation with the mouse on Flow's floating bar (call still running).
   Expected: Windows tracks each app separately, so Vistle usually sees Flow pick up the mic (`Mic picked up by ...`) and then resumes with `signal=mic-released` about a second after Flow stops. If you never saw a `Mic picked up` line, it waits instead; then pressing Enter, Esc or Ctrl + Win must resume it (next steps).
 - [ ] **18.** Still in the call: say "Hey Wispr", dictate a few words, then press Ctrl + Win + Space to stop.
-  Expected: `signal=modifier-combo` right away.
+  Expected: if the log showed `Mic picked up by ...`, `signal=mic-released` about a second later. If it didn't, `signal=modifier-combo` right away.
 - [ ] **19.** Still in the call: quit Wispr Flow, say "Hey Wispr", stay silent for 15 seconds, then leave the call.
   Expected: no resume while the call is running (no `mic-never-used`). About 1 to 2 seconds after the call app lets go of the mic, `signal=mic-freed`. Start Wispr Flow again afterwards.
-- [ ] **20.** Optional (takes 5 minutes): in a call, with Flow quit, say "Hey Wispr" and touch nothing for 5 minutes.
-  Expected: `signal=cap after 300.x s`.
+- [ ] **20.** In a call, with Flow quit, say "Hey Wispr" and touch nothing for 45 seconds.
+  Expected: `signal=cap after 45.x s`.
 
 **(d) Enter and Esc**
 
@@ -187,7 +187,7 @@ Mac model and chip: ______  macOS version: ______  Wispr Flow version: ______
   Expected: Vistle appears in Applications.
 - [ ] **2.** Open Vistle from Applications.
   Expected: macOS blocks it the first time (it is not signed or notarized). Right-click (or Control-click) Vistle in Applications, choose **Open**, then **Open** again. On macOS 15 Sequoia and later that may not be offered: try to open it once, then go to **System Settings, Privacy & Security**, scroll down and click **Open Anyway** next to Vistle.
-- [ ] **3.** Once it opens, check the log for `build fix4`.
+- [ ] **3.** Once it opens, check the log for `build fix6`.
   Expected: present.
 
 ### 3.2 Permissions
@@ -227,9 +227,9 @@ On Mac, Vistle can only tell "some app is using the mic", not which one. That is
   Expected: `Mic picked up by (another app)` shortly after the trigger, then about 1 to 2 seconds after Flow stops, `signal=mic-released`. The log should show `Resumed listening` and no line saying `Failed to reopen the mic on resume`.
   If you see `Mic was already in use by (another app)` with no call running, write that down: it means some app keeps the mic open all the time (or macOS reported Vistle's own mic late), and the resume will come from keys or `mic-freed` instead.
 - [ ] **14.** Repeat, ending with Control + Option + Space.
-  Expected: `signal=modifier-combo`.
+  Expected: `signal=mic-released` about a second after Flow stops (keys are ignored while Flow holds the mic).
 - [ ] **15.** Repeat, ending by pressing Fn once.
-  Expected: `signal=fn-key` within about a second. (Check that Flow also stopped. If Flow keeps dictating, note it: Vistle would then be listening while you dictate.)
+  Expected: `signal=mic-released` about a second after Flow stops. (Check that Flow also stopped. If Flow keeps dictating, note it: Vistle would then be listening while you dictate.)
 
 **(b) Trigger but no dictation**
 
@@ -291,7 +291,7 @@ For each failure, send:
 
 1. The step number (for example "Windows 2.4 step 16" or "Mac arm64 3.4 step 17").
 2. What you did and what you expected, in one line each.
-3. The build tag line from the log (the `---- Vistle 0.2.0 build fix4 starting ...` line).
+3. The build tag line from the log (the `---- Vistle 0.2.0 build fix6 starting ...` line).
 4. Your OS version, Mac chip if it's a Mac, Wispr Flow version, and which call app you used if it was a call test.
 5. The log lines from about 10 lines before the `TRIGGERED` line to about 10 lines after the `[Vistle Resume] Resuming listening` line (or to the end of the log if it never resumed). Make sure every `[Vistle Resume]` line from that attempt is included.
 6. Also include any line containing `Could not read mic usage`, `Mic usage reader failed`, `Failed to reopen the mic on resume`, `Fatal Error` or `SendInput delivered`, and the newest `[Vistle Health]` line.

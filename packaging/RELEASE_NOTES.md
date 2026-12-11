@@ -5,9 +5,14 @@ Vistle listens on your computer for a short phrase you teach it, then presses th
 ## What's new in 0.2.0
 
 - **Resumes when you finish dictating.** After a Wispr Flow trigger, Vistle starts listening again about a second after Flow lets go of the mic, on Windows and Mac.
-- **No early resume during a call.** If the mic was already in use when the shortcut was pressed, Vistle no longer resumes after 10 seconds. It waits for the shortcut's modifier keys, Fn (Mac), Enter or Esc, the mic to be free, or 5 minutes.
+- **No early resume during a call.** If the mic was already in use when the shortcut was pressed, Vistle no longer resumes after 10 seconds. It waits for the whole shortcut, Fn (Mac), Enter or Esc, the mic to be free, or 45 seconds.
 - **Mac pauses properly.** Vistle closes its own mic while paused.
-- **Log file.** `vistle.log` in the Vistle data folder records each resume and why it happened, plus the build tag.
+- **Never deaf while showing Listening.** If the mic can't be reopened, Vistle retries and shows Error instead of Listening.
+- **No resume mid-dictation from typing.** Enter, Esc and shortcuts are ignored while the dictation app holds the mic.
+- **Fails fast.** If the shortcut can't be pressed, Vistle listens again straight away instead of waiting.
+- **Safer settings.** A damaged settings file is kept as `config.json.bad` instead of being lost.
+- **Log file.** `vistle.log` in the Vistle data folder records each resume and why it happened, plus the build tag. It is capped at about 1 MB.
+- **Installer.** Unticking "Start with Windows" on an upgrade now removes the old autostart entry.
 
 ## Downloads
 
@@ -48,7 +53,7 @@ Portable: unzip `Vistle-0.2.0-windows-portable.zip` anywhere and run `Vistle\Vis
 - **Fixed loudness threshold.** Very quiet microphones may never trigger, and loud rooms can make it slower to react.
 - **The automated tests only use synthetic beeps**, not recorded speech.
 - **Unsigned builds**, hence the SmartScreen and Gatekeeper steps above.
-- **If Vistle doesn't start listening again**, press the shortcut's modifier keys (Ctrl+Win on Windows), Enter or Esc, or Fn on Mac. On Mac any other app using the mic, such as a call, makes Vistle wait for one of these keys, the mic to be free, or 5 minutes. The log, `vistle.log` in the folder below, says what Vistle was waiting for.
+- **If Vistle doesn't start listening again**, press the whole shortcut again (Ctrl+Win+Space on Windows), Enter or Esc, or Fn on Mac. On Mac any other app using the mic, such as a call, makes Vistle wait for one of these keys, the mic to be free, or 45 seconds. The log, `vistle.log` in the folder below, says what Vistle was waiting for.
 
 Vistle is open source under the MIT license.
 

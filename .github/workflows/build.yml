@@ -30,6 +30,8 @@ jobs:
         run: xvfb-run -a python test_harness.py
       - name: Core checks
         run: python test_core.py
+      - name: Release QA checks
+        run: xvfb-run -a python test_release_qa.py
 
   windows:
     name: Windows build

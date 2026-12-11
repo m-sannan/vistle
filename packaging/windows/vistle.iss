@@ -83,3 +83,15 @@ begin
       mbInformation, MB_OK, IDOK);
   Result := '';
 end;
+
+// UsePreviousTasks=no leaves the sign-in box free to be unticked on a reinstall,
+// but the [Registry] entry is only ever written, never removed. When the box is
+// unticked, delete the Run value an earlier install wrote (same key and name).
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+  begin
+    if not WizardIsTaskSelected('startup') then
+      RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Vistle');
+  end;
+end;

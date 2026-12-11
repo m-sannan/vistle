@@ -186,7 +186,18 @@ class VistleConfig:
                 return cfg
             except Exception as e:
                 print(f"[Vistle Config] Error loading config: {e}. Starting fresh.")
+                cls._keep_bad_copy()
         return cls()
+
+    @staticmethod
+    def _keep_bad_copy():
+        """Copy an unreadable config.json to config.json.bad before a fresh config replaces it."""
+        try:
+            import shutil
+            shutil.copyfile(CONFIG_PATH, CONFIG_PATH + ".bad")
+            print("[Vistle Config] config.json could not be read; saved a copy as config.json.bad")
+        except Exception as e:
+            print(f"[Vistle Config] Could not save a copy of the unreadable config.json: {e}")
 
     def save(self):
         try:

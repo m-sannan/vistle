@@ -22,13 +22,18 @@ def _setup_logging():
     does nothing" leaves nothing to look at.
     """
     try:
+        from vistle.logfile import SizeCappedLog
+
+        def _point_faulthandler(f):
+            try:
+                import faulthandler
+                faulthandler.enable(f)
+            except Exception:
+                pass
+
         path = os.path.join(APPDATA_DIR, "vistle.log")
-        try:
-            if os.path.getsize(path) > 1_000_000:
-                os.replace(path, path + ".1")
-        except OSError:
-            pass
-        log = open(path, "a", encoding="utf-8", buffering=1)
+        # Rotates to vistle.log.1 whenever the file would pass 1 MB, at startup or later.
+        log = SizeCappedLog(path, max_bytes=1_000_000, on_rotate=_point_faulthandler)
 
         class _Tee:
             def __init__(self, other):
@@ -37,7 +42,7 @@ def _setup_logging():
             def write(self, text):
                 try:
                     if text and text.strip():
-                        log.write(time.strftime("%Y-%m-%d %H:%M:%S ") + text.rstrip("\n") + "\n")
+                        log.write_line(time.strftime("%Y-%m-%d %H:%M:%S ") + text.rstrip("\n"))
                 except Exception:
                     pass
                 if self._other is not None:
@@ -60,11 +65,7 @@ def _setup_logging():
 
         sys.stdout = _Tee(sys.stdout)
         sys.stderr = _Tee(sys.stderr)
-        try:
-            import faulthandler
-            faulthandler.enable(log)
-        except Exception:
-            pass
+        _point_faulthandler(log.file)
         try:
             from vistle import __version__, __build__
             tag = f"{__version__} build {__build__}"

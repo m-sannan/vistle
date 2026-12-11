@@ -1170,6 +1170,180 @@ class RalphHarness:
             assert statuses[-1] == "Stopped" and not eng.is_listening
         self.check("PRD-29", "Mic reopen failure is retried and never reported as Listening", test_mic_reopen_failure)
 
+        # PRD-34: an unreadable config.json is kept as config.json.bad before a fresh config is used
+        def test_corrupt_config_kept():
+            import json
+            import vistle.config as vc
+            saved = (vc.APPDATA_DIR, vc.CONFIG_PATH, vc.TEMPLATES_DIR)
+            d = tempfile.mkdtemp(prefix="cfg_bad_", dir=_HARNESS_DATA_DIR)
+            vc.APPDATA_DIR = d
+            vc.CONFIG_PATH = os.path.join(d, "config.json")
+            vc.TEMPLATES_DIR = os.path.join(d, "templates")
+            try:
+                bad_path = vc.CONFIG_PATH + ".bad"
+                # A readable config makes no .bad copy
+                VistleConfig(phrases=[PhraseConfig(name="Flow", phrase="hey flow")]).save()
+                assert len(VistleConfig.load().phrases) == 1
+                assert not os.path.exists(bad_path), "a good config must not be copied to .bad"
+
+                corrupt = b'{"phrases": [{"name": "Flow", "phrase": "hey fl'
+                with open(vc.CONFIG_PATH, "wb") as f:
+                    f.write(corrupt)
+                cfg = VistleConfig.load()
+                assert cfg.phrases == [], "corrupt config should give a fresh config"
+                assert os.path.exists(bad_path), "config.json.bad was not written"
+                with open(bad_path, "rb") as f:
+                    assert f.read() == corrupt, ".bad is not an exact copy"
+
+                # Saving the fresh config replaces config.json but leaves the .bad copy alone
+                cfg.phrases.append(PhraseConfig(name="New", phrase="new one"))
+                cfg.save()
+                with open(vc.CONFIG_PATH, "r", encoding="utf-8") as f:
+                    assert json.load(f)["phrases"][0]["name"] == "New"
+                with open(bad_path, "rb") as f:
+                    assert f.read() == corrupt, "save() touched config.json.bad"
+
+                # A later corrupt file overwrites the old .bad copy
+                with open(vc.CONFIG_PATH, "wb") as f:
+                    f.write(b"not json")
+                VistleConfig.load()
+                with open(bad_path, "rb") as f:
+                    assert f.read() == b"not json", ".bad should be overwritten by the newer bad file"
+            finally:
+                vc.APPDATA_DIR, vc.CONFIG_PATH, vc.TEMPLATES_DIR = saved
+        self.check("PRD-34", "Corrupt config.json is copied to config.json.bad; a later save leaves the copy alone", test_corrupt_config_kept)
+
+        # PRD-35: size-capped log rotates to .1, replaces an older .1, keeps writing, thread-safe
+        def test_size_capped_log():
+            import re
+            from vistle.logfile import SizeCappedLog
+            d = tempfile.mkdtemp(prefix="log_", dir=_HARNESS_DATA_DIR)
+            path = os.path.join(d, "vistle.log")
+            old = path + ".1"
+
+            log = SizeCappedLog(path, max_bytes=200)
+            line = "x" * 49  # 50 bytes with the newline
+            for i in range(4):
+                log.write_line(line)
+            assert os.path.getsize(path) == 200 and not os.path.exists(old)
+            log.write_line("first after rotate")
+            assert os.path.exists(old), "no rotation at max_bytes"
+            assert os.path.getsize(old) == 200
+            with open(path, encoding="utf-8") as f:
+                assert f.read() == "first after rotate\n", "new file should hold only the new line"
+            for i in range(20):  # 15 bytes each: the 13th rotates again
+                log.write_line(f"second round {i}")
+            with open(old, encoding="utf-8") as f:
+                text = f.read()
+            assert "first after rotate" in text and line not in text, "the older .1 was not replaced"
+            with open(path, encoding="utf-8") as f:
+                assert f.read().splitlines()[-1] == "second round 19", "writing did not go on after rotation"
+            assert os.path.getsize(path) <= 200 and os.path.getsize(old) <= 200
+            log.close()
+
+            # Reopening a file already past the cap rotates on the next line (startup behaviour)
+            with open(path, "a", encoding="utf-8") as f:
+                f.write("y" * 300 + "\n")
+            log = SizeCappedLog(path, max_bytes=200)
+            log.write_line("after restart")
+            with open(path, encoding="utf-8") as f:
+                assert f.read() == "after restart\n"
+            log.close()
+
+            # Several threads at once: every line stays whole and no file passes the cap
+            path2 = os.path.join(d, "threads.log")
+            log = SizeCappedLog(path2, max_bytes=2000)
+            errors = []
+
+            def worker(n):
+                try:
+                    for i in range(300):
+                        log.write_line(f"thread {n} line {i:04d}")
+                except Exception as exc:
+                    errors.append(exc)
+            threads = [threading.Thread(target=worker, args=(n,)) for n in range(4)]
+            for t in threads: t.start()
+            for t in threads: t.join()
+            log.write_line("done")
+            log.close()
+            assert not errors, errors
+            pat = re.compile(r"^(thread \d line \d{4}|done)$")
+            seen = []
+            for p in (path2, path2 + ".1"):
+                assert os.path.getsize(p) <= 2000, f"{p} is over the cap"
+                with open(p, encoding="utf-8") as f:
+                    text = f.read()
+                assert text.endswith("\n")
+                for ln in text.splitlines():
+                    assert pat.match(ln), f"torn line {ln!r}"
+                    seen.append(ln)
+            assert len(seen) == len(set(seen)), "a line was written twice"
+            with open(path2, encoding="utf-8") as f:
+                assert f.read().splitlines()[-1] == "done"
+
+            # main.py's log tee uses it
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "main.py"), encoding="utf-8") as f:
+                src = f.read()
+            assert "SizeCappedLog(" in src and "write_line(" in src, "main.py does not use SizeCappedLog"
+        self.check("PRD-35", "SizeCappedLog rotates to .1 at max_bytes, replaces an older .1, keeps writing, thread-safe", test_size_capped_log)
+
+        # PRD-36: release refuses a tag that doesn't match __version__; installer removes autostart when unticked
+        def test_release_and_installer_checks():
+            import re
+            root = os.path.dirname(os.path.abspath(__file__))
+            with open(os.path.join(root, ".github", "workflows", "build.yml"), encoding="utf-8") as f:
+                lines = f.read().splitlines()
+            # The release job: from "  release:" to the next job (2-space key) or the end
+            start = next(i for i, ln in enumerate(lines) if ln.rstrip() == "  release:")
+            end = next((i for i in range(start + 1, len(lines))
+                        if re.match(r"^  [A-Za-z0-9_-]+:\s*$", lines[i])), len(lines))
+            job = lines[start:end]
+            # Split into steps at "- " list items under "steps:"
+            steps_at = next(i for i, ln in enumerate(job) if ln.strip() == "steps:")
+            item_indent = None
+            steps = []
+            for ln in job[steps_at + 1:]:
+                m = re.match(r"^(\s*)- ", ln)
+                if m and (item_indent is None or len(m.group(1)) == item_indent):
+                    item_indent = len(m.group(1))
+                    steps.append([ln])
+                elif steps:
+                    steps[-1].append(ln)
+
+            def name_of(step):
+                for ln in step:
+                    m = re.match(r"^\s*(?:- )?name:\s*(.+?)\s*$", ln)
+                    if m:
+                        return m.group(1).strip("\"'")
+                return None
+            names = [name_of(s) for s in steps]
+            assert "Check tag matches version" in names, f"no tag check step in release job: {names}"
+            assert "Create release" in names
+            ci = names.index("Check tag matches version")
+            assert ci < names.index("Create release"), "tag check must run before Create release"
+            body = "\n".join(steps[ci])
+            assert "GITHUB_REF_NAME" in body and "__version__" in body, "tag check must compare GITHUB_REF_NAME to __version__"
+            assert "exit 1" in body, "tag check must fail the job on a mismatch"
+            assert "checkout" in "\n".join("\n".join(s) for s in steps[:ci]), "tag check needs the checkout first"
+
+            # Installer: the Run value is removed when the sign-in task is not selected
+            with open(os.path.join(root, "packaging", "windows", "vistle.iss"), encoding="utf-8") as f:
+                iss = f.read()
+            reg = re.search(r'^Root:\s*HKCU;\s*Subkey:\s*"([^"]+)";.*?ValueName:\s*"([^"]+)";.*?Tasks:\s*(\w+)',
+                            iss, re.M)
+            assert reg, "no HKCU Run entry in [Registry]"
+            subkey, value, task = reg.groups()
+            code = iss.split("[Code]", 1)[1]
+            proc = re.search(r"procedure\s+CurStepChanged\(CurStep:\s*TSetupStep\);(.*?)\nend;", code, re.S | re.I)
+            assert proc, "no CurStepChanged procedure"
+            body = proc.group(1)
+            assert "ssPostInstall" in body
+            pat = (r"if\s+not\s+WizardIsTaskSelected\('" + re.escape(task) + r"'\)\s+then\s+"
+                   r"RegDeleteValue\((?:HKEY_CURRENT_USER|HKCU),\s*'" + re.escape(subkey) + r"',\s*'"
+                   + re.escape(value) + r"'\)")
+            assert re.search(pat, body), "CurStepChanged does not delete the Run value when the task is unticked"
+        self.check("PRD-36", "Release checks the tag against __version__ first; installer removes the Run value when sign-in start is unticked", test_release_and_installer_checks)
+
         # Summary
         print("\n" + "=" * 70)
         print(f"RALPH HARNESS COMPLETE: {self.passed_count}/{self.passed_count + self.failed_count} PRD ITEMS PASSED")

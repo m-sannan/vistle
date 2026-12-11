@@ -300,6 +300,8 @@ Needs AirPods or another headset. Leave Vistle's microphone setting on the syste
   Expected: Vistle is still running and the trigger fires. The log has a `[Vistle Health]` line about once a minute; the newest one shows `listening=True paused=False` and `mic_running=True`, and `last_frame_age` is under about 1 second. No `Fatal Error` or crash message.
 - [ ] **8.** Click the pill at the top of the window to stop listening, then click it again to start.
   Expected: "Not listening · click to start", then "Listening" again, and the phrase still works.
+- [ ] **9.** Measure recognition with your voice. This needs Python and a source checkout (see "Run from source" in the README). **Exit** Vistle first, so saying the phrase does not open Flow. Then run `python tools/measure_my_voice.py` and follow the prompts (about 6 minutes: 3 takes, the phrase 20 times, 3 minutes of talking or a podcast, 1 minute of quiet typing).
+  Expected: it ends with one line that starts `VISTLE MEASURE`. Send that line back, with your mic (built-in, headset, AirPods) and the room (quiet, office, noisy). The recordings are not saved unless you add `--save DIR`.
 
 ---
 

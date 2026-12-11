@@ -76,7 +76,17 @@ If the shortcut can't be pressed at all (for example a permission is missing), V
 - **False triggers and misses haven't been measured with real voices.** Thresholds are hand-tuned. Re-record a trigger if it misbehaves, and please open an issue.
 - **Mac is untested on real hardware.** It builds and passes the automated checks on GitHub's macOS runners only.
 - **Unsigned builds.** Expect the SmartScreen and Gatekeeper steps above.
-- **Tests only use synthetic beeps**, not recorded speech.
+- **Sound-alike phrases trigger.** In the speech benchmark, a "Hey Wispr" trigger also fires on "hey sister", "pay wiser", "hey Siri", "hey whiskers" and "hey vista". Ordinary sentences did not trigger it.
+- **Tests use synthetic speech** (espeak-ng voices) and beeps, not recorded human voices. `tools/measure_my_voice.py` measures your own voice.
+
+## Measure recognition
+
+Two tools check how well Vistle hears a phrase. Neither saves audio unless you ask.
+
+- `python tools/speech_bench.py` runs synthetic voices (espeak-ng) through the real pipeline: other voices, speeds, pitches, quiet and loud mics, and background noise, plus sound-alike phrases, ordinary sentences and 3 minutes of continuous speech. It prints detection per condition, false accepts and false triggers per hour. `test_speech_bench.py` is the CI version with minimum scores.
+- `python tools/measure_my_voice.py` measures your own voice on your own mic. Close Vistle first. It asks you to record the phrase 3 times, say it 20 times, talk for 3 minutes, then type quietly for 1 minute (about 6 minutes), and prints one `VISTLE MEASURE` line with the miss rate, false triggers per hour and a verdict. Add `--save DIR` to keep the recordings as WAV files, and `--from DIR` to check them again later. `--mic NAME` picks a microphone by part of its name.
+
+Synthetic voices are much more alike than real people, so the benchmark's detection rates are a best case.
 
 ## Run from source
 
@@ -95,6 +105,7 @@ Python 3.10+ works. The release builds use Python 3.12.
 python test_release_qa.py  # 76 black-box release checks
 python test_harness.py   # 38 checks, PRD-1 to PRD-38 ("Ralph" harness), runs in a temp data folder
 python test_core.py
+python test_speech_bench.py  # speech checks with espeak-ng; skips if it isn't installed
 ```
 
 The harness swaps in a silent microphone so it runs on machines without one (CI). Set `VISTLE_HARNESS_REAL_AUDIO=1` to use the real mic.
@@ -131,6 +142,7 @@ vistle/
 assets/brand/              logo, app icon, social preview
 packaging/                 icons, Inno Setup script, macOS build script, release notes
 test_harness.py            Ralph harness
+tools/                     speech benchmark and measure_my_voice.py
 ```
 
 ## License

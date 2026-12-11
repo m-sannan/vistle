@@ -181,7 +181,14 @@ class TrayApp:
                 if stale:
                     print("[Vistle Tray] Microphone stream went quiet; reopening it.")
                     self.audio_capture.stop()
-                    self.audio_capture.start()
+                    try:
+                        self.audio_capture.start()
+                    except Exception as e:
+                        # The mic stays closed, so is_listening reads False and the
+                        # next tick's ensure_listening() tries again.
+                        print(f"[Vistle Tray] Could not reopen the microphone: {e}")
+                        eng.last_error = str(e)
+                        self._on_status_change("Error")
                 if ticks % 12 == 0:
                     print(eng.health_line())
             except Exception as e:

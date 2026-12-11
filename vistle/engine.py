@@ -160,12 +160,30 @@ class WakeWordEngine:
         if self._stopped_by_user:
             return self.is_listening
         if self._is_listening:
+            if not self._is_paused and not self.audio_capture.is_running:
+                return self._reopen_mic()
             return self.is_listening
         if not self.has_enabled_phrases():
             return False
         print("[Vistle Engine] Not listening although triggers exist; starting.")
         self.start()
         return self.is_listening
+
+    def _reopen_mic(self) -> bool:
+        """Listening is wanted but the mic is closed (a failed reopen, a dead stream).
+        Try to open it again. Returns True when the mic is running afterwards."""
+        self.audio_capture.add_callback(self._audio_callback)
+        try:
+            self.audio_capture.start()
+        except Exception as e:
+            self.last_error = str(e)
+            print(f"[Vistle Engine] Mic still unavailable: {e}")
+            return False
+        self.last_error = None
+        print("[Vistle Engine] Mic reopened")
+        if self.on_status_change:
+            self.on_status_change("Listening")
+        return True
 
     def health_line(self) -> str:
         peak, self._peak_rms = self._peak_rms, 0.0
@@ -181,7 +199,9 @@ class WakeWordEngine:
     def start(self):
         with self._lock:
             self._stopped_by_user = False
-            if self._is_listening and not self._is_paused:
+            # Already listening with a live mic: nothing to do. With a dead mic, go on
+            # and open it again, so "start listening" is a real retry.
+            if self._is_listening and not self._is_paused and self.audio_capture.is_running:
                 return
             self._is_listening = True
             self._is_paused = False
@@ -237,16 +257,29 @@ class WakeWordEngine:
             self._is_paused = False
             self.vad.reset()
             self._last_trigger_time = time.time()
-        if self._is_listening and not self.audio_capture.is_running:
+        if not self._is_listening:
+            # The user turned listening off while the action was running.
+            print("[Vistle Engine] Resumed, but listening is off")
+            if self.on_status_change:
+                self.on_status_change("Stopped")
+            return
+        if not self.audio_capture.is_running:
             try:
                 self.audio_capture.start()
             except Exception as e:
+                # Do not claim "Listening" while deaf. The tray watchdog calls
+                # ensure_listening() every few seconds, which retries the mic.
                 print(f"[Vistle Engine] Failed to reopen the mic on resume: {e}")
                 self.last_error = str(e)
+                if self.on_status_change:
+                    self.on_status_change("Error")
+                return
+            self.last_error = None
         print("[Vistle Engine] Resumed listening")
         if self.on_status_change:
             self.on_status_change("Listening")
 
     @property
     def is_listening(self) -> bool:
-        return self._is_listening and not self._is_paused
+        """True only while listening is wanted, not paused, and the mic is really open."""
+        return self._is_listening and not self._is_paused and self.audio_capture.is_running

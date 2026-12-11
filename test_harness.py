@@ -834,6 +834,85 @@ class RalphHarness:
             assert mic_usage.SNAPSHOT_SETTLE == (0.6 if sys.platform == "darwin" else 0.0)
         self.check("PRD-28", "Mic already busy before the shortcut: no 10s resume mid-dictation; keys, mic freed or cap end it", test_resume_when_mic_already_busy)
 
+        # PRD-29: a failed mic reopen is retried and never reported as "Listening"
+        def test_mic_reopen_failure():
+            class FlakyCapture:
+                """AudioCapture stand-in whose start() fails `fails` times, then works."""
+                def __init__(self, fails=0):
+                    self.fails = fails
+                    self.starts = 0
+                    self._running = False
+                    self.callbacks = []
+                def add_callback(self, cb):
+                    if cb not in self.callbacks:
+                        self.callbacks.append(cb)
+                def remove_callback(self, cb):
+                    if cb in self.callbacks:
+                        self.callbacks.remove(cb)
+                def start(self):
+                    if self._running:
+                        return
+                    self.starts += 1
+                    if self.fails > 0:
+                        self.fails -= 1
+                        raise RuntimeError("device unavailable")
+                    self._running = True
+                def stop(self):
+                    self._running = False
+                @property
+                def is_running(self):
+                    return self._running
+
+            def make(cap):
+                statuses = []
+                eng = WakeWordEngine(cap, VistleConfig(), on_status_change=statuses.append)
+                eng.release_mic_on_pause = True
+                return eng, statuses
+
+            # 1. Mac-style pause frees the mic; the reopen on resume fails twice.
+            cap = FlakyCapture()
+            eng, statuses = make(cap)
+            eng.start()
+            assert cap.is_running and eng.is_listening and statuses[-1] == "Listening", statuses
+            eng.pause()
+            assert not cap.is_running
+            cap.fails = 2
+            eng.resume()
+            assert statuses[-1] == "Error", f"resume with a dead mic must report Error, got {statuses}"
+            assert eng.last_error, "resume failure must set last_error"
+            assert not eng.is_listening, "is_listening must be False while the mic is closed"
+
+            # 2. The watchdog's ensure_listening() retries: first retry fails, second reopens.
+            assert eng.ensure_listening() is False
+            assert statuses[-1] == "Error" and eng.last_error and not eng.is_listening, statuses
+            assert eng.ensure_listening() is True
+            assert cap.is_running and eng.is_listening, "ensure_listening did not reopen the mic"
+            assert statuses[-1] == "Listening" and eng.last_error is None, statuses
+            assert eng._audio_callback in cap.callbacks
+
+            # 3. The user turns listening off while paused: resume reports Stopped, not Listening.
+            eng.pause()
+            eng.stop()
+            n_starts = cap.starts
+            eng.resume()
+            assert statuses[-1] == "Stopped", f"resume after stop must report Stopped, got {statuses}"
+            assert not eng.is_listening and cap.starts == n_starts, "resume after stop must not reopen the mic"
+            assert eng.ensure_listening() is False, "a user stop must not be undone by the watchdog"
+
+            # 4. engine.start() retries a dead mic instead of returning early.
+            cap = FlakyCapture()
+            eng, statuses = make(cap)
+            eng.start()
+            cap.stop()  # the stream died under a listening engine
+            assert eng._is_listening and not eng.is_listening
+            n_starts = cap.starts
+            eng.start()
+            assert cap.starts == n_starts + 1 and cap.is_running and eng.is_listening, "start() did not retry the mic"
+            assert statuses[-1] == "Listening", statuses
+            eng.stop()
+            assert statuses[-1] == "Stopped" and not eng.is_listening
+        self.check("PRD-29", "Mic reopen failure is retried and never reported as Listening", test_mic_reopen_failure)
+
         # Summary
         print("\n" + "=" * 70)
         print(f"RALPH HARNESS COMPLETE: {self.passed_count}/{self.passed_count + self.failed_count} PRD ITEMS PASSED")

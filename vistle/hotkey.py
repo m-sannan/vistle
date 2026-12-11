@@ -28,25 +28,37 @@ class HotkeySender:
     """Sends keystrokes through the platform backend."""
 
     @classmethod
-    def send(cls, hotkey_spec: str):
-        """Sends a hotkey combo like 'ctrl+shift+space' or 'alt+f4'."""
+    def send(cls, hotkey_spec: str) -> bool:
+        """Sends a hotkey combo like 'ctrl+shift+space' or 'alt+f4'.
+
+        Returns True when the chord was handed to the key backend without an
+        error, False for an empty spec, an unknown key or a backend failure.
+        """
         if not hotkey_spec:
-            return
+            return False
 
         parts = [p.strip().lower() for p in hotkey_spec.split("+") if p.strip()]
         if not parts:
-            return
+            return False
 
         vk_codes = []
         for part in parts:
             vk = VK_MAP.get(part)
             if vk is None:
                 print(f"[Vistle Hotkey] Warning: Unknown key '{part}' in '{hotkey_spec}'")
-                return
+                return False
             vk_codes.append(vk)
 
         print(f"[Vistle Hotkey] Sending: {hotkey_spec} (VKs: {[hex(v) for v in vk_codes]})")
-        _backend.send_chord(vk_codes)
+        try:
+            result = _backend.send_chord(vk_codes)
+        except Exception as exc:
+            print(f"[Vistle Hotkey] Could not press {hotkey_spec}: {exc}")
+            return False
+        if result is False:
+            print(f"[Vistle Hotkey] The key backend did not press {hotkey_spec}.")
+            return False
+        return True
 
 
 class StopKeyWatcher:

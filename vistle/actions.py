@@ -72,18 +72,6 @@ class ActionExecutor:
             with self._lock:
                 self._current_resume = resume
 
-        try:
-            if phrase.action_type == "hotkey":
-                if phrase.hotkey_spec:
-                    HotkeySender.send(phrase.hotkey_spec)
-            elif phrase.action_type == "launch_app":
-                if phrase.app_path:
-                    subprocess.Popen([phrase.app_path])
-            else:
-                print(f"[Vistle Actions] Unknown action type: {phrase.action_type}")
-        except Exception as e:
-            print(f"[Vistle Actions] Failed to execute action: {e}")
-
         def finish(reason="timer"):
             handle_completion()
 
@@ -119,6 +107,35 @@ class ActionExecutor:
             print(f"[Vistle Actions] Dictation session finished for '{phrase.name}'.")
             if self.on_action_finished:
                 self.on_action_finished(phrase)
+
+        shortcut_failed = False
+        try:
+            if phrase.action_type == "hotkey":
+                if phrase.hotkey_spec:
+                    if HotkeySender.send(phrase.hotkey_spec) is False:
+                        shortcut_failed = True
+            elif phrase.action_type == "launch_app":
+                if phrase.app_path:
+                    subprocess.Popen([phrase.app_path])
+            else:
+                print(f"[Vistle Actions] Unknown action type: {phrase.action_type}")
+        except Exception as e:
+            print(f"[Vistle Actions] Failed to execute action: {e}")
+            if phrase.action_type == "hotkey":
+                shortcut_failed = True
+
+        if shortcut_failed:
+            # Nothing was started, so there is nothing to wait for: drop the
+            # watcher and resume listening straight away (on its own thread, so
+            # the caller's pause/resume is not re-entered from inside execute).
+            print("[Vistle Actions] Shortcut was not pressed; resuming now.")
+            if resume is not None:
+                try:
+                    resume.stop()
+                except Exception as e:
+                    print(f"[Vistle Actions] Error stopping resume watcher: {e}")
+            threading.Thread(target=handle_completion, daemon=True).start()
+            return
 
         if resume is not None:
             resume.start()

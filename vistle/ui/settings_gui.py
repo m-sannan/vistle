@@ -5,7 +5,7 @@ import sys
 from vistle.audio import AudioCapture
 from vistle.config import VistleConfig
 from vistle.template_store import TemplateStore
-from vistle.ui.enrollment_gui import EnrollmentWindow, unknown_keys
+from vistle.ui.enrollment_gui import EnrollmentWindow, _watch_target, unknown_keys
 
 
 def _phrase_payload(phrase):
@@ -102,6 +102,13 @@ class SettingsWindow:
                     if bad:
                         return {"ok": False, "error": f"Vistle can't press: {', '.join(bad)}"}
                     phrase.hotkey_spec = str(hotkey).strip()
+                name_or_key = any(v is not None and str(v).strip() for v in (name, hotkey))
+                if name_or_key and (phrase.action_type or "hotkey") == "hotkey":
+                    # Keep the watch target in step with the new name/shortcut, the
+                    # same way calibration sets it (only Wispr Flow triggers get one).
+                    w = _watch_target(phrase.name, phrase.hotkey_spec)
+                    phrase.process_name = w
+                    phrase.window_title = w
                 found = phrase
                 break
         if found is None:

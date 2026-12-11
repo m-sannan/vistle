@@ -108,12 +108,15 @@ def _create_key_input(vk: int, is_up: bool) -> INPUT:
     return inp
 
 
-def send_chord(vk_codes: List[int]):
+def send_chord(vk_codes: List[int]) -> bool:
+    """Press and release the chord. True when Windows accepted every event."""
     # Same delivery as v0.1 (which worked); only the result is logged now.
     sent = _send_input([_create_key_input(vk, is_up=False) for vk in vk_codes])
     time.sleep(0.04)
     sent += _send_input([_create_key_input(vk, is_up=True) for vk in reversed(vk_codes)])
-    print(f"[Vistle Keys] Sent chord {[hex(v) for v in vk_codes]}: {sent} of {len(vk_codes) * 2} events accepted")
+    expected = len(vk_codes) * 2
+    print(f"[Vistle Keys] Sent chord {[hex(v) for v in vk_codes]}: {sent} of {expected} events accepted")
+    return sent == expected
 
 
 def is_key_down(vk: int) -> bool:

@@ -66,10 +66,11 @@ def _post(source, code: int, down: bool, flags: int):
     Quartz.CGEventPost(Quartz.kCGHIDEventTap, ev)
 
 
-def send_chord(vk_codes: List[int]):
+def send_chord(vk_codes: List[int]) -> bool:
+    """Post the chord. True when every event was posted; errors are raised to the caller."""
     if Quartz is None:
         print("[Vistle Hotkey] Cannot press keys: Quartz is missing.")
-        return
+        return False
     source = Quartz.CGEventSourceCreate(Quartz.kCGEventSourceStateHIDSystemState)
     flags = 0
     for code in vk_codes:
@@ -81,6 +82,7 @@ def send_chord(vk_codes: List[int]):
         flags &= ~_MOD_FLAGS.get(code, 0)
         _post(source, code, False, flags)
         time.sleep(0.008)
+    return True
 
 
 def is_key_down(code: int) -> bool:

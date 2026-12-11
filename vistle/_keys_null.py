@@ -20,8 +20,9 @@ for _d in "0123456789":
 DISMISS_KEYS = [0x1B, 0x0D]
 
 
-def send_chord(vk_codes: List[int]):
+def send_chord(vk_codes: List[int]) -> bool:
     print(f"[Vistle Hotkey] (no key backend on this platform) would press {vk_codes}")
+    return True
 
 
 def is_key_down(vk: int) -> bool:

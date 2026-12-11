@@ -5,16 +5,22 @@ Signals, in order of preference. Each resume is logged with the signal that fire
   mic-never-used   no app picked up the mic within 10s, so nothing is dictating
   mic-freed        the mic was already busy when the shortcut was pressed, and
                    every app has since let go of it (so nothing is dictating)
-  modifier-combo   the trigger's modifier keys (e.g. Ctrl+Win) were pressed again
+  modifier-combo   the trigger's whole shortcut (e.g. Ctrl+Win+Space) was pressed again
   fn-key           the Fn key was pressed (macOS)
   enter / escape   dismiss keys
-  cap              5 minutes passed (last resort)
+  cap              5 minutes passed (last resort), or 45s while "blind" (below)
+
+Once a new app has picked up the mic, key signals are ignored: only the mic
+being released (or the 5 minute cap) ends the wait, so typing Enter or using
+shortcuts while dictating does not resume Vistle mid-dictation.
 
 If an app already had the mic when the shortcut was pressed (a call, or a
 dictation app that keeps the mic open), the mic can't show when dictation
 starts or ends. Vistle then does NOT resume at 10s; it waits for a key signal,
-for the mic to be fully free, or for the cap. On macOS the reader only says
-"some app is using the mic", so any other mic user puts Vistle in this mode.
+for the mic to be fully free, or for the shorter blind cap (45s). On macOS the
+reader only says "some app is using the mic", so any other mic user puts
+Vistle in this mode. The same blind cap applies when the mic reader is
+unavailable or stops working.
 """
 import threading
 import time
@@ -43,6 +49,7 @@ class ResumeWatcher:
         mic_release_hold: float = 1.0,
         snapshot_settle: float = 0.0,
         cap: float = 300.0,
+        blind_cap: float = 45.0,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
     ):
@@ -58,12 +65,21 @@ class ResumeWatcher:
         self.mic_release_hold = mic_release_hold
         self.snapshot_settle = snapshot_settle
         self.cap = cap
+        self.blind_cap = blind_cap
         self._clock = clock
         self._sleep = sleep
         self.reason: Optional[str] = None
 
         parts = [p.strip().lower() for p in (hotkey_spec or "").split("+") if p.strip()]
         self.modifier_vks = [vk_map[p] for p in parts if p in MODIFIER_NAMES and p in vk_map]
+        # "Pressed again" means the whole shortcut: modifiers plus the main key
+        # (ctrl+windows+space), all modifiers (ctrl+windows), or the key alone (f9).
+        combo: List[int] = []
+        for p in parts:
+            vk = vk_map.get(p)
+            if vk is not None and vk not in combo:
+                combo.append(vk)
+        self.combo_vks = combo
 
         self._stop = threading.Event()
         self._thread: Optional[threading.Thread] = None
@@ -101,23 +117,30 @@ class ResumeWatcher:
             self.mic_apps = None
             return None
 
-    def _check_keys(self, state: dict) -> Optional[str]:
+    def _check_keys(self, state: dict, active: bool = True) -> Optional[str]:
+        """Return the key signal that fired, or None.
+
+        With active=False the key state is still tracked (so a key held from
+        before does not fire later) but no signal is returned.
+        """
+        fired = None
         for vk in self.dismiss_keys:
             if self.key_down(vk):
-                return "enter-or-escape"
-        if self.modifier_vks:
-            if all(self.key_down(vk) for vk in self.modifier_vks):
+                fired = fired or "enter-or-escape"
+        if self.combo_vks:
+            down = [self.key_down(vk) for vk in self.combo_vks]
+            if all(down):
                 # Ignore keys still held from the press Vistle itself sent.
                 if state["mods_released_once"]:
-                    return "modifier-combo"
-            else:
+                    fired = fired or "modifier-combo"
+            elif not any(down):
                 state["mods_released_once"] = True
         if self.fn_down is not None:
-            down = bool(self.fn_down())
-            if down and not state["fn_prev"]:
-                return "fn-key"
-            state["fn_prev"] = down
-        return None
+            fn = bool(self.fn_down())
+            if fn and not state["fn_prev"]:
+                fired = fired or "fn-key"
+            state["fn_prev"] = fn
+        return fired if active else None
 
     def _run(self):
         t0 = self._clock()
@@ -133,8 +156,12 @@ class ResumeWatcher:
         while not self._stop.is_set():
             now = self._clock()
             elapsed = now - t0
+            # Blind: the mic can't show dictation (it was busy before the shortcut
+            # and no new user has appeared, or the reader is unavailable).
+            blind = self.mic_apps is None or (bool(baseline) and not mic_active)
             if elapsed >= self.key_grace:
-                reason = self._check_keys(state)
+                # Once a new app holds the mic, only its release (or the cap) counts.
+                reason = self._check_keys(state, active=blind or not mic_active)
                 if reason:
                     break
             if self.mic_apps is not None and now >= next_mic:
@@ -164,7 +191,8 @@ class ResumeWatcher:
                         if not logged_busy:
                             logged_busy = True
                             print(f"[Vistle Resume] Mic was already in use by {sorted(baseline)[0]}; "
-                                  "waiting for the shortcut, Fn, Enter/Esc or the mic to free up.")
+                                  "waiting for the shortcut, Fn, Enter/Esc, the mic to free up "
+                                  f"or {self.blind_cap:.0f}s.")
                     elif started_busy:
                         if free_since is None:
                             free_since = now
@@ -174,7 +202,8 @@ class ResumeWatcher:
                     elif elapsed >= self.mic_start_timeout:
                         reason = "mic-never-used"
                         break
-            if elapsed >= self.cap:
+            blind = self.mic_apps is None or (bool(baseline) and not mic_active)
+            if elapsed >= self.cap or (blind and elapsed >= self.blind_cap):
                 reason = "cap"
                 break
             self._sleep(self.key_poll)

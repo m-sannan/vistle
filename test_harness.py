@@ -654,15 +654,17 @@ class RalphHarness:
             assert got[0][0] == "mic-never-used" and 10.0 <= got[0][1] <= 10.6, got
 
             # 3. An app already holding the mic before the shortcut (a call in progress) means
-            #    the mic can't show the dictation: no 10s resume, only keys or the cap
+            #    the mic can't show the dictation: no 10s resume, only keys or the 45s blind cap
             got, f, _ = run(mic_apps=lambda: ["Teams"])
-            assert got[0][0] == "cap", got
+            assert got[0][0] == "cap" and 45.0 <= got[0][1] < 45.5, got
 
-            # 4. Modifier combo: keys still held from Vistle's own press do not count; a later press does
-            held = {VK_MAP["ctrl"], VK_MAP["windows"]}
+            # 4. Shortcut pressed again: keys still held from Vistle's own press do not count; a
+            #    later press of the whole shortcut does
+            full = {VK_MAP["ctrl"], VK_MAP["windows"], VK_MAP["space"]}
+            held = set(full)
             got, f, held = run(
                 mic_apps=lambda: ["WisprFlow.exe"], down=held,
-                script=[(1.0, lambda f: held.clear()), (3.0, lambda f: held.update({VK_MAP["ctrl"], VK_MAP["windows"]}))],
+                script=[(1.0, lambda f: held.clear()), (3.0, lambda f: held.update(full))],
             )
             assert got[0][0] == "modifier-combo" and 3.0 <= got[0][1] < 3.2, got
 
@@ -686,12 +688,12 @@ class RalphHarness:
             got, f, _ = run(mic_apps=busy)
             assert got[0][0] == "cap" and 300.0 <= got[0][1] < 300.5, got
 
-            # 8. A broken mic reader falls back to keys, then the cap
+            # 8. A broken mic reader falls back to keys, then the 45s blind cap
             def boom():
                 raise OSError("registry unavailable")
             got, f, _ = run(mic_apps=boom)
-            assert got[0][0] == "cap", got
-        self.check("PRD-25", "Resume watcher: mic-released primary, key combos/Fn/Enter/Esc backups, 10s no-mic and 5min cap", test_resume_watcher_signals)
+            assert got[0][0] == "cap" and 45.0 <= got[0][1] < 45.5, got
+        self.check("PRD-25", "Resume watcher: mic-released primary, key combos/Fn/Enter/Esc backups, 10s no-mic, 5min cap, 45s blind cap", test_resume_watcher_signals)
 
         # PRD-26: ActionExecutor resumes after the mic is released, and the Mac pause really frees the mic
         def test_executor_resumes_on_mic_release():
@@ -777,7 +779,7 @@ class RalphHarness:
             #    resume at 10s; pressing the shortcut again ends it.
             mic = {"apps": ["WisprFlow.exe"]}
             held = set()
-            got, _ = run(mic, held=held, script=[(40.0, lambda: held.update({VK_MAP["ctrl"], VK_MAP["windows"]}))])
+            got, _ = run(mic, held=held, script=[(40.0, lambda: held.update({VK_MAP["ctrl"], VK_MAP["windows"], VK_MAP["space"]}))])
             assert got[0][0] == "modifier-combo" and 40.0 <= got[0][1] < 40.2, got
 
             # 2. ...and if Flow lets go of the mic when it finishes, resume ~1s later
@@ -832,7 +834,262 @@ class RalphHarness:
             # 8. The executor passes the platform's settle time (0.6s on macOS, 0 elsewhere)
             from vistle import mic_usage
             assert mic_usage.SNAPSHOT_SETTLE == (0.6 if sys.platform == "darwin" else 0.0)
-        self.check("PRD-28", "Mic already busy before the shortcut: no 10s resume mid-dictation; keys, mic freed or cap end it", test_resume_when_mic_already_busy)
+        self.check("PRD-28", "Mic already busy before the shortcut: no 10s resume mid-dictation; keys, mic freed or the 45s blind cap end it", test_resume_when_mic_already_busy)
+
+        # Shared fake clock for PRD-30 and PRD-31
+        class _FakeClock:
+            def __init__(self):
+                self.t = 0.0
+                self.script = []
+            def clock(self):
+                return self.t
+            def sleep(self, dt):
+                self.t += dt
+                for when, fn in list(self.script):
+                    if self.t >= when:
+                        fn()
+                        self.script.remove((when, fn))
+
+        def _run_watcher(spec="ctrl+windows+space", mic_apps=None, held=None, fn=None, script=(), **kw):
+            from vistle.resume import ResumeWatcher
+            f = _FakeClock()
+            f.script = list(script)
+            held = held if held is not None else set()
+            got = []
+            w = ResumeWatcher(
+                spec, lambda r: got.append((r, f.t)), VK_MAP, lambda vk: vk in held,
+                dismiss_keys=[VK_MAP["esc"], VK_MAP["enter"]], mic_apps=mic_apps, fn_down=fn,
+                clock=f.clock, sleep=f.sleep, **kw,
+            )
+            w._run()
+            return got, w
+
+        # PRD-30: blind cap (45s) when the mic can't show dictation
+        def test_blind_cap():
+            # 1. Mic busy at the start and stays busy, no keys: cap at 45s, not 300s
+            got, _ = _run_watcher(mic_apps=lambda: ["Teams.exe"])
+            assert got[0][0] == "cap" and 45.0 <= got[0][1] < 45.5, got
+            # blind_cap is configurable
+            got, _ = _run_watcher(mic_apps=lambda: ["Teams.exe"], blind_cap=20.0)
+            assert got[0][0] == "cap" and 20.0 <= got[0][1] < 20.5, got
+
+            # 2. No mic reader at all: blind from the start
+            got, _ = _run_watcher(mic_apps=None)
+            assert got[0][0] == "cap" and 45.0 <= got[0][1] < 45.5, got
+
+            # 3. Reader fails during the snapshot
+            def boom():
+                raise OSError("registry unavailable")
+            got, w = _run_watcher(mic_apps=boom)
+            assert w.mic_apps is None
+            assert got[0][0] == "cap" and 45.0 <= got[0][1] < 45.5, got
+
+            # 4. Reader works at the start, a new user picks the mic up, then the reader
+            #    fails mid-run: blind again, so the 45s cap ends it (not 300s)
+            st = {"fail": False, "apps": []}
+            def flaky():
+                if st["fail"]:
+                    raise OSError("reader went away")
+                return list(st["apps"])
+            got, _ = _run_watcher(mic_apps=flaky, script=[(2.0, lambda: st.update(apps=["WisprFlow.exe"])),
+                                                          (5.0, lambda: st.update(fail=True))])
+            assert got[0][0] == "cap" and 45.0 <= got[0][1] < 45.5, got
+
+            # 5. Not blind (a new user picked the free mic up and holds it): the normal 300s cap
+            st = {"apps": []}
+            got, _ = _run_watcher(mic_apps=lambda: list(st["apps"]),
+                                  script=[(2.0, lambda: st.update(apps=["WisprFlow.exe"]))])
+            assert got[0][0] == "cap" and 300.0 <= got[0][1] < 300.5, got
+
+            # 6. Busy at the start, then a new user joins: no longer blind, so no 45s cap
+            st = {"apps": ["Teams.exe"]}
+            got, _ = _run_watcher(mic_apps=lambda: list(st["apps"]),
+                                  script=[(2.0, lambda: st.update(apps=["Teams.exe", "WisprFlow.exe"])),
+                                          (60.0, lambda: st.update(apps=["Teams.exe"]))])
+            assert got[0][0] == "mic-released" and 61.0 <= got[0][1] <= 61.8, got
+        self.check("PRD-30", "Blind cap: 45s when the mic was busy at the start or the mic reader is unavailable or fails", test_blind_cap)
+
+        # PRD-31: keys ignored while a new mic user is active; whole shortcut must be pressed
+        def test_key_rules():
+            ctrl, win, space, f9 = VK_MAP["ctrl"], VK_MAP["windows"], VK_MAP["space"], VK_MAP["f9"]
+
+            # 1. Flow picks up the free mic; Enter, the shortcut and Fn while it dictates are ignored;
+            #    the mic release ends it
+            st = {"apps": []}
+            held = set()
+            fn_state = {"down": False}
+            got, _ = _run_watcher(mic_apps=lambda: list(st["apps"]), held=held, fn=lambda: fn_state["down"], script=[
+                (2.0, lambda: st.update(apps=["WisprFlow.exe"])),
+                (5.0, lambda: held.add(VK_MAP["enter"])), (5.5, lambda: held.clear()),
+                (8.0, lambda: held.update({ctrl, win, space})), (8.5, lambda: held.clear()),
+                (10.0, lambda: fn_state.update(down=True)), (10.5, lambda: fn_state.update(down=False)),
+                (20.0, lambda: st.update(apps=[])),
+            ])
+            assert got[0][0] == "mic-released" and 21.0 <= got[0][1] <= 21.8, got
+
+            # 2. Before the mic is picked up, keys still count
+            st = {"apps": []}
+            held = set()
+            got, _ = _run_watcher(mic_apps=lambda: list(st["apps"]), held=held,
+                                  script=[(3.0, lambda: held.add(VK_MAP["esc"]))])
+            assert got[0][0] == "enter-or-escape" and 3.0 <= got[0][1] < 3.2, got
+
+            # 3. While blind (mic busy at the start), keys still count
+            held = set()
+            got, _ = _run_watcher(mic_apps=lambda: ["Teams.exe"], held=held,
+                                  script=[(12.0, lambda: held.update({ctrl, win, space}))])
+            assert got[0][0] == "modifier-combo" and 12.0 <= got[0][1] < 12.2, got
+
+            # 4. ctrl+windows+space: Ctrl+Win alone does not end the session
+            held = set()
+            got, _ = _run_watcher(mic_apps=lambda: ["Teams.exe"], held=held, script=[
+                (3.0, lambda: held.update({ctrl, win})), (6.0, lambda: held.clear()),
+                (9.0, lambda: held.update({ctrl, win, space})),
+            ])
+            assert got[0][0] == "modifier-combo" and 9.0 <= got[0][1] < 9.2, got
+
+            # 5. ctrl+windows (modifiers only): both modifiers down; Ctrl alone does nothing
+            held = set()
+            got, _ = _run_watcher(spec="ctrl+windows", mic_apps=lambda: ["Teams.exe"], held=held, script=[
+                (3.0, lambda: held.add(ctrl)), (4.0, lambda: held.clear()),
+                (6.0, lambda: held.update({ctrl, win})),
+            ])
+            assert got[0][0] == "modifier-combo" and 6.0 <= got[0][1] < 6.2, got
+
+            # 6. f9 (no modifier): the key itself
+            held = set()
+            got, _ = _run_watcher(spec="f9", mic_apps=lambda: ["Teams.exe"], held=held,
+                                  script=[(7.0, lambda: held.add(f9))])
+            assert got[0][0] == "modifier-combo" and 7.0 <= got[0][1] < 7.2, got
+
+            # 7. Keys still held from Vistle's own press are ignored until all are released once
+            held = {ctrl, win, space}
+            got, _ = _run_watcher(mic_apps=lambda: ["Teams.exe"], held=held, script=[
+                (1.0, lambda: held.discard(space)), (2.0, lambda: held.add(space)),
+                (3.0, lambda: held.clear()), (5.0, lambda: held.update({ctrl, win, space})),
+            ])
+            assert got[0][0] == "modifier-combo" and 5.0 <= got[0][1] < 5.2, got
+        self.check("PRD-31", "Keys ignored while a new mic user is active; the whole shortcut (ctrl+windows+space, ctrl+windows, f9) must be pressed", test_key_rules)
+
+        # PRD-32: a shortcut that was not pressed finishes the session at once
+        def test_failed_shortcut_press():
+            import vistle.hotkey as hk
+            backend = hk._backend
+            orig = backend.send_chord
+            try:
+                # HotkeySender.send results
+                assert HotkeySender.send("ctrl+windows+space") is True, "null backend counts as success"
+                assert HotkeySender.send("") is False
+                assert HotkeySender.send(None) is False
+                assert HotkeySender.send(" + ") is False
+                assert HotkeySender.send("ctrl+nosuchkey") is False
+                backend.send_chord = lambda vks: False
+                assert HotkeySender.send("ctrl+windows+space") is False
+                backend.send_chord = lambda vks: None
+                assert HotkeySender.send("ctrl+windows+space") is True, "a backend returning nothing is not a failure"
+                def raises(vks):
+                    raise OSError("SendInput blocked")
+                backend.send_chord = raises
+                assert HotkeySender.send("ctrl+windows+space") is False
+            finally:
+                backend.send_chord = orig
+
+            import vistle.actions as actions_mod
+            orig_send = actions_mod.HotkeySender.send
+            phrase = PhraseConfig(name="Open Wispr Flow", phrase="hey wispr", hotkey_spec="ctrl+windows+space",
+                                  process_name="Wispr", window_title="Wispr")
+            try:
+                for fake_send in (classmethod(lambda cls, spec: False),
+                                  classmethod(lambda cls, spec: (_ for _ in ()).throw(RuntimeError("boom")))):
+                    actions_mod.HotkeySender.send = fake_send
+                    finished = []
+                    ex = ActionExecutor(
+                        on_action_finished=lambda p: finished.append(time.time()),
+                        mic_apps=lambda: [],
+                        resume_timings=dict(key_grace=0.05, key_poll=0.01, mic_poll=0.02, mic_start_timeout=2.0),
+                    )
+                    t0 = time.time()
+                    ex.execute(phrase)
+                    deadline = t0 + 1.0
+                    while not finished and time.time() < deadline:
+                        time.sleep(0.01)
+                    assert finished and finished[0] - t0 < 0.5, "session did not finish promptly after a failed press"
+                    assert ex._current_resume is None, "resume watcher was left running"
+                    time.sleep(0.3)
+                    assert len(finished) == 1, f"on_action_finished called {len(finished)} times"
+                    ex.stop()
+
+                # Same for a trigger without mic tracking
+                actions_mod.HotkeySender.send = classmethod(lambda cls, spec: False)
+                finished = []
+                ex = ActionExecutor(on_action_finished=lambda p: finished.append(1), mic_apps=None)
+                ex.execute(PhraseConfig(name="Other", phrase="hey other", hotkey_spec="f9",
+                                        process_name="Other", window_title="Other"))
+                time.sleep(0.3)
+                assert finished == [1], finished
+                assert ex._current_monitor is None and ex._current_key_watcher is None
+                ex.stop()
+            finally:
+                actions_mod.HotkeySender.send = orig_send
+        self.check("PRD-32", "Failed shortcut press finishes the session at once; HotkeySender.send reports True/False", test_failed_shortcut_press)
+
+        # PRD-33: editing a trigger's name or shortcut keeps its watch target in step
+        def test_update_phrase_watch_target():
+            from vistle.ui.settings_gui import SettingsWindow
+            from vistle.ui.enrollment_gui import DEFAULT_HOTKEY
+            # This harness already runs against a temp VISTLE_DATA_DIR; check that before saving.
+            assert os.path.realpath(APPDATA_DIR) == os.path.realpath(_HARNESS_DATA_DIR)
+            saved = VistleConfig.load()
+            try:
+                cfg = VistleConfig()
+                phrase = PhraseConfig(name="Open Wispr Flow", phrase="hey wispr", hotkey_spec=DEFAULT_HOTKEY,
+                                      process_name="Wispr", window_title="Wispr")
+                cfg.phrases = [phrase]
+                cfg.save()
+                sw = SettingsWindow.__new__(SettingsWindow)
+                sw.config = cfg
+                sw.enrollment = None
+                sw.on_config_changed = None
+                sw.engine = None
+
+                def stored():
+                    return [p for p in VistleConfig.load().phrases if p.id == phrase.id][0]
+
+                # Renamed and moved to another shortcut: no longer a Wispr trigger
+                r = sw.update_phrase(phrase.id, name="Open Notes", hotkey="ctrl+shift+n")
+                assert r["ok"], r
+                p = stored()
+                assert p.process_name is None and p.window_title is None, (p.process_name, p.window_title)
+
+                # A name with Wispr in it gets the watch target back
+                r = sw.update_phrase(phrase.id, name="Wispr dictation")
+                assert r["ok"], r
+                p = stored()
+                assert p.process_name == "Wispr" and p.window_title == "Wispr", (p.process_name, p.window_title)
+
+                # Back to a plain name but the default Wispr shortcut: still watched
+                r = sw.update_phrase(phrase.id, name="Dictate", hotkey=DEFAULT_HOTKEY)
+                assert r["ok"], r
+                p = stored()
+                assert p.process_name == "Wispr" and p.window_title == "Wispr"
+
+                # Changing only the spoken phrase leaves the watch target alone
+                cfg2 = VistleConfig.load()
+                for q in cfg2.phrases:
+                    if q.id == phrase.id:
+                        q.process_name = q.window_title = "Custom"
+                cfg2.save()
+                r = sw.update_phrase(phrase.id, spoken="hey dictate")
+                assert r["ok"], r
+                assert stored().process_name == "Custom"
+
+                # A bad shortcut is refused and changes nothing
+                r = sw.update_phrase(phrase.id, hotkey="ctrl+nosuchkey")
+                assert not r["ok"]
+                assert stored().process_name == "Custom"
+            finally:
+                saved.save()
+        self.check("PRD-33", "Editing a trigger's name or shortcut recomputes its watch target", test_update_phrase_watch_target)
 
         # PRD-29: a failed mic reopen is retried and never reported as "Listening"
         def test_mic_reopen_failure():

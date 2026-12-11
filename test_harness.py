@@ -1490,6 +1490,113 @@ class RalphHarness:
             TemplateStore.delete(pid)
         self.check("PRD-38", "Trigger templates are written to a temp file and swapped in; a failed save keeps the old one", test_atomic_template_save)
 
+        # PRD-39: adaptive loudness threshold (noise floor) in the VAD
+        def test_adaptive_vad():
+            import vistle.vad as vmod
+            SR = 16000
+            rng = np.random.RandomState(39)
+
+            def noise(sec, rms):
+                return (rng.randn(int(SR * sec)) * rms).astype(np.float32)
+
+            def utter(sec, rms):
+                # A voiced tone with a syllable-rate wobble, scaled to the given RMS.
+                t = np.arange(int(SR * sec)) / SR
+                x = (np.sin(2 * np.pi * 220 * t) + 0.5 * np.sin(2 * np.pi * 440 * t)) * (0.6 + 0.4 * np.sin(2 * np.pi * 4 * t))
+                return (x / np.sqrt(np.mean(x ** 2)) * rms).astype(np.float32)
+
+            def run(sig, adaptive, each=None):
+                segs, ends = [], []
+                v = VoiceActivityDetector(adaptive=adaptive, on_speech_segment=lambda s: segs.append(len(s) / SR))
+                for i in range(0, len(sig), 512):
+                    n = len(segs)
+                    v.process(sig[i:i + 512])
+                    if len(segs) > n:
+                        ends.append((i + 512) / SR)
+                    if each:
+                        each(v, (i + 512) / SR)
+                return segs, ends, v
+
+            # Default constructor is unchanged: fixed 0.02 / 0.01, not adaptive.
+            d = VoiceActivityDetector()
+            assert not d.adaptive and d.speech_threshold == 0.02 and d.silence_threshold == 0.01
+
+            # 1. Quiet mic: floor ~0.0005, speech ~0.008 RMS. Adaptive triggers, fixed does not.
+            quiet = np.concatenate([noise(1.0, 0.0005), utter(0.7, 0.008) + noise(0.7, 0.0005), noise(1.0, 0.0005)])
+            segs_fixed, _, _ = run(quiet, False)
+            assert segs_fixed == [], f"fixed mode should miss a quiet mic, got {segs_fixed}"
+            segs_ad, ends_ad, v = run(quiet, True)
+            assert len(segs_ad) == 1 and 0.6 <= segs_ad[0] <= 1.1, f"adaptive should cut one ~0.8s segment, got {segs_ad}"
+            assert 0.0003 < v.noise_floor < 0.0008, f"floor {v.noise_floor}"
+
+            # 2. Steady noise ~0.015 RMS: the segment ends after silence_timeout, not at max length.
+            loud = np.concatenate([noise(1.0, 0.015), utter(0.7, 0.08) + noise(0.7, 0.015), noise(4.0, 0.015)])
+            speech_end = 1.7
+            segs_fixed, ends_fixed, _ = run(loud, False)
+            assert segs_fixed and segs_fixed[0] >= 3.4, f"fixed mode should run to the 3.5s cap in noise, got {segs_fixed}"
+            segs_ad, ends_ad, v = run(loud, True)
+            assert len(segs_ad) == 1, f"one segment expected in noise, got {segs_ad}"
+            assert ends_ad[0] <= speech_end + 0.4 + 0.15, f"segment ended at {ends_ad[0]:.2f}s, speech stopped at {speech_end}s"
+            assert segs_ad[0] < 1.2, f"segment should hold the speech only, got {segs_ad[0]:.2f}s"
+            assert v.silence_threshold > 0.016 and v.speech_threshold > v.silence_threshold
+
+            # 3. The floor does not drift up during a 3s utterance.
+            seen = []
+            def watch(vad, t):
+                if vad._in_speech:
+                    seen.append(vad.noise_floor)
+            long_utt = np.concatenate([noise(1.0, 0.002), utter(3.0, 0.1) + noise(3.0, 0.002), noise(1.0, 0.002)])
+            segs, _, v = run(long_utt, True, watch)
+            assert len(segs) == 1 and 2.9 <= segs[0] <= 3.4, f"one ~3.1s segment expected, got {segs}"
+            assert seen and max(seen) == min(seen), "floor moved while speech was in progress"
+            assert seen[0] < 0.003, f"floor {seen[0]} should be the room's, not the voice's"
+
+            # 4. Warm-up: fixed values until 0.5s of non-speech has been heard.
+            v = VoiceActivityDetector(adaptive=True)
+            for _ in range(14):  # 14 x 512 = 0.45s
+                v.process(noise(512 / SR, 0.0005))
+            assert v.noise_floor is None
+            assert v.speech_threshold == 0.02 and v.silence_threshold == 0.01
+            v.process(utter(512 / SR, 0.008))
+            assert not v._in_speech, "warm-up must use the fixed speech threshold"
+            for _ in range(4):
+                v.process(noise(512 / SR, 0.0005))
+            assert v.noise_floor is not None and v.speech_threshold == vmod.MIN_SPEECH
+            v.reset_floor()  # a new mic warms up again
+            assert v.noise_floor is None and v.speech_threshold == 0.02
+
+            # 5. Silence always stays below speech, across floors.
+            for f in np.geomspace(1e-6, 1.0, 60):
+                sp, si = vmod.adaptive_thresholds(float(f))
+                assert vmod.MIN_SPEECH <= sp <= vmod.MAX_SPEECH and si < sp, (f, sp, si)
+            assert vmod.adaptive_thresholds(0.0025) == (0.02, 0.01), "a clean floor should give the old values"
+
+            # 6. Noise that jumps above the speech threshold is learned after a few capped cuts.
+            jump = np.concatenate([noise(1.0, 0.001), noise(12.0, 0.03)])
+            segs, ends, v = run(jump, True)
+            assert v.noise_floor > 0.02 and not v._in_speech, \
+                f"floor should catch up with loud steady noise, floor={v.noise_floor} in_speech={v._in_speech}"
+            assert len(segs) <= 4, f"too many capped cuts before adapting: {len(segs)}"
+            # ...but long continuous speech, cut at the cap, does not raise the floor.
+            talk = np.concatenate([noise(1.0, 0.002), utter(10.0, 0.08) + noise(10.0, 0.002), noise(1.0, 0.002)])
+            segs, _, v = run(talk, True)
+            assert len(segs) >= 2 and v.noise_floor < 0.003, f"speech raised the floor to {v.noise_floor}"
+
+            # 7. The engine listens in adaptive mode and logs the floor and thresholds.
+            eng = WakeWordEngine(AudioCapture(), VistleConfig())
+            assert eng.vad.adaptive
+            line = eng.health_line()
+            assert "noise_floor=warmup" in line and "speech_thr=0.0200" in line and "silence_thr=0.0100" in line, line
+            eng.vad.process(noise(1.0, 0.0005))
+            eng.vad.process(noise(0.2, 0.0005))
+            assert "noise_floor=warmup" not in eng.health_line()
+
+            # 8. Enrollment trims a quiet take the same way (the old fixed 0.012 kept all of it).
+            take = np.concatenate([noise(1.0, 0.0005), utter(0.8, 0.008), noise(1.0, 0.0005)])
+            trimmed = EnrollmentSession._trim_silence(take)
+            assert 0.8 <= len(trimmed) / SR <= 1.3, f"quiet take should trim to ~1.1s, got {len(trimmed) / SR:.2f}s"
+        self.check("PRD-39", "Adaptive loudness: quiet mics trigger, noisy rooms get segment ends, floor holds during speech, fixed values during warm-up", test_adaptive_vad)
+
         # Summary
         print("\n" + "=" * 70)
         print(f"RALPH HARNESS COMPLETE: {self.passed_count}/{self.passed_count + self.failed_count} PRD ITEMS PASSED")

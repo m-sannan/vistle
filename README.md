@@ -37,7 +37,7 @@ Mac builds need macOS 14 Sonoma or later.
 
 ## How it works
 1. **Record:** you say the phrase three times. Each take is turned into a small grid of numbers (MFCC features, about 2 KB) in memory. The audio itself is discarded.
-2. **Listen:** a loudness gate cuts out each thing you say, and Vistle compares it with your three takes (dynamic time warping). There's no speech-to-text and no AI model.
+2. **Listen:** a loudness gate, which adapts to your mic's background noise, cuts out each thing you say, and Vistle compares it with your three takes (dynamic time warping). There's no speech-to-text and no AI model.
 3. **Press:** on a match, Vistle presses your shortcut (Win32 `SendInput` on Windows, Quartz events on Mac). For a Wispr Flow trigger it then pauses while you dictate (see below). Other triggers start listening again right away.
 
 Your triggers live in `%LOCALAPPDATA%\Vistle` (Windows) or `~/Library/Application Support/Vistle` (Mac).
@@ -72,7 +72,7 @@ If the shortcut can't be pressed at all (for example a permission is missing), V
 - The log's start line (`Vistle 0.2.0 build fix7`) and the tray's About box show which build is installed. Include it when you report a problem.
 
 ## Known issues
-- **Fixed loudness threshold.** Very quiet mics may never trigger, and noisy rooms can slow it down.
+- **Very loud rooms.** The loudness gate adapts to your mic's background noise, but steady noise close to speech level (a loud fan right by the mic, music) can still keep each cut open until its 3.5 second limit.
 - **False triggers and misses haven't been measured with real voices.** Thresholds are hand-tuned. Re-record a trigger if it misbehaves, and please open an issue.
 - **Mac is untested on real hardware.** It builds and passes the automated checks on GitHub's macOS runners only.
 - **Unsigned builds.** Expect the SmartScreen and Gatekeeper steps above.

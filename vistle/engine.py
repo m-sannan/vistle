@@ -36,7 +36,8 @@ class WakeWordEngine:
         self.mfcc_extractor = MfccExtractor()
         self.templates: Dict[str, List[np.ndarray]] = {}  # phrase_id -> list of MFCC templates
         self.avg_durations: Dict[str, float] = {}          # phrase_id -> average frame count
-        self.vad = VoiceActivityDetector(on_speech_segment=self._on_speech_detected)
+        # Adaptive loudness: thresholds follow the mic's noise floor.
+        self.vad = VoiceActivityDetector(on_speech_segment=self._on_speech_detected, adaptive=True)
 
         self._is_listening = False
         self._is_paused = False
@@ -197,6 +198,8 @@ class WakeWordEngine:
             return False
         print("[Vistle Engine] Default microphone changed; switching to it.")
         cap.stop()
+        # A new mic has its own noise floor: learn it again.
+        self.vad.reset_floor()
         if hasattr(cap, "request_device_refresh"):
             cap.request_device_refresh()
         if self._reopen_mic():
@@ -209,11 +212,15 @@ class WakeWordEngine:
         peak, self._peak_rms = self._peak_rms, 0.0
         frames, self._frames_seen = self._frames_seen, 0
         age = (time.monotonic() - self.last_frame_at) if self.last_frame_at else -1.0
+        floor = self.vad.noise_floor
+        floor_txt = f"{floor:.4f}" if floor is not None else "warmup"
         return (
             f"[Vistle Health] listening={self._is_listening} paused={self._is_paused} "
             f"stopped_by_user={self._stopped_by_user} mic_running={self.audio_capture.is_running} "
             f"frames={frames} peak_rms={peak:.4f} last_frame_age={age:.1f}s "
-            f"phrases_loaded={len(self.templates)} utterances={self._utterances} last_error={self.last_error}"
+            f"phrases_loaded={len(self.templates)} utterances={self._utterances} "
+            f"noise_floor={floor_txt} speech_thr={self.vad.speech_threshold:.4f} "
+            f"silence_thr={self.vad.silence_threshold:.4f} last_error={self.last_error}"
         )
 
     def start(self):

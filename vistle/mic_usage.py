@@ -17,6 +17,10 @@ import os
 import sys
 from typing import Callable, List, Optional
 
+# macOS reports Vistle's just-closed stream as "running" for a moment, so the
+# "who has the mic" snapshot re-reads for up to this long while it looks busy.
+SNAPSHOT_SETTLE = 0.6 if sys.platform == "darwin" else 0.0
+
 MIC_KEY = r"Software\Microsoft\Windows\CapabilityAccessManager\ConsentStore\microphone"
 
 

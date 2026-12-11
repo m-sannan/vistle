@@ -147,3 +147,10 @@ python test_harness.py
 - Single instance: a named mutex on Windows (unchanged), `fcntl.flock` on `<data dir>/vistle.lock` elsewhere.
 - `main.py --selftest <file>` imports the full bundle and checks assets. CI runs it on the built exe and app.
 - CI is `.github/workflows/build.yml`. Pushing a `v*` tag publishes the release, using `packaging/RELEASE_NOTES.md`.
+
+## 9. Resume after dictation (fix3, fix4)
+
+- `vistle/resume.py` decides when Vistle listens again after pressing a dictation shortcut. `vistle/mic_usage.py` reads which apps have the mic (Windows consent-store registry, macOS CoreAudio "running somewhere").
+- fix4: if the mic was already busy when the shortcut was pressed (a call, or Flow keeping the mic open), the mic can't show the dictation, so there is no 10s `mic-never-used` resume. Vistle waits for the shortcut, Fn, Enter/Esc, the mic going fully free (`mic-freed`) or the 5 min cap. Apps that let go of the mic leave the baseline, so if they pick it up again it counts as new use.
+- macOS re-reads the snapshot for up to 0.6s (`mic_usage.SNAPSHOT_SETTLE`) so Vistle's own just-closed stream isn't mistaken for another app.
+- Harness PRD-25 to PRD-28 cover these with mocked readers and keys. The real registry and CoreAudio readers only run on Windows and macOS.

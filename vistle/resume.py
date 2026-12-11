@@ -3,10 +3,18 @@
 Signals, in order of preference. Each resume is logged with the signal that fired.
   mic-released     another app had the mic open and has let go for ~1s (primary)
   mic-never-used   no app picked up the mic within 10s, so nothing is dictating
+  mic-freed        the mic was already busy when the shortcut was pressed, and
+                   every app has since let go of it (so nothing is dictating)
   modifier-combo   the trigger's modifier keys (e.g. Ctrl+Win) were pressed again
   fn-key           the Fn key was pressed (macOS)
   enter / escape   dismiss keys
   cap              5 minutes passed (last resort)
+
+If an app already had the mic when the shortcut was pressed (a call, or a
+dictation app that keeps the mic open), the mic can't show when dictation
+starts or ends. Vistle then does NOT resume at 10s; it waits for a key signal,
+for the mic to be fully free, or for the cap. On macOS the reader only says
+"some app is using the mic", so any other mic user puts Vistle in this mode.
 """
 import threading
 import time
@@ -33,6 +41,7 @@ class ResumeWatcher:
         mic_poll: float = 0.4,
         mic_start_timeout: float = 10.0,
         mic_release_hold: float = 1.0,
+        snapshot_settle: float = 0.0,
         cap: float = 300.0,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
@@ -47,6 +56,7 @@ class ResumeWatcher:
         self.mic_poll = mic_poll
         self.mic_start_timeout = mic_start_timeout
         self.mic_release_hold = mic_release_hold
+        self.snapshot_settle = snapshot_settle
         self.cap = cap
         self._clock = clock
         self._sleep = sleep
@@ -61,20 +71,31 @@ class ResumeWatcher:
         self.snapshot()
 
     def snapshot(self):
-        """Remember who already has the mic. Call before pressing the shortcut."""
-        self._baseline = set()
-        if self.mic_apps:
-            try:
-                self._baseline = set(self.mic_apps())
-            except Exception as exc:
-                print(f"[Vistle Resume] Could not read mic usage: {exc}")
-                self.mic_apps = None
+        """Remember who already has the mic. Call before pressing the shortcut.
 
-    def _new_mic_users(self) -> Optional[List[str]]:
+        snapshot_settle > 0 re-reads for that long while the mic looks busy, so a
+        stream Vistle has only just closed (macOS reports it a moment late) is not
+        mistaken for another app holding the mic.
+        """
+        self._baseline = set()
+        if not self.mic_apps:
+            return
+        try:
+            users = set(self.mic_apps())
+            deadline = self._clock() + self.snapshot_settle
+            while users and self._clock() < deadline:
+                self._sleep(0.1)
+                users = set(self.mic_apps())
+            self._baseline = users
+        except Exception as exc:
+            print(f"[Vistle Resume] Could not read mic usage: {exc}")
+            self.mic_apps = None
+
+    def _read_mic(self) -> Optional[set]:
         if not self.mic_apps:
             return None
         try:
-            return [a for a in self.mic_apps() if a not in self._baseline]
+            return set(self.mic_apps())
         except Exception as exc:
             print(f"[Vistle Resume] Mic usage reader failed ({exc}); relying on key signals.")
             self.mic_apps = None
@@ -101,8 +122,12 @@ class ResumeWatcher:
     def _run(self):
         t0 = self._clock()
         state = {"mods_released_once": False, "fn_prev": bool(self.fn_down()) if self.fn_down else False}
+        baseline = set(self._baseline)
+        started_busy = bool(baseline)
         mic_active = False
         release_since: Optional[float] = None
+        free_since: Optional[float] = None
+        logged_busy = False
         next_mic = t0
         reason = None
         while not self._stop.is_set():
@@ -114,11 +139,15 @@ class ResumeWatcher:
                     break
             if self.mic_apps is not None and now >= next_mic:
                 next_mic = now + self.mic_poll
-                users = self._new_mic_users()
+                users = self._read_mic()
                 if users is not None:
-                    if users:
+                    # An app that lets go of the mic leaves the baseline; if it
+                    # picks the mic up again, that counts as new use.
+                    baseline &= users
+                    new = sorted(users - baseline)
+                    if new:
                         if not mic_active:
-                            print(f"[Vistle Resume] Mic picked up by {users[0]} after {elapsed:.1f}s.")
+                            print(f"[Vistle Resume] Mic picked up by {new[0]} after {elapsed:.1f}s.")
                         mic_active = True
                         release_since = None
                     elif mic_active:
@@ -126,6 +155,21 @@ class ResumeWatcher:
                             release_since = now
                         elif now - release_since >= self.mic_release_hold:
                             reason = "mic-released"
+                            break
+                    elif baseline:
+                        # The mic was busy before the shortcut and still is: it can't
+                        # show when dictation ends, so no 10s resume. Wait for keys,
+                        # the mic to free up, or the cap.
+                        free_since = None
+                        if not logged_busy:
+                            logged_busy = True
+                            print(f"[Vistle Resume] Mic was already in use by {sorted(baseline)[0]}; "
+                                  "waiting for the shortcut, Fn, Enter/Esc or the mic to free up.")
+                    elif started_busy:
+                        if free_since is None:
+                            free_since = now
+                        if elapsed >= self.mic_start_timeout and now - free_since >= self.mic_release_hold:
+                            reason = "mic-freed"
                             break
                     elif elapsed >= self.mic_start_timeout:
                         reason = "mic-never-used"

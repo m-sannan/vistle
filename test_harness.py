@@ -653,9 +653,10 @@ class RalphHarness:
             got, f, _ = run(mic_apps=lambda: [])
             assert got[0][0] == "mic-never-used" and 10.0 <= got[0][1] <= 10.6, got
 
-            # 3. An app already holding the mic before the shortcut is ignored (a call in progress)
+            # 3. An app already holding the mic before the shortcut (a call in progress) means
+            #    the mic can't show the dictation: no 10s resume, only keys or the cap
             got, f, _ = run(mic_apps=lambda: ["Teams"])
-            assert got[0][0] == "mic-never-used", got
+            assert got[0][0] == "cap", got
 
             # 4. Modifier combo: keys still held from Vistle's own press do not count; a later press does
             held = {VK_MAP["ctrl"], VK_MAP["windows"]}
@@ -741,6 +742,97 @@ class RalphHarness:
             assert not f(0, 0), "never used"
             assert mic_usage.create_reader() is None or sys.platform in ("win32", "darwin")
         self.check("PRD-27", "Mic-in-use rule matches the Windows consent-store data", test_mic_usage_rules)
+
+        # PRD-28: mic already busy before the shortcut must not cause a 10s resume mid-dictation
+        def test_resume_when_mic_already_busy():
+            from vistle.resume import ResumeWatcher
+
+            class Fake:
+                def __init__(self):
+                    self.t = 0.0
+                    self.script = []
+                def clock(self):
+                    return self.t
+                def sleep(self, dt):
+                    self.t += dt
+                    for when, fn in list(self.script):
+                        if self.t >= when:
+                            fn()
+                            self.script.remove((when, fn))
+
+            def run(mic, held=None, script=(), **kw):
+                f = Fake()
+                f.script = [(w, (lambda fn_=fn_: fn_())) for w, fn_ in script]
+                held = held if held is not None else set()
+                got = []
+                w = ResumeWatcher(
+                    "ctrl+windows+space", lambda r: got.append((r, f.t)), VK_MAP, lambda vk: vk in held,
+                    dismiss_keys=[VK_MAP["esc"], VK_MAP["enter"]], mic_apps=lambda: list(mic["apps"]),
+                    clock=f.clock, sleep=f.sleep, **kw,
+                )
+                w._run()
+                return got, w
+
+            # 1. Windows: Flow keeps the mic open between dictations. Dictating for 40s must not
+            #    resume at 10s; pressing the shortcut again ends it.
+            mic = {"apps": ["WisprFlow.exe"]}
+            held = set()
+            got, _ = run(mic, held=held, script=[(40.0, lambda: held.update({VK_MAP["ctrl"], VK_MAP["windows"]}))])
+            assert got[0][0] == "modifier-combo" and 40.0 <= got[0][1] < 40.2, got
+
+            # 2. ...and if Flow lets go of the mic when it finishes, resume ~1s later
+            mic = {"apps": ["WisprFlow.exe"]}
+            got, _ = run(mic, script=[(25.0, lambda: mic.update(apps=[]))])
+            assert got[0][0] == "mic-freed" and 26.0 <= got[0][1] <= 26.8, got
+
+            # 3. macOS: a call holds the mic (CoreAudio can only say "some app"), Flow dictates
+            #    for 30s: no 10s resume; Fn ends it
+            mic = {"apps": ["(another app)"]}
+            fn_state = {"down": False}
+            f_got = []
+            f = Fake()
+            f.script = [(30.0, lambda: fn_state.update(down=True))]
+            w = ResumeWatcher("ctrl+alt+space", lambda r: f_got.append((r, f.t)), VK_MAP, lambda vk: False,
+                              mic_apps=lambda: list(mic["apps"]), fn_down=lambda: fn_state["down"],
+                              clock=f.clock, sleep=f.sleep)
+            w._run()
+            assert f_got[0][0] == "fn-key" and 30.0 <= f_got[0][1] < 30.2, f_got
+
+            # 4. macOS: Vistle's own closed stream still reads "busy" for 0.3s. The settle
+            #    re-read ignores it, so Flow picking up at 2s is seen and its release resumes.
+            mic = {"apps": ["(another app)"]}
+            f = Fake()
+            f.script = [(0.3, lambda: mic.update(apps=[])), (2.0, lambda: mic.update(apps=["(another app)"])),
+                        (20.0, lambda: mic.update(apps=[]))]
+            got2 = []
+            w = ResumeWatcher("ctrl+alt+space", lambda r: got2.append((r, f.t)), VK_MAP, lambda vk: False,
+                              mic_apps=lambda: list(mic["apps"]), clock=f.clock, sleep=f.sleep,
+                              snapshot_settle=0.6)
+            assert w._baseline == set(), f"settle should clear the stale reading, got {w._baseline}"
+            w._run()
+            assert got2[0][0] == "mic-released" and 21.0 <= got2[0][1] <= 21.8, got2
+
+            # 5. Same lag without the settle: the stale reading clears on its own, Flow is
+            #    still seen as new, and dictation past 10s is not cut short
+            mic = {"apps": ["(another app)"]}
+            got, _ = run(mic, script=[(0.5, lambda: mic.update(apps=[])), (2.0, lambda: mic.update(apps=["(another app)"])),
+                                      (18.0, lambda: mic.update(apps=[]))])
+            assert got[0][0] == "mic-released" and 19.0 <= got[0][1] <= 19.8, got
+
+            # 6. A call holds the mic and Flow (a different app on Windows) picks it up: still tracked
+            mic = {"apps": ["Teams.exe"]}
+            got, _ = run(mic, script=[(2.0, lambda: mic.update(apps=["Teams.exe", "WisprFlow.exe"])),
+                                      (15.0, lambda: mic.update(apps=["Teams.exe"]))])
+            assert got[0][0] == "mic-released" and 16.0 <= got[0][1] <= 16.8, got
+
+            # 7. Mic free at the start and nobody takes it: still resumes at ~10s as before
+            got, _ = run({"apps": []})
+            assert got[0][0] == "mic-never-used" and 10.0 <= got[0][1] <= 10.6, got
+
+            # 8. The executor passes the platform's settle time (0.6s on macOS, 0 elsewhere)
+            from vistle import mic_usage
+            assert mic_usage.SNAPSHOT_SETTLE == (0.6 if sys.platform == "darwin" else 0.0)
+        self.check("PRD-28", "Mic already busy before the shortcut: no 10s resume mid-dictation; keys, mic freed or cap end it", test_resume_when_mic_already_busy)
 
         # Summary
         print("\n" + "=" * 70)

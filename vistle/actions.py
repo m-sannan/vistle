@@ -67,7 +67,7 @@ class ActionExecutor:
             resume = ResumeWatcher(
                 phrase.hotkey_spec, on_resume, VK_MAP, is_key_down,
                 dismiss_keys=DISMISS_KEYS, mic_apps=self.mic_apps, fn_down=is_fn_down,
-                **self.resume_timings,
+                **{"snapshot_settle": mic_usage.SNAPSHOT_SETTLE, **self.resume_timings},
             )  # snapshots who has the mic before the shortcut is pressed
             with self._lock:
                 self._current_resume = resume

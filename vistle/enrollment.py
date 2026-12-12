@@ -3,6 +3,7 @@ import threading
 from typing import List, Callable, Optional
 from vistle.audio import AudioCapture
 from vistle.mfcc import MfccExtractor
+from vistle.vad import adaptive_thresholds
 
 class EnrollmentSession:
     """
@@ -60,6 +61,10 @@ class EnrollmentSession:
         rms = np.sqrt(np.mean(frames ** 2, axis=1))
 
         peak = float(np.max(rms)) if len(rms) > 0 else 0.0
+        # Same adaptive rule as the listening VAD: on a quiet mic the fixed
+        # threshold is above the speech itself, so lower it to the take's floor.
+        floor = float(np.percentile(rms, 20))
+        threshold = min(threshold, adaptive_thresholds(floor)[0])
         effective_threshold = max(threshold, peak * 0.15)
 
         active_indices = np.where(rms >= effective_threshold)[0]

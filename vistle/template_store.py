@@ -1,5 +1,6 @@
 import json
 import os
+import tempfile
 import numpy as np
 from typing import List, Optional
 from vistle.config import VistleConfig, TEMPLATES_DIR
@@ -21,8 +22,22 @@ class TemplateStore:
             "phrase_id": phrase_id,
             "samples": [mfcc.tolist() for mfcc in sample_mfccs]
         }
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(data, f)
+        # Write a temp file in the same folder, flush it to disk, then swap it in.
+        # A crash or power cut mid-save leaves the old template intact instead of
+        # a half-written file the user would have to record again.
+        tmp_fd, tmp_path = tempfile.mkstemp(dir=TEMPLATES_DIR, prefix=f".{phrase_id}.", suffix=".tmp")
+        try:
+            with os.fdopen(tmp_fd, "w", encoding="utf-8") as f:
+                json.dump(data, f)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp_path, path)
+        except BaseException:
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
+            raise
         print(f"[Vistle TemplateStore] Saved {len(sample_mfccs)} templates for {phrase_id}")
 
     @staticmethod

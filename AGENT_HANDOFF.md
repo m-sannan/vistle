@@ -96,7 +96,7 @@ Computes normalized dynamic distance between query sequence $Q \in \mathbb{R}^{N
 
 ## 5. Ralph Autonomous Verification Suite (`test_harness.py`)
 
-The codebase contains an automated, non-interactive verification harness (`test_harness.py`) enforcing 21 distinct PRD requirements:
+The codebase contains an automated, non-interactive verification harness (`test_harness.py`) enforcing 42 distinct PRD requirements (PRD-22 onward: packaging, resume and release fixes; see sections 9 to 12):
 
 ```bash
 python test_harness.py
@@ -107,8 +107,9 @@ python test_harness.py
 - **PRD-11 to PRD-14:** Atomic file replacement, window monitor dictation guard, config deduplication, 39-D false positive rejection.
 - **PRD-15 to PRD-16:** Full End-to-End lifecycle simulation (Recording $\rightarrow$ Matching $\rightarrow$ Action Dispatch) and Headless GUI enrollment.
 - **PRD-17 to PRD-21:** Command injection immunity (subprocess without shell=True), Config schema hardening against corrupted JSON, WindowMonitor custom process isolation, Spotter lazy evaluation latency optimization (< 15ms), and VAD deque pre-roll bounded memory.
+- **PRD-41 to PRD-42:** Test my trigger is a dry run (engine suspended, never fires, cancel restores listening), and Re-record keeps the trigger's id, on/off state, sensitivity and shortcut.
 
-*Rule for Incoming Agents:* Any proposed architectural change must pass `python test_harness.py` (21/21) cleanly before being considered valid.
+*Rule for Incoming Agents:* Any proposed architectural change must pass `python test_harness.py` (42/42), `python test_core.py`, `python test_release_qa.py` (76/76), `python test_speech_bench.py` (17/17) and `python test_calibration.py` (see its output; the headless UI checks CAL-12 to CAL-14 skip without Playwright and Chromium, and fail instead when `VISTLE_REQUIRE_UI=1`, as on Linux CI) cleanly before being considered valid. On Linux use `xvfb-run -a` for the harness, release QA and calibration suites.
 
 ---
 
@@ -129,3 +130,52 @@ python test_harness.py
    - *DSP Math:* NumPy linked against Apple's `Accelerate.framework` (vDSP) executes FFT and DTW at ~0% CPU.
    - *Action Dispatch:* Port `vistle/hotkey.py` to use macOS Quartz Event Services (`CGEventCreateKeyboardEvent` / `CGEventPost`) via `pyobjc-framework-Quartz`.
    - *Mic / Window Guard:* Port `window_monitor.py` to `CGWindowListCopyWindowInfo` to detect Wispr Flow's floating pill on macOS.
+
+## 7. UI redesign notes (ui-apple-flow-redesign)
+
+- `vistle/ui/assets/app.html` is one self-contained page. Inter is bundled at `assets/fonts/` (OFL) so Windows renders the same type as the screenshots.
+- New page calls: `get_status()` and `set_listening(on)`. They go through `SettingsWindow.engine`, which `TrayApp.run()` sets. The black pill at the top shows the real engine state and pauses or resumes on click.
+- New trigger is two steps: pick a preset tile (or Custom), then three takes. The page calls the same `reset_enrollment` / `start_enrollment` / `stop_sample` / `save_phrase` as before.
+- `save_phrase` and `update_phrase` now refuse key names that `VK_MAP` cannot press.
+- Only triggers for Wispr Flow (name contains "wispr" or the default `ctrl+windows+space`) wait for a Wispr window. Other triggers resume after the short fallback.
+- `test_harness.py` now runs in a temp `VISTLE_DATA_DIR`. Before this it overwrote the real `%LOCALAPPDATA%\Vistle\config.json` and left it empty.
+
+## 8. Installers and macOS beta (release-installers)
+
+- Key backends: `vistle/_keys_win.py` (the original Win32 code), `vistle/_keys_mac.py` (Quartz CGEvent, needs Accessibility), and `vistle/_keys_null.py` (Linux CI). `vistle/hotkey.py` picks one and keeps the same `HotkeySender` / `StopKeyWatcher` / `VK_MAP` API.
+- `window_monitor.py` only does Win32 window detection on Windows. Elsewhere it never sees the target, so it resumes after the grace period plus 1.5s.
+- macOS main thread: pywebview's Cocoa loop owns it. pystray uses `run_detached()` on the same NSApplication, and icon updates go through `PyObjCTools.AppHelper.callAfter`.
+- Single instance: a named mutex on Windows (unchanged), `fcntl.flock` on `<data dir>/vistle.lock` elsewhere.
+- `main.py --selftest <file>` imports the full bundle and checks assets. CI runs it on the built exe and app.
+- CI is `.github/workflows/build.yml`. Pushing a `v*` tag publishes the release, using `packaging/RELEASE_NOTES.md`.
+
+## 9. Resume after dictation (fix3, fix4, fix6)
+
+- `vistle/resume.py` decides when Vistle listens again after pressing a dictation shortcut. `vistle/mic_usage.py` reads which apps have the mic (Windows consent-store registry, macOS CoreAudio "running somewhere").
+- fix4: if the mic was already busy when the shortcut was pressed (a call, or Flow keeping the mic open), the mic can't show the dictation, so there is no 10s `mic-never-used` resume. Vistle waits for the shortcut, Fn, Enter/Esc, the mic going fully free (`mic-freed`) or the 5 min cap. Apps that let go of the mic leave the baseline, so if they pick it up again it counts as new use.
+- macOS re-reads the snapshot for up to 0.6s (`mic_usage.SNAPSHOT_SETTLE`) so Vistle's own just-closed stream isn't mistaken for another app.
+- fix6: while "blind" (no mic reader, or the mic was busy at start and no new user showed up) the cap is 45s (`blind_cap`), not 300s. Key signals are ignored while a new mic user is active. `modifier-combo` needs the whole trigger spec down, and arms only after every key in it was released. `HotkeySender.send` returns a bool; a failed send ends the session at once.
+- fix6 engine: `is_listening` also requires a running mic; `resume()`, `start()` and the watchdog retry the mic and set Error if it stays dead. Corrupt `config.json` is copied to `config.json.bad`. The log is size-capped (`vistle/logfile.py`). The release job checks the tag matches `vistle.__version__`.
+- fix7: `vistle/audio_default.py` reads the OS default input (Windows MMDevice COM, macOS CoreAudio; None on error). `AudioCapture` remembers the default it opened; the tray watchdog calls `engine.follow_default_mic()` every 5s and reopens on a new default, only while listening and not paused. `start()` restarts PortAudio (`sd._terminate/_initialize`) after a failure, a stale stream or a default change, because PortAudio caches the device list. `TemplateStore.save` writes a temp file, fsyncs and `os.replace`s it. Covered by PRD-37 and PRD-38; the COM and CoreAudio readers only run on real Windows and macOS.
+- Harness PRD-25 to PRD-36 cover these with mocked readers and keys; `test_release_qa.py` is an independent black-box check of the same fixes. The real registry and CoreAudio readers only run on Windows and macOS.
+
+## 10. fix8: recognition and trust
+
+- `vistle/vad.py` adaptive mode (on in the engine): the noise floor is the 20th percentile of non-speech chunk RMS over 2 s. Speech threshold = clamp(floor x 8, 0.004, 0.04), silence = clamp(floor x 4, 0.002, 0.025). Fixed values are used during a 0.5 s warm-up. PRD-39.
+- `tools/speech_bench.py` (espeak-ng voices through the real pipeline) and `tools/measure_my_voice.py` (the user's own mic). The CI version is `test_speech_bench.py`.
+- Known weakness: the speech bench shows sound-alike phrases ("hey Siri", "hey sister") accepted for "hey wispr". Next step for the spotter.
+- Trust: SHA256SUMS.txt and build provenance attestation on releases, `PRIVACY.md`, and signing steps in CI that run only when the signing secrets exist (`packaging/SIGNING.md`). PRD-40 proves Vistle's own code imports no network module.
+
+## 11. fix9: Test my trigger
+
+- `vistle/calibration.py`: a 30-second dry run of one trigger. `CalibrationSession` is headless and counts time in audio samples, so synthetic audio gives the same result everywhere: three takes of the phrase, then 5 s of quiet or normal talk, through the real adaptive VAD, MFCC and spotter with the trigger's saved templates and threshold. The result is pass, missed takes, false triggers, quiet mic or no audio, with a safe threshold nudge when one would fix what was heard. `CalibrationController` shares the open `AudioCapture` (or opens and closes it when listening was off), suspends the live engine for the whole test (`WakeWordEngine.suspend_for_calibration`) and restores it on every exit (Done, Skip, close, Esc, window hidden, mic error, watchdog). It never imports `vistle.hotkey` or `vistle.actions`.
+- UI: onboarding step 3 and the tile menu's **Test trigger** in `vistle/ui/assets/app.html`; the page polls `poll_calibration` through `vistle/ui/host.py` (`VistleApi`) and `vistle/ui/settings_gui.py`. fix9-q added a permission-prompt grace for the first audio frame, engine restore if start fails midway, and ignores a late start after Skip or close.
+- Tests: `test_calibration.py` (CAL-01 to CAL-14; CAL-12 to CAL-14 drive app.html in headless Chromium through Playwright, bridged to the real Python API) and harness PRD-41. CI runs it on Linux, Windows and macOS.
+
+## 12. fix10: Test my trigger review fixes
+
+- Engine/calibration (`vistle/engine.py`, `vistle/calibration.py`, `vistle/ui/tray.py`): after a test ends, the live engine ignores the rest of a phrase that started during the test, so no stray shortcut fires; take timing, the "Heard 0 of 3" result for a silent user in a quiet room (the "can't hear your microphone" result is kept for dead or digitally silent input), the pass message's count, a note when the trigger or listening is off, the shorter first-frame check when sharing an already-open mic, and the tray state after a test reopens a deaf mic. See `test_calibration.py` output for the cases that cover them.
+- UI (`app.html`): `openSheet()` (Add Trigger button and the tray's **Add Trigger...** via `vistleShow('enroll')`) cancels a running test first; `pollTest` drops replies from a cancelled run and `handleTestStatus` ignores anything when the sheet is not on the test stage, so a late result can't paint the new sheet.
+- Re-record: the page calls `VistleApi.rerecord_phrase(id)` (`EnrollmentWindow.rerecord_phrase`), which reads config fresh from disk and replaces only the takes. The trigger keeps its id, label, on/off state, sensitivity, shortcut and action; the shortcut field is ignored. Harness PRD-42 proves it at the data layer; CAL-11 checks the page wiring.
+- Independent black-box checks: `test_fix10_qa.py` (F10-1 to F10-13, about 50 s), run in the Linux CI job; 11 of 13 fail on fix9 (9cd5f31) and all pass on fix10.
+- CI: the Linux job pins `playwright==1.66.0` and sets `VISTLE_REQUIRE_UI=1`, so CAL-12 to CAL-14 fail rather than skip if Playwright or Chromium is missing or can't launch. Windows and macOS still skip them.

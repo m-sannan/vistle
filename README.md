@@ -1,155 +1,168 @@
-# Vistle 🎙️
-**The Universal, 100% On-Device, Zero-Latency Voice Trigger Layer for Desktop.**
+<p align="center">
+  <img src="assets/brand/vistle-mark.svg" alt="Vistle" width="128">
+</p>
 
-Trigger Wispr Flow, ChatGPT Desktop Voice, PowerToys Run, or any custom hotkey with your voice. Zero cloud streaming, zero audio stored on disk, zero background LLMs.
+# Vistle
 
----
+**Say "Hey Wispr" and Flow opens. No keypress, no cloud.**
+Teach Vistle a short phrase, and it presses the shortcut for you: Wispr Flow, ChatGPT voice, a screenshot, a launcher, anything.
+Runs on your computer. Audio is never saved or sent.
 
-## 🔒 Privacy & Architecture Principles
+## Download
 
-Unlike cloud voice assistants, Vistle is built with provable, mathematically enforced on-device privacy:
-- **Zero Cloud Streaming:** Microphone audio never leaves your local machine.
-- **Zero Raw Audio on Disk:** Audio waveforms are held strictly in volatile RAM rings and discarded immediately after feature extraction.
-- **Numerical-Only Templates:** Enrolled triggers are stored exclusively as 39-dimensional mathematical feature vectors (`~2 KB`) that cannot be reconstructed into human speech.
-- **Zero Background LLM:** Runs on a deterministic mathematical signal processing pipeline (Energy VAD + 39-D MFCC + Sakoe-Chiba Dynamic Time Warping).
+**[Get the latest release →](https://github.com/m-sannan/vistle/releases/latest)**
 
-```
-                          ┌──► Wispr Flow (Ctrl + Win + Space)
-                          ├──► ChatGPT Desktop Voice (Ctrl + Shift + V)
-  [ Vistle Voice Layer ] ─┼──► PowerToys Run / Raycast (Alt + Space)
-  (100% Local 39-D DTW)   ├──► Windows Snipping Tool (Win + Shift + S)
-                          └──► Custom Hotkeys & App Launchers
-```
+| | |
+|---|---|
+| Windows 10/11 | `VistleSetup-<version>.exe` (installer) or the portable `.zip` |
+| Mac, Apple Silicon (M1–M4) | `Vistle-<version>-mac-arm64-beta-unsigned.dmg`, **unsigned beta** |
+| Mac, Intel | `Vistle-<version>-mac-intel-beta-unsigned.dmg`, **unsigned beta** |
 
----
+Mac builds need macOS 14 Sonoma or later.
 
-## ⚡ Key Capabilities
+Privacy and permissions, in plain words: [PRIVACY.md](PRIVACY.md).
 
-- **Few-Shot Custom Calibration:** Train any custom phrase (*"Hey Wispr"*, *"Computer"*, *"Screenshot"*) in 3 quick takes without neural training or GPUs.
-- **39-Dimensional Dynamic Features:** Extracts 13 static MFCC cepstral coefficients + 13 velocity ($\Delta$) + 13 acceleration ($\Delta\Delta$) features to capture phonetic trajectory and eliminate false positive triggers.
-- **Natural speaking speed:** Enrollment can be slow and careful. Later you can say the phrase at a normal pace. Clicks and "sounds a bit like it" are still refused. Say it again the same way you enrolled only if you want to tighten the match, not because the engine demands it.
-- **Lifecycle Coordination & Mic Arbitration:** Automatically detects when target overlay windows (e.g. Wispr Flow's floating pill) open, safely pausing wake listening so the target application has exclusive, uninterrupted microphone access.
-- **Instant System Tray Daemon:** Sits in the Windows notification area using less than 25 MB of RAM and ~0% idle CPU.
+### Check your download is genuine
+Each release has a `SHA256SUMS.txt` file and a GitHub build attestation, which proves the file was built by this repo's GitHub Actions workflow.
 
----
+- **With the GitHub CLI** (signed in with `gh auth login`):
+  ```
+  gh attestation verify <file> --repo m-sannan/vistle
+  ```
+- **Or compare the checksum** with the line for your file in `SHA256SUMS.txt`:
+  - Windows (Command Prompt): `certutil -hashfile <file> SHA256`
+  - Mac (Terminal): `shasum -a 256 <file>`
 
-## 🚀 Quick Start
+  The two values must match exactly (upper or lower case doesn't matter). If they don't, delete the file and download it again from the releases page.
 
-### 1. Requirements & Setup
-- Windows 10 or 11 (64-bit). The window uses Edge WebView2, which Windows 11 already has.
-- Python 3.10+ (or standalone executable)
+### Install on Windows
+1. Run `VistleSetup-<version>.exe`.
+2. The build isn't code-signed yet. If SmartScreen says "Windows protected your PC", click **More info → Run anyway**.
+3. Optionally tick "Start Vistle when I sign in". Vistle opens on the Triggers screen and lives in the system tray.
+4. Click **New trigger**, pick an app, say the phrase three times, save.
+
+### Install on Mac (unsigned beta)
+1. Pick the `.dmg` for your chip (Apple menu → About This Mac: "Apple M…" = arm64, "Intel" = intel), open it and drag **Vistle** into **Applications**.
+2. First launch is blocked because the app isn't signed or notarized:
+   - Right-click (Control-click) Vistle → **Open** → **Open**, or
+   - on macOS 15 and later: try to open it once, then **System Settings → Privacy & Security → Open Anyway**.
+3. Allow the **Microphone** when asked.
+4. Turn on **System Settings → Privacy & Security → Accessibility → Vistle**. Without it, macOS silently drops the key presses.
+5. **Wispr Flow on Mac:** Flow's default hands-free key is Fn + Space, which Vistle can't reliably press. In **Flow → Settings → Shortcuts**, set Hands-free to **Control + Option + Space**. That's what Vistle's Wispr preset presses.
+
+## How it works
+1. **Record:** you say the phrase three times. Each take is turned into a small grid of numbers (MFCC features, about 2 KB) in memory. The audio itself is discarded.
+2. **Listen:** a loudness gate, which adapts to your mic's background noise, cuts out each thing you say, and Vistle compares it with your three takes (dynamic time warping). There's no speech-to-text and no AI model.
+3. **Test:** after recording (or from a trigger's menu → **Test trigger**), a 30-second dry run says whether the trigger works on your mic and in your room: three takes of the phrase, then 5 seconds of quiet or normal talk. It uses the same matching as live listening but presses no keys, and it explains a quiet mic, false triggers or misses, with a one-click sensitivity fix when one would help (`vistle/calibration.py`).
+4. **Press:** on a match, Vistle presses your shortcut (Win32 `SendInput` on Windows, Quartz events on Mac). For a Wispr Flow trigger it then pauses while you dictate (see below). Other triggers start listening again right away.
+
+Your triggers live in `%LOCALAPPDATA%\Vistle` (Windows) or `~/Library/Application Support/Vistle` (Mac).
+
+### How Vistle knows you're done dictating
+After it presses a dictation shortcut, Vistle pauses and watches the microphone. When the dictation app lets go of the mic for about a second, Vistle starts listening again.
+
+- **Windows** reads the microphone privacy records Windows keeps for each app (the consent-store registry).
+- **Mac** asks CoreAudio whether the mic is running anywhere. Vistle closes its own mic while paused so it doesn't count itself.
+
+Other ways it resumes:
+- **Nobody picked up the mic within 10 seconds:** Vistle assumes nothing is dictating and listens again.
+- **The mic was already in use when the shortcut was pressed** (a call, or Flow keeping the mic open): the mic can't show when dictation ends, so Vistle does not resume at 10 seconds. It waits for one of these:
+  - the whole shortcut pressed again (for example Ctrl+Win+Space)
+  - Fn (Mac)
+  - Enter or Esc
+  - the mic becoming fully free
+  - 45 seconds, as a last resort
+- **Vistle can't read the mic at all:** the same keys work, and it gives up waiting after 45 seconds.
+- **Otherwise:** 5 minutes is the last resort.
+
+Once Vistle sees the dictation app pick up the mic, keys are ignored until that app lets go, so typing Enter or pressing shortcuts while you dictate doesn't make Vistle listen mid-dictation.
+
+On Mac, any other app using the mic counts as "already in use", because macOS only says that some app has it.
+
+If the shortcut can't be pressed at all (for example a permission is missing), Vistle logs `Shortcut was not pressed; resuming now.` and listens again straight away. If the mic can't be reopened, the tray shows Error instead of Listening.
+
+### Troubleshooting: Vistle didn't start listening again
+- Press the whole shortcut again (Ctrl+Win+Space for the Windows Wispr preset), or Enter or Esc. On Mac, press Fn. If none of these work, Vistle listens again on its own after 45 seconds while the mic was already busy, or 5 minutes otherwise.
+- Check the log: `%LOCALAPPDATA%\Vistle\vistle.log` (Windows) or `~/Library/Application Support/Vistle/vistle.log` (Mac). Each resume writes a line like `Resuming listening: signal=mic-released after 4.2s`. If it says the mic was already in use, another app had the mic open when you triggered.
+- Switched mics (AirPods, a headset)? Vistle follows the system default mic within a few seconds. If you chose a specific mic in settings, it stays on that one.
+- The log's start line (`Vistle 0.2.0 build fix10`) and the tray's About box show which build is installed. Include it when you report a problem.
+
+## Known issues
+- **Very loud rooms.** The loudness gate adapts to your mic's background noise, but steady noise close to speech level (a loud fan right by the mic, music) can still keep each cut open until its 3.5 second limit.
+- **False triggers and misses haven't been measured with real voices.** Thresholds are hand-tuned. Re-record a trigger if it misbehaves, and please open an issue.
+- **Mac is untested on real hardware.** It builds and passes the automated checks on GitHub's macOS runners only.
+- **Unsigned builds.** Expect the SmartScreen and Gatekeeper steps above. Signing is ready in CI but off until a certificate is bought ([packaging/SIGNING.md](packaging/SIGNING.md)). Until then, check your download as shown above.
+- **Sound-alike phrases trigger.** In the speech benchmark, a "Hey Wispr" trigger also fires on "hey sister", "pay wiser", "hey Siri", "hey whiskers" and "hey vista". Ordinary sentences did not trigger it.
+- **Tests use synthetic speech** (espeak-ng voices) and beeps, not recorded human voices. `tools/measure_my_voice.py` measures your own voice.
+
+## Measure recognition
+
+Two tools check how well Vistle hears a phrase. Neither saves audio unless you ask.
+
+- `python tools/speech_bench.py` runs synthetic voices (espeak-ng) through the real pipeline: other voices, speeds, pitches, quiet and loud mics, and background noise, plus sound-alike phrases, ordinary sentences and 3 minutes of continuous speech. It prints detection per condition, false accepts and false triggers per hour. `test_speech_bench.py` is the CI version with minimum scores.
+- `python tools/measure_my_voice.py` measures your own voice on your own mic. Close Vistle first. It asks you to record the phrase 3 times, say it 20 times, talk for 3 minutes, then type quietly for 1 minute (about 6 minutes), and prints one `VISTLE MEASURE` line with the miss rate, false triggers per hour and a verdict. Add `--save DIR` to keep the recordings as WAV files, and `--from DIR` to check them again later. `--mic NAME` picks a microphone by part of its name.
+
+Synthetic voices are much more alike than real people, so the benchmark's detection rates are a best case.
+
+## Run from source
 
 ```bash
-# Clone the repository
-git clone https://github.com/your-username/vistle.git
+git clone https://github.com/m-sannan/vistle.git
 cd vistle
-
-# Install dependencies
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+python main.py          # Windows: or run.bat
 ```
 
-### 2. Launch Vistle
-```bash
-# Run via batch script
-run.bat
+Python 3.10+ works. The release builds use Python 3.12.
 
-# Or run directly via Python
-python main.py
-```
-
-### 3. First-Run Calibration
-On first launch, Vistle will automatically open the **Voice Calibration** wizard:
-1. Enter your **Trigger Phrase** (e.g. `Hey Wispr`).
-2. Verify the **Shortcut Chord** (default: `ctrl+windows+space`).
-3. Click **Record Sample** 3 times and speak naturally into your microphone.
-4. Click **Save Trigger**. Vistle will minimize to the system tray and begin listening.
-
----
-
-## 🧪 Automated Ralph Test Harness
-
-Vistle ships with a built-in automated test harness verifying all 16 core PRD requirements across threading, DSP, persistence, and execution:
+## Tests
 
 ```bash
-python test_harness.py
+python test_release_qa.py  # 76 black-box release checks
+python test_harness.py   # 42 checks, PRD-1 to PRD-42 ("Ralph" harness), runs in a temp data folder
+python test_calibration.py  # "Test my trigger": pipeline, lifecycle, mic failures, UI (Playwright; skipped if missing)
+python test_core.py
+python test_speech_bench.py  # speech checks with espeak-ng; skips if it isn't installed
 ```
 
-```
-======================================================================
-RALPH AUTONOMOUS TEST HARNESS — VISTLE ENGINE
-Verifying PRD items systematically against running system...
-======================================================================
-[Ralph Item PRD-01] AudioRingBuffer re-entrancy and thread safety (RLock)... --> PASSED ✓
-[Ralph Item PRD-02] AudioCapture async queue decoupling from audio driver... --> PASSED ✓
-[Ralph Item PRD-03] MFCC extractor numerical stability (no NaNs on silence)... --> PASSED ✓
-[Ralph Item PRD-04] DTW dynamic time warping distance bounds and edge cases... --> PASSED ✓
-[Ralph Item PRD-05] Voice Activity Detector DC bias subtraction... --> PASSED ✓
-[Ralph Item PRD-06] EnrollmentSession silence trimmer eliminates dead air... --> PASSED ✓
-[Ralph Item PRD-07] WakeWordEngine pause/resume lifecycle... --> PASSED ✓
-[Ralph Item PRD-08] StopKeyWatcher thread self-join safety guard... --> PASSED ✓
-[Ralph Item PRD-09] WindowMonitor DPI-safe dimensions and thread join guard... --> PASSED ✓
-[Ralph Item PRD-10] ActionExecutor session isolation and execution completion... --> PASSED ✓
-[Ralph Item PRD-11] VistleConfig atomic file write via tempfile & os.replace... --> PASSED ✓
-[Ralph Item PRD-12] WindowMonitor never prematurely un-mutes mic if popup not seen... --> PASSED ✓
-[Ralph Item PRD-13] Config auto-deduplication purges ghost phrases and templates... --> PASSED ✓
-[Ralph Item PRD-14] False positive rejection via duration gating & 39-D trajectory... --> PASSED ✓
-[Ralph Item PRD-15] Full End-to-End Pipeline: Record -> Save -> Reload -> Match... --> PASSED ✓
-[Ralph Item PRD-16] Enrollment Window Complete & Save GUI Flow... --> PASSED ✓
-[Ralph Item PRD-17] Command Injection Immunity in ActionExecutor (subprocess without shell=True)... --> PASSED ✓
-[Ralph Item PRD-18] Config Schema Hardening & Type Sanitization on Malformed JSON... --> PASSED ✓
-[Ralph Item PRD-19] WindowMonitor Custom Target Isolation (Prevents Spurious Overlap)... --> PASSED ✓
-[Ralph Item PRD-20] Spotter Lazy Evaluation Path & High-Efficiency Direct Exit... --> PASSED ✓
-[Ralph Item PRD-21] VAD Deque Pre-Roll Bounded Memory (Zero Memory Leak on Silence)... --> PASSED ✓
-======================================================================
-RALPH HARNESS COMPLETE: 21/21 PRD ITEMS PASSED
-======================================================================
-```
+The harness swaps in a silent microphone so it runs on machines without one (CI). Set `VISTLE_HARNESS_REAL_AUDIO=1` to use the real mic.
 
----
+## Building the installers
 
-## 📦 Building Standalone Windows Executable
+GitHub Actions (`.github/workflows/build.yml`) builds everything on every push, and pushing a `v*` tag publishes a GitHub Release:
 
-To compile Vistle into a portable Windows executable that runs on any machine without Python installed:
+- **Windows:** PyInstaller (`Vistle.spec`), then Inno Setup (`packaging/windows/vistle.iss`), giving `VistleSetup-<version>.exe` and a portable zip.
+- **Mac:** PyInstaller → `Vistle.app` → `.dmg` (`packaging/macos/build_mac.sh`), built twice: arm64 on `macos-latest` and Intel on `macos-15-intel`. There's no universal2 build because numpy and scipy ship separate wheels per architecture.
 
-```bash
-build_exe.bat
-```
-The compiled output is located at `dist\Vistle\Vistle.exe`.
+Local Windows build: `build_exe.bat`. Local Mac build: `packaging/macos/build_mac.sh`.
 
----
-
-## 🗺️ Project Structure
+## Project structure
 
 ```
-Vistle/
-├── vistle/
-│   ├── audio.py            # 16kHz WASAPI capture with thread-decoupled Queue
-│   ├── mfcc.py             # 39-D feature extractor (13 static + 13 delta + 13 delta-delta)
-│   ├── dtw.py              # Sakoe-Chiba band Dynamic Time Warping distance
-│   ├── vad.py              # DC bias-subtracted energy Voice Activity Detector
-│   ├── config.py           # Configuration management with atomic file writes
-│   ├── template_store.py   # Numerical 39-D float template persistence
-│   ├── enrollment.py       # 3-sample interactive calibration session
-│   ├── engine.py           # Continuous spotting engine with elastic timing
-│   ├── hotkey.py           # Native Win32 SendInput dispatch & keyboard watchers
-│   ├── window_monitor.py   # Multi-monitor Win32 EnumWindows overlay detector
-│   ├── actions.py          # Session-tagged lifecycle coordinator
-│   └── ui/
-│       ├── theme.py        # Wispr Flow warm light design tokens
-│       ├── tray.py         # System tray application (pystray)
-│       ├── enrollment_gui.py # Calibration logic the page and the harness share
-│       ├── settings_gui.py   # List, toggle, delete, and edit triggers
-│       ├── host.py           # Edge WebView2 window
-│       └── assets/app.html   # Warm-light hub and calibration
-├── vistle_light_preview.html # Modern Wispr Flow warm light UI design reference
-├── test_harness.py         # Autonomous 21-item PRD verification harness
-├── main.py                 # Single-instance application entry point
-├── run.bat                 # One-click launcher
-├── build_exe.bat           # Standalone executable compiler
-└── AGENT_HANDOFF.md        # Technical architecture dossier for incoming agents
+main.py                    entry point, single-instance lock, --selftest
+Vistle.spec                PyInstaller spec (Windows + macOS)
+vistle/
+  audio.py                 16 kHz mic capture, queue-decoupled from the driver
+  vad.py                   loudness-based speech segmentation
+  mfcc.py                  39-D MFCC features
+  dtw.py                   Sakoe-Chiba DTW distance
+  spotter.py               accept/reject a heard phrase
+  engine.py                ties capture, VAD and spotting together
+  calibration.py           "Test my trigger": dry run of one trigger, diagnosis, sensitivity fix
+  actions.py               runs a trigger, then pauses listening
+  resume.py                decides when to listen again after a dictation shortcut
+  mic_usage.py             which other apps have the mic (Windows registry, macOS CoreAudio)
+  hotkey.py                press a shortcut (backends: _keys_win, _keys_mac, _keys_null)
+  window_monitor.py        Wispr Flow window watch (fallback where the mic can't be read)
+  config.py                settings with atomic writes
+  template_store.py        saved phrase features
+  ui/                      tray/menu bar icon + pywebview window (assets/app.html)
+assets/brand/              logo, app icon, social preview
+packaging/                 icons, Inno Setup script, macOS build script, release notes, SIGNING.md
+PRIVACY.md                 what is stored, what is never sent, permissions
+test_harness.py            Ralph harness
+tools/                     speech benchmark and measure_my_voice.py
 ```
 
----
-
-## 📄 License
-MIT License. Built for privacy, speed, and hands-free desktop ergonomics.
+## License
+MIT, see [LICENSE](LICENSE). Copyright (c) 2026 Mohammed Sannan. The bundled Inter font is under the SIL Open Font License (`vistle/ui/assets/fonts/LICENSE-Inter.txt`).

@@ -1,0 +1,344 @@
+name: Build installers
+
+on:
+  push:
+    branches: [main, release-installers]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  harness-linux:
+    name: Harness (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libportaudio2 xvfb espeak-ng
+      - name: Python packages
+        run: python -m pip install --upgrade pip numpy scipy sounddevice
+      - name: Ralph harness
+        run: xvfb-run -a python test_harness.py
+      - name: Core checks
+        run: python test_core.py
+      - name: Release QA checks
+        run: xvfb-run -a python test_release_qa.py
+      - name: Speech benchmark (espeak-ng voices through the real pipeline)
+        run: python test_speech_bench.py
+      - name: Playwright + Chromium (UI checks in test_calibration.py only; not shipped)
+        run: |
+          python -m pip install playwright==1.66.0
+          python -m playwright install --with-deps chromium
+      - name: Test my trigger (dry-run pipeline, lifecycle, mic failures, headless UI)
+        # VISTLE_REQUIRE_UI=1: the headless UI checks (CAL-12..14) fail here instead of
+        # skipping if Playwright or Chromium is missing or can't launch.
+        env:
+          VISTLE_REQUIRE_UI: "1"
+        run: xvfb-run -a python test_calibration.py
+      - name: fix10 QA (no stray trigger after a test, honest results, re-record keeps settings)
+        run: xvfb-run -a python test_fix10_qa.py
+
+  windows:
+    name: Windows build
+    runs-on: windows-latest
+    env:
+      # 'true' only when the signing secrets exist. Forks and pull requests from
+      # forks get no secrets, so the signing steps below are skipped there.
+      HAS_WIN_SIGNING: ${{ secrets.WIN_CERT_PFX != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+      - name: Ralph harness
+        run: python test_harness.py
+      - name: Core checks
+        run: python test_core.py
+      - name: Test my trigger checks (UI part skips without Playwright)
+        run: python test_calibration.py
+      - name: Version
+        id: ver
+        shell: bash
+        run: echo "version=$(python -c 'import vistle;print(vistle.__version__)')" >> "$GITHUB_OUTPUT"
+      - name: PyInstaller
+        run: python -m PyInstaller --noconfirm --clean Vistle.spec
+      # Code signing. Skipped unless the WIN_CERT_PFX secret is set (see packaging/SIGNING.md).
+      - name: Import code signing certificate
+        if: env.HAS_WIN_SIGNING == 'true'
+        shell: pwsh
+        env:
+          WIN_CERT_PFX: ${{ secrets.WIN_CERT_PFX }}
+          WIN_CERT_PASSWORD: ${{ secrets.WIN_CERT_PASSWORD }}
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP "vistle-cert.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WIN_CERT_PFX))
+          $pw = ConvertTo-SecureString $env:WIN_CERT_PASSWORD -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $pw
+          Remove-Item $pfx
+          if (-not $cert) { throw "Could not import WIN_CERT_PFX" }
+          $st = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe |
+            Where-Object { $_.FullName -match '\\x64\\' } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $st) { throw "signtool.exe not found" }
+          # Sign by thumbprint from the user store, so no password is on a command line.
+          "SIGNTOOL=$($st.FullName)" >> $env:GITHUB_ENV
+          "SIGN_THUMBPRINT=$($cert.Thumbprint)" >> $env:GITHUB_ENV
+      - name: Sign Vistle.exe
+        if: env.HAS_WIN_SIGNING == 'true'
+        shell: pwsh
+        run: |
+          & $env:SIGNTOOL sign /sha1 $env:SIGN_THUMBPRINT /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /d Vistle "dist\Vistle\Vistle.exe"
+          if ($LASTEXITCODE -ne 0) { throw "signtool sign failed" }
+          & $env:SIGNTOOL verify /pa /v "dist\Vistle\Vistle.exe"
+          if ($LASTEXITCODE -ne 0) { throw "signtool verify failed" }
+      - name: Smoke test the built exe
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP "selftest.txt"
+          $p = Start-Process -FilePath "dist\Vistle\Vistle.exe" -ArgumentList "--selftest", "`"$out`"" -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "Vistle.exe --selftest timed out" }
+          Get-Content $out
+          if ($p.ExitCode -ne 0) { throw "selftest exit code $($p.ExitCode)" }
+          if (-not (Select-String -Path $out -Pattern "VISTLE SELFTEST OK" -Quiet)) { throw "selftest failed" }
+      - name: Launch smoke test (app stays up for 20s)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\Vistle\Vistle.exe" -PassThru
+          Start-Sleep -Seconds 20
+          if ($p.HasExited) { throw "Vistle.exe exited early with code $($p.ExitCode)" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          New-Item -ItemType Directory -Force -Path screens | Out-Null
+          $bmp.Save("screens\windows-launch.png")
+          Stop-Process -Id $p.Id -Force
+          Write-Host "Vistle.exe was still running after 20s"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screens-windows
+          path: screens/*
+      - name: Portable zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist\release | Out-Null
+          Compress-Archive -Path dist\Vistle -DestinationPath "dist\release\Vistle-${{ steps.ver.outputs.version }}-windows-portable.zip"
+      - name: Inno Setup installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          $isccArgs = @("/DAppVersion=${{ steps.ver.outputs.version }}")
+          if ($env:HAS_WIN_SIGNING -eq 'true') {
+            # Inno Setup signs the installer and its uninstaller with this command.
+            # $q is a quote and $f the quoted file name; Inno fills them in.
+            $isccArgs += "/DSignInstaller=1"
+            $isccArgs += ('/Svistlesign=$q' + $env:SIGNTOOL + '$q sign /sha1 ' + $env:SIGN_THUMBPRINT +
+                          ' /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /d Vistle $f')
+          }
+          & $iscc @isccArgs packaging\windows\vistle.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+          Copy-Item "dist\installer\VistleSetup-${{ steps.ver.outputs.version }}.exe" dist\release\
+          if ($env:HAS_WIN_SIGNING -eq 'true') {
+            & $env:SIGNTOOL verify /pa /v "dist\release\VistleSetup-${{ steps.ver.outputs.version }}.exe"
+            if ($LASTEXITCODE -ne 0) { throw "installer signature check failed" }
+          }
+      - name: Silent install check
+        shell: pwsh
+        run: |
+          $setup = "dist\release\VistleSetup-${{ steps.ver.outputs.version }}.exe"
+          $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "installer exit code $($p.ExitCode)" }
+          $exe = Join-Path $env:LOCALAPPDATA "Programs\Vistle\Vistle.exe"
+          if (-not (Test-Path $exe)) { throw "Vistle.exe not installed at $exe" }
+          $out = Join-Path $env:RUNNER_TEMP "selftest-installed.txt"
+          $q = Start-Process -FilePath $exe -ArgumentList "--selftest", "`"$out`"" -PassThru
+          if (-not $q.WaitForExit(120000)) { $q.Kill(); throw "installed selftest timed out" }
+          Get-Content $out
+          if ($q.ExitCode -ne 0) { throw "installed selftest failed" }
+          $un = Join-Path $env:LOCALAPPDATA "Programs\Vistle\unins000.exe"
+          Start-Process -FilePath $un -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/release/*
+          if-no-files-found: error
+
+  macos:
+    name: macOS build (beta, ${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest       # Apple Silicon (M1-M4)
+            arch: arm64
+          - runner: macos-15-intel     # Intel Macs
+            arch: intel
+    env:
+      # 'true' only when both the certificate and the notary password exist.
+      # Without them the build keeps the ad-hoc signature (the default).
+      HAS_MACOS_SIGNING: ${{ secrets.MACOS_CERT_P12 != '' && secrets.APPLE_APP_PASSWORD != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+      - name: Ralph harness
+        run: python test_harness.py
+      - name: Core checks
+        run: python test_core.py
+      - name: Test my trigger checks (UI part skips without Playwright)
+        run: python test_calibration.py
+      # Developer ID signing. Skipped unless the secrets are set (see packaging/SIGNING.md).
+      - name: Import Developer ID certificate
+        if: env.HAS_MACOS_SIGNING == 'true'
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: |
+          set -euo pipefail
+          keychain="$RUNNER_TEMP/vistle-signing.keychain-db"
+          kc_pass="$(uuidgen)"
+          echo "$MACOS_CERT_P12" | base64 --decode > "$RUNNER_TEMP/vistle-cert.p12"
+          security create-keychain -p "$kc_pass" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$kc_pass" "$keychain"
+          security import "$RUNNER_TEMP/vistle-cert.p12" -P "$MACOS_CERT_PASSWORD" -f pkcs12 -k "$keychain" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/vistle-cert.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kc_pass" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          identity="$(security find-identity -v -p codesigning "$keychain" | grep 'Developer ID Application' | head -1 | awk '{print $2}')"
+          if [ -z "$identity" ]; then echo "::error::No 'Developer ID Application' identity in MACOS_CERT_P12"; exit 1; fi
+          # build_mac.sh signs with this identity instead of ad-hoc when it is set.
+          echo "VISTLE_CODESIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+          echo "VISTLE_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+      - name: Build Vistle.app and dmg
+        run: packaging/macos/build_mac.sh
+      - name: Smoke test the built app
+        run: |
+          out="$RUNNER_TEMP/selftest.txt"
+          dist/Vistle.app/Contents/MacOS/Vistle --selftest "$out" &
+          pid=$!
+          for i in $(seq 1 120); do kill -0 $pid 2>/dev/null || break; sleep 1; done
+          if kill -0 $pid 2>/dev/null; then kill $pid; echo "selftest timed out"; exit 1; fi
+          wait $pid
+          cat "$out"
+          grep -q "VISTLE SELFTEST OK" "$out"
+          /usr/libexec/PlistBuddy -c "Print :NSMicrophoneUsageDescription" dist/Vistle.app/Contents/Info.plist
+          codesign --verify --deep --verbose=2 dist/Vistle.app
+          file dist/Vistle.app/Contents/MacOS/Vistle
+      - name: Launch smoke test (app stays up for 20s)
+        run: |
+          log="$RUNNER_TEMP/launch.log"
+          PYTHONUNBUFFERED=1 dist/Vistle.app/Contents/MacOS/Vistle > "$log" 2>&1 &
+          pid=$!
+          sleep 20
+          mkdir -p screens && screencapture -x screens/macos-launch.png || true
+          if ! kill -0 $pid 2>/dev/null; then
+            echo "Vistle exited early"; cat "$log"; exit 1
+          fi
+          kill $pid || true
+          echo "Vistle was still running after 20s. Log:"; cat "$log"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screens-macos-${{ matrix.arch }}
+          path: screens/*
+      - name: Notarize and staple the dmg
+        if: env.HAS_MACOS_SIGNING == 'true'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          dmg="$(ls dist/*.dmg)"
+          xcrun notarytool submit "$dmg" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" \
+            --password "$APPLE_APP_PASSWORD" --wait --timeout 45m --output-format json > "$RUNNER_TEMP/notary.json"
+          cat "$RUNNER_TEMP/notary.json"
+          status="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("status",""))' "$RUNNER_TEMP/notary.json")"
+          if [ "$status" != "Accepted" ]; then
+            id="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("id",""))' "$RUNNER_TEMP/notary.json")"
+            [ -n "$id" ] && xcrun notarytool log "$id" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" || true
+            echo "::error::Notarization status: $status"; exit 1
+          fi
+          xcrun stapler staple "$dmg"
+          xcrun stapler validate "$dmg"
+          spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg"
+      - name: Remove signing keychain
+        if: always() && env.HAS_MACOS_SIGNING == 'true'
+        run: |
+          if [ -n "${VISTLE_KEYCHAIN:-}" ]; then security delete-keychain "$VISTLE_KEYCHAIN" || true; fi
+      - name: Collect
+        run: mkdir -p dist/release && cp dist/*.dmg dist/release/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}
+          path: dist/release/*
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [harness-linux, windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write       # build provenance (Sigstore signing via GitHub OIDC)
+      attestations: write   # store the attestation on GitHub
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check tag matches version
+        run: |
+          version="$(python3 -c "import vistle; print(vistle.__version__)")"
+          echo "Tag: $GITHUB_REF_NAME  vistle.__version__: $version"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match vistle.__version__ ($version). Expected v$version."
+            exit 1
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Gather release files and write SHA256SUMS.txt
+        run: |
+          set -euo pipefail
+          ls -R artifacts
+          mkdir -p release
+          cp artifacts/windows/* artifacts/macos-arm64/* artifacts/macos-intel/* release/
+          # Written outside release/ first so the file does not list itself.
+          (cd release && sha256sum -- *) > SHA256SUMS.txt
+          mv SHA256SUMS.txt release/
+          cat release/SHA256SUMS.txt
+          (cd release && sha256sum --check --strict SHA256SUMS.txt)
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: release/*
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "Vistle $GITHUB_REF_NAME" \
+            --notes-file packaging/RELEASE_NOTES.md \
+            --latest \
+            release/*

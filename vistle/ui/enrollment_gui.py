@@ -4,7 +4,8 @@ The Python methods below are the same ones the headless harness calls.
 They do not open a window. `show()` does.
 """
 
-from tkinter import messagebox
+import sys
+
 import numpy as np
 
 from vistle.audio import AudioCapture
@@ -89,6 +90,32 @@ class _QuietRoot:
             self_show()
 
 
+# Wispr Flow's hands-free shortcut. On Mac, Flow's default is Fn+Space, which a
+# synthetic key press may not reproduce, so Vistle presses Ctrl+Opt+Space (Flow's
+# default on keyboards without Fn) and the user sets that in Flow once.
+DEFAULT_HOTKEY = "ctrl+alt+space" if sys.platform == "darwin" else "ctrl+windows+space"
+
+
+def unknown_keys(hotkey_spec):
+    """Key names Vistle cannot press. Empty list means the shortcut is usable."""
+    try:
+        from vistle.hotkey import VK_MAP
+    except Exception:
+        return []
+    parts = [p.strip().lower() for p in str(hotkey_spec or "").split("+") if p.strip()]
+    if not parts:
+        return ["(empty)"]
+    return [p for p in parts if p not in VK_MAP]
+
+
+def _watch_target(name, hotkey_spec):
+    """Only wait for a Wispr window when the trigger is actually for Wispr Flow."""
+    spec = (hotkey_spec or "").strip().lower()
+    if "wispr" in (name or "").lower() or spec == DEFAULT_HOTKEY:
+        return "Wispr"
+    return None
+
+
 class EnrollmentWindow:
     """
     Three-take calibration for one wake phrase.
@@ -120,7 +147,7 @@ class EnrollmentWindow:
 
         self.ent_name = _Field("Open Wispr Flow")
         self.ent_spoken = _Field("Hey Wispr")
-        self.ent_hotkey = _Field("ctrl+windows+space")
+        self.ent_hotkey = _Field(DEFAULT_HOTKEY)
         self.btn_save = _Button("disabled")
         self.btn_record = _Button("normal")
         self._calibrated_threshold = None
@@ -232,12 +259,48 @@ class EnrollmentWindow:
             self.ent_hotkey.set(hotkey)
         return self._save_phrase(notify=False, close=False)
 
+    def rerecord_phrase(self, phrase_id):
+        """Re-record: replace one trigger's takes and nothing else.
+
+        The trigger keeps its id, label, phrase, on/off state, sensitivity, shortcut
+        and action. Only the three new takes are stored. The config is read fresh from
+        disk so a Settings toggle or a sensitivity nudge made since the window opened
+        is not overwritten.
+        """
+        if self.session.recorded_count < 1 and not self.session.get_templates():
+            return {"ok": False, "error": "Record the phrase three times first."}
+        config = VistleConfig.load()
+        old = next((p for p in config.phrases if p.id == phrase_id), None)
+        if old is None:
+            return {"ok": False, "error": "Could not find that trigger. It may have been deleted."}
+        TemplateStore.save(old.id, self.session.get_templates())
+        old.enrollment_count = max(1, self.session.recorded_count)
+        config.save()
+        self.config = config
+        self._calibrated_threshold = None
+
+        if self.on_phrase_saved:
+            self.on_phrase_saved(old)
+
+        return {
+            "ok": True,
+            "phrase": {
+                "id": old.id,
+                "name": old.name,
+                "phrase": old.phrase,
+                "hotkey_spec": old.hotkey_spec or "",
+                "enabled": bool(old.enabled),
+                "threshold": old.threshold,
+            },
+        }
+
     def _save_phrase(self, notify=True, close=True):
         name = self.ent_name.get().strip()
         spoken = self.ent_spoken.get().strip()
         if not name or not spoken:
             if notify:
                 try:
+                    from tkinter import messagebox
                     messagebox.showwarning("Incomplete", "Please provide a label and spoken trigger.")
                 except Exception:
                     pass
@@ -246,15 +309,22 @@ class EnrollmentWindow:
         if self.session.recorded_count < 1 and not self.session.get_templates():
             return {"ok": False, "error": "Record the phrase three times first."}
 
-        threshold = getattr(self, "_calibrated_threshold", None) or 3.8
+        hotkey_spec = self.ent_hotkey.get().strip() or DEFAULT_HOTKEY
+        bad = unknown_keys(hotkey_spec)
+        if bad:
+            return {"ok": False, "error": f"Vistle can't press: {', '.join(bad)}"}
+
+        # 2.85 matches the config loader's default; 3.8 was silently reset on next load.
+        threshold = getattr(self, "_calibrated_threshold", None) or 2.85
+        watch = _watch_target(name, hotkey_spec)
         phrase = PhraseConfig(
             name=name,
             phrase=spoken,
             action_type="hotkey",
-            hotkey_spec=self.ent_hotkey.get().strip() or "ctrl+windows+space",
+            hotkey_spec=hotkey_spec,
             app_path=None,
-            window_title="Wispr",
-            process_name="Wispr",
+            window_title=watch,
+            process_name=watch,
             threshold=threshold,
             enabled=True,
             enrollment_count=3,
@@ -286,6 +356,7 @@ class EnrollmentWindow:
 
         if notify:
             try:
+                from tkinter import messagebox
                 messagebox.showinfo("Saved", f"Trigger '{phrase.name}' is active!")
             except Exception:
                 pass

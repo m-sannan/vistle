@@ -1,19 +1,24 @@
 @echo off
-title Build Vistle Standalone EXE
+title Build Vistle for Windows
 echo ===========================================
-echo Building Vistle into standalone executable
+echo Building Vistle (PyInstaller, Vistle.spec)
 echo ===========================================
 echo.
 
-pyinstaller --noconfirm --onedir --windowed ^
-    --name "Vistle" ^
-    --add-data "vistle;vistle" ^
-    main.py
+python -m pip install --upgrade pyinstaller || goto :error
+python -m PyInstaller --noconfirm --clean Vistle.spec || goto :error
 
-echo.
 if exist "dist\Vistle\Vistle.exe" (
-    echo [SUCCESS] Vistle.exe built successfully in dist\Vistle\
+    echo [SUCCESS] dist\Vistle\Vistle.exe
+    echo Optional installer: install Inno Setup 6, then run
+    echo   "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" /DAppVersion=dev packaging\windows\vistle.iss
 ) else (
-    echo [ERROR] Build failed. Please check above logs.
+    goto :error
 )
 pause
+exit /b 0
+
+:error
+echo [ERROR] Build failed. Please check above logs.
+pause
+exit /b 1

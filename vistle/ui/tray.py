@@ -1,8 +1,13 @@
+import sys
 import threading
+import time
+from pathlib import Path
+from typing import Optional
+
 from PIL import Image, ImageDraw
 import pystray
 from pystray import MenuItem as item
-from vistle import __version__
+from vistle import __version__, __build__
 from vistle.audio import AudioCapture
 from vistle.config import VistleConfig, PhraseConfig
 from vistle.engine import WakeWordEngine
@@ -10,12 +15,60 @@ from vistle.actions import ActionExecutor
 from vistle.ui.enrollment_gui import EnrollmentWindow
 from vistle.ui.settings_gui import SettingsWindow
 
+IS_MAC = sys.platform == "darwin"
+
+_ICON_DIR = Path(__file__).resolve().parent / "assets" / "icons"
+
+
+def _open_icon(*names: str) -> Optional[Image.Image]:
+    for name in names:
+        path = _ICON_DIR / name
+        if path.is_file():
+            return Image.open(path).convert("RGBA")
+    return None
+
+
+def _enable_mac_template(icon) -> None:
+    """Treat the menu bar image as a template so it follows light/dark status menus."""
+    if not IS_MAC:
+        return
+    try:
+        item_ = getattr(icon, "_status_item", None)
+        if item_ is None:
+            return
+        button = item_.button() if hasattr(item_, "button") else None
+        image = button.image() if button is not None else item_.image()
+        if image is None:
+            return
+        image.setTemplate_(True)
+        if button is not None:
+            button.setImage_(image)
+        else:
+            item_.setImage_(image)
+    except Exception as e:
+        print(f"[Vistle Tray] Could not set menu bar template icon: {e}")
+
+
+def _on_main_thread(fn):
+    """AppKit objects (the menu bar icon) must only be touched from the main thread on macOS."""
+    if IS_MAC:
+        try:
+            from PyObjCTools import AppHelper
+            AppHelper.callAfter(fn)
+            return
+        except Exception:
+            pass
+    fn()
+
+
 class TrayApp:
     """
     Vistle background system tray host.
     Runs silently in the Windows taskbar notification area.
     """
-    def __init__(self):
+    def __init__(self, background: bool = False):
+        # background=True is the Windows sign-in launch: stay in the tray, no window.
+        self.background = background
         self.config = VistleConfig.load()
         self.audio_capture = AudioCapture(device_name_or_index=self.config.preferred_microphone)
 
@@ -33,40 +86,46 @@ class TrayApp:
 
         self._icon: pystray.Icon = None
         self._ui_ready = False
+        self._quitting = False
 
     def _create_icon_image(self, active: bool = True) -> Image.Image:
-        """Draws a clean, minimalist tray icon with an active emerald dot."""
-        width = 64
-        height = 64
-        image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-        draw = ImageDraw.Draw(image)
-
-        badge_bg = (18, 19, 25, 255)
-        border_color = (255, 255, 255, 255) if active else (55, 58, 72, 255)
-        draw.ellipse([4, 4, 60, 60], fill=badge_bg, outline=border_color, width=3)
-
-        # Crisp minimalist mic silhouette
-        mic_color = (244, 245, 248, 255)
-        draw.rounded_rectangle([26, 14, 38, 36], radius=6, fill=mic_color)
-        draw.arc([20, 24, 44, 44], start=0, end=180, fill=mic_color, width=3)
-        draw.line([32, 44, 32, 52], fill=mic_color, width=3)
-        draw.line([24, 52, 40, 52], fill=mic_color, width=3)
-
-        # Status indicator
-        if active:
-            draw.ellipse([44, 8, 56, 20], fill=(16, 185, 129, 255), outline=(14, 15, 22, 255), width=2)
+        """Menu bar / tray mark. On Mac this is a black template image; on Windows
+        it is the indigo whistle with a listening-state dot."""
+        if IS_MAC:
+            image = _open_icon("trayTemplate@2x.png", "trayTemplate-64.png", "trayTemplate.png")
+            if image is not None:
+                return image
         else:
-            draw.ellipse([44, 8, 56, 20], fill=(239, 68, 68, 255), outline=(14, 15, 22, 255), width=2)
+            image = _open_icon("tray-64.png", "tray-32.png", "tray-16.png")
+            if image is not None:
+                image = image.copy()
+                draw = ImageDraw.Draw(image)
+                w, h = image.size
+                r = max(5, w // 8)
+                pad = max(1, w // 32)
+                # Bottom-right, clear of the sound waves in the upper-right.
+                box = [w - r - pad, h - r - pad, w - pad, h - pad]
+                fill = (16, 185, 129, 255) if active else (239, 68, 68, 255)
+                draw.ellipse(box, fill=fill, outline=(255, 255, 255, 230), width=max(1, w // 32))
+                return image
 
+        # Fallback if the bundled PNGs are missing (dev trees).
+        image = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(image)
+        draw.rounded_rectangle([4, 4, 60, 60], radius=16, fill=(75, 63, 245, 255))
         return image
 
     def _on_wake_detected(self, phrase: PhraseConfig):
         self.engine.pause()
-        if self._icon:
-            self._icon.notify(
-                title=f"Vistle — '{phrase.phrase}'",
-                message=f"Triggering {phrase.name}..."
-            )
+        if self._icon and not IS_MAC:
+            # On macOS the menu bar icon already changes; a notification per trigger is noise.
+            try:
+                self._icon.notify(
+                    title=f"Vistle — '{phrase.phrase}'",
+                    message=f"Triggering {phrase.name}..."
+                )
+            except Exception as e:
+                print(f"[Vistle Tray] Notification failed: {e}")
         self.action_executor.execute(phrase)
 
     def _on_action_started(self, phrase: PhraseConfig):
@@ -79,8 +138,13 @@ class TrayApp:
     def _on_status_change(self, status: str):
         if self._icon:
             is_active = (status == "Listening")
-            self._icon.icon = self._create_icon_image(active=is_active)
-            self._icon.title = f"Vistle — {status}"
+            icon = self._icon
+
+            def apply():
+                icon.icon = self._create_icon_image(active=is_active)
+                icon.title = f"Vistle — {status}"
+                _enable_mac_template(icon)
+            _on_main_thread(apply)
 
     def _toggle_listening(self, icon, item):
         if self.engine.is_listening:
@@ -94,6 +158,45 @@ class TrayApp:
     def _reload(self, *_args):
         self.config = VistleConfig.load()
         self.engine.reload_phrases()
+        # A saved trigger must start working right away, even if the mic could
+        # not be opened at launch.
+        try:
+            self.engine.ensure_listening()
+        except Exception as e:
+            print(f"[Vistle Tray] Could not start listening after save: {e}")
+
+    def _watchdog(self):
+        """Every few seconds: retry a failed mic start, restart a dead stream, log health."""
+        ticks = 0
+        while not self._quitting:
+            time.sleep(5)
+            ticks += 1
+            try:
+                eng = self.engine
+                eng.ensure_listening()
+                eng.follow_default_mic()
+                stale = (
+                    eng._is_listening and not eng._is_paused and self.audio_capture.is_running
+                    and eng.last_frame_at and time.monotonic() - eng.last_frame_at > 6
+                )
+                if stale:
+                    print("[Vistle Tray] Microphone stream went quiet; reopening it.")
+                    self.audio_capture.stop()
+                    refresh = getattr(self.audio_capture, "request_device_refresh", None)
+                    if refresh:
+                        refresh()  # the mic may have been unplugged; re-read the device list
+                    try:
+                        self.audio_capture.start()
+                    except Exception as e:
+                        # The mic stays closed, so is_listening reads False and the
+                        # next tick's ensure_listening() tries again.
+                        print(f"[Vistle Tray] Could not reopen the microphone: {e}")
+                        eng.last_error = str(e)
+                        self._on_status_change("Error")
+                if ticks % 12 == 0:
+                    print(eng.health_line())
+            except Exception as e:
+                print(f"[Vistle Tray] Watchdog error: {e}")
 
     def _open_enrollment(self, icon=None, item=None):
         from vistle.ui.host import reveal
@@ -107,16 +210,21 @@ class TrayApp:
 
     def _show_about(self, icon, item):
         msg = (
-            f"Vistle v{__version__}\n\n"
-            "Hands-free voice triggers for Windows.\n"
-            "100% on-device. Zero audio storage.\n\n"
+            f"Vistle v{__version__} ({__build__})\n\n"
+            "Hands-free voice triggers for Windows and macOS.\n"
+            "Works offline. Audio never leaves this computer.\n"
+            "Audio is never saved.\n\n"
             "Trigger Wispr Flow or any desktop action with your voice."
         )
         if self._icon:
-            self._icon.notify(title="About Vistle", message=msg)
+            try:
+                self._icon.notify(title="About Vistle", message=msg)
+            except Exception as e:
+                print(f"[Vistle Tray] Notification failed: {e}")
 
     def _exit_app(self, icon, item):
         print("[Vistle] Exiting...")
+        self._quitting = True
         self.engine.stop()
         self.audio_capture.stop()
         self.action_executor.stop()
@@ -132,7 +240,7 @@ class TrayApp:
             item("Listening", self._toggle_listening, checked=lambda item: self.engine.is_listening),
             pystray.Menu.SEPARATOR,
             item("Add Trigger...", self._open_enrollment),
-            item("Dashboard...", self._open_settings),
+            item("Dashboard...", self._open_settings, default=True),  # left-click opens it
             pystray.Menu.SEPARATOR,
             item("About Vistle", self._show_about),
             item("Exit", self._exit_app)
@@ -159,16 +267,40 @@ class TrayApp:
             on_config_changed=self._reload,
             enrollment=self.enrollment,
         )
+        self.settings.engine = self.engine
 
         if self.config.start_listening_on_launch:
             self.engine.start()
+            print(self.engine.health_line())
+        threading.Thread(target=self._watchdog, daemon=True).start()
 
         start_view = "enroll" if len(self.config.phrases) == 0 else "hub"
         if start_view == "enroll":
             print("[Vistle] No phrases enrolled yet. Opening calibration...")
 
-        threading.Thread(target=self._icon.run, daemon=True).start()
-        print("[Vistle] Running in system tray.")
+        if IS_MAC:
+            # pywebview's Cocoa loop owns the main thread and NSApplication.
+            # pystray's darwin backend shares that NSApplication: run_detached()
+            # registers the icon without starting a second loop. The icon is made
+            # visible here, on the main thread, instead of in pystray's setup thread.
+            self._icon.run_detached(setup=lambda icon: None)
+            self._icon.visible = True
+            _enable_mac_template(self._icon)
+            try:
+                from vistle.hotkey import accessibility_trusted
+                if not accessibility_trusted(prompt=True):
+                    print("[Vistle] Accessibility permission not granted yet. Key presses will be dropped.")
+            except Exception as e:
+                print(f"[Vistle] Accessibility check failed: {e}")
+            print("[Vistle] Running in the menu bar.")
+        else:
+            threading.Thread(target=self._icon.run, daemon=True).start()
+            print("[Vistle] Running in system tray.")
 
         from vistle.ui.host import launch
-        launch(self.enrollment, self.settings, start_view="hub" if start_view == "hub" else "enroll")
+        launch(
+            self.enrollment,
+            self.settings,
+            start_view="hub" if start_view == "hub" else "enroll",
+            start_hidden=self.background and start_view == "hub",
+        )

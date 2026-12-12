@@ -72,6 +72,11 @@ class VoiceActivityDetector:
         self.reset_floor()
 
     @property
+    def in_speech(self) -> bool:
+        """True while a segment is open (speech heard, end not reached yet)."""
+        return self._in_speech
+
+    @property
     def noise_floor(self) -> Optional[float]:
         """The current floor estimate, or None until warm-up is over."""
         return self._floor if self._floor_ready else None

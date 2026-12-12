@@ -41,6 +41,9 @@ class WakeWordEngine:
 
         self._is_listening = False
         self._is_paused = False
+        # "Test my trigger" runs its own dry-run pipeline on the shared mic. While it
+        # does, this engine must not match or fire anything (see suspend_for_calibration).
+        self._calibrating = False
         self._last_trigger_time = 0.0
         self.last_error: Optional[str] = None
         self._lock = threading.Lock()
@@ -88,7 +91,7 @@ class WakeWordEngine:
         """Called by VAD when speech ends. Applies multi-stage anti-false-positive filtering."""
         now = time.time()
         with self._lock:
-            if not self._is_listening or self._is_paused:
+            if not self._is_listening or self._is_paused or self._calibrating:
                 return
             if (now - self._last_trigger_time) * 1000 < self.config.cooldown_ms:
                 return
@@ -129,6 +132,9 @@ class WakeWordEngine:
 
         if best_match is not None:
             with self._lock:
+                if self._calibrating:
+                    # A test started while this utterance was being matched.
+                    return
                 self._last_trigger_time = now
             print(f"🎯 [Vistle Engine] TRIGGERED: '{best_match.name}' (distance: {best_distance:.3f})")
             if self.on_wake_detected:
@@ -144,7 +150,7 @@ class WakeWordEngine:
             rms = float(np.sqrt(np.mean((samples - np.mean(samples)) ** 2)))
             if rms > self._peak_rms:
                 self._peak_rms = rms
-        if self._is_listening and not self._is_paused:
+        if self._is_listening and not self._is_paused and not self._calibrating:
             self.vad.process(samples)
 
     def has_enabled_phrases(self) -> bool:
@@ -192,7 +198,8 @@ class WakeWordEngine:
         paused, so a dictation in progress is never interrupted. Called by the tray's
         watchdog. Returns True when it switched."""
         cap = self.audio_capture
-        if self._stopped_by_user or not self._is_listening or self._is_paused:
+        if self._stopped_by_user or not self._is_listening or self._is_paused or self._calibrating:
+            # Never swap the mic under a running "Test my trigger" either.
             return False
         if not cap.is_running or not getattr(cap, "default_changed", None) or not cap.default_changed():
             return False
@@ -219,6 +226,7 @@ class WakeWordEngine:
             f"stopped_by_user={self._stopped_by_user} mic_running={self.audio_capture.is_running} "
             f"frames={frames} peak_rms={peak:.4f} last_frame_age={age:.1f}s "
             f"phrases_loaded={len(self.templates)} utterances={self._utterances} "
+            f"calibrating={self._calibrating} "
             f"noise_floor={floor_txt} speech_thr={self.vad.speech_threshold:.4f} "
             f"silence_thr={self.vad.silence_threshold:.4f} last_error={self.last_error}"
         )
@@ -305,6 +313,41 @@ class WakeWordEngine:
         print("[Vistle Engine] Resumed listening")
         if self.on_status_change:
             self.on_status_change("Listening")
+
+    # ---- "Test my trigger" (vistle/calibration.py) ----
+
+    def suspend_for_calibration(self):
+        """Stop matching and firing while a dry-run test uses the shared mic.
+
+        The mic stream and the listening state are left exactly as they are, so
+        PortAudio is never opened twice and nothing has to be re-opened afterwards.
+        """
+        with self._lock:
+            self._calibrating = True
+            self.vad.reset()
+        print("[Vistle Engine] Trigger test running: matching is off, no keys will be pressed")
+
+    def resume_after_calibration(self):
+        """Undo suspend_for_calibration(). The phrase the user just said for the test
+        must not fire a moment later, so the cooldown starts now."""
+        with self._lock:
+            if not self._calibrating:
+                return
+            self._calibrating = False
+            self.vad.reset()
+            self._last_trigger_time = time.time()
+        print("[Vistle Engine] Trigger test finished: matching is back to its previous state")
+
+    @property
+    def is_calibrating(self) -> bool:
+        return self._calibrating
+
+    def wants_mic(self) -> bool:
+        """True when listening needs the mic open right now (on, and not paused with
+        the mic released for another app)."""
+        if not self._is_listening:
+            return False
+        return not (self._is_paused and self.release_mic_on_pause)
 
     @property
     def is_listening(self) -> bool:

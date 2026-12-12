@@ -96,7 +96,7 @@ Computes normalized dynamic distance between query sequence $Q \in \mathbb{R}^{N
 
 ## 5. Ralph Autonomous Verification Suite (`test_harness.py`)
 
-The codebase contains an automated, non-interactive verification harness (`test_harness.py`) enforcing 40 distinct PRD requirements (PRD-22 onward: packaging, resume and release fixes; see section 9):
+The codebase contains an automated, non-interactive verification harness (`test_harness.py`) enforcing 42 distinct PRD requirements (PRD-22 onward: packaging, resume and release fixes; see sections 9 to 12):
 
 ```bash
 python test_harness.py
@@ -107,8 +107,9 @@ python test_harness.py
 - **PRD-11 to PRD-14:** Atomic file replacement, window monitor dictation guard, config deduplication, 39-D false positive rejection.
 - **PRD-15 to PRD-16:** Full End-to-End lifecycle simulation (Recording $\rightarrow$ Matching $\rightarrow$ Action Dispatch) and Headless GUI enrollment.
 - **PRD-17 to PRD-21:** Command injection immunity (subprocess without shell=True), Config schema hardening against corrupted JSON, WindowMonitor custom process isolation, Spotter lazy evaluation latency optimization (< 15ms), and VAD deque pre-roll bounded memory.
+- **PRD-41 to PRD-42:** Test my trigger is a dry run (engine suspended, never fires, cancel restores listening), and Re-record keeps the trigger's id, on/off state, sensitivity and shortcut.
 
-*Rule for Incoming Agents:* Any proposed architectural change must pass `python test_harness.py` (40/40), `python test_release_qa.py` (76/76) and `python test_speech_bench.py` cleanly before being considered valid.
+*Rule for Incoming Agents:* Any proposed architectural change must pass `python test_harness.py` (42/42), `python test_core.py`, `python test_release_qa.py` (76/76), `python test_speech_bench.py` (17/17) and `python test_calibration.py` (see its output; the headless UI checks CAL-12 to CAL-14 skip without Playwright and Chromium, and fail instead when `VISTLE_REQUIRE_UI=1`, as on Linux CI) cleanly before being considered valid. On Linux use `xvfb-run -a` for the harness, release QA and calibration suites.
 
 ---
 
@@ -164,3 +165,16 @@ python test_harness.py
 - `tools/speech_bench.py` (espeak-ng voices through the real pipeline) and `tools/measure_my_voice.py` (the user's own mic). The CI version is `test_speech_bench.py`.
 - Known weakness: the speech bench shows sound-alike phrases ("hey Siri", "hey sister") accepted for "hey wispr". Next step for the spotter.
 - Trust: SHA256SUMS.txt and build provenance attestation on releases, `PRIVACY.md`, and signing steps in CI that run only when the signing secrets exist (`packaging/SIGNING.md`). PRD-40 proves Vistle's own code imports no network module.
+
+## 11. fix9: Test my trigger
+
+- `vistle/calibration.py`: a 30-second dry run of one trigger. `CalibrationSession` is headless and counts time in audio samples, so synthetic audio gives the same result everywhere: three takes of the phrase, then 5 s of quiet or normal talk, through the real adaptive VAD, MFCC and spotter with the trigger's saved templates and threshold. The result is pass, missed takes, false triggers, quiet mic or no audio, with a safe threshold nudge when one would fix what was heard. `CalibrationController` shares the open `AudioCapture` (or opens and closes it when listening was off), suspends the live engine for the whole test (`WakeWordEngine.suspend_for_calibration`) and restores it on every exit (Done, Skip, close, Esc, window hidden, mic error, watchdog). It never imports `vistle.hotkey` or `vistle.actions`.
+- UI: onboarding step 3 and the tile menu's **Test trigger** in `vistle/ui/assets/app.html`; the page polls `poll_calibration` through `vistle/ui/host.py` (`VistleApi`) and `vistle/ui/settings_gui.py`. fix9-q added a permission-prompt grace for the first audio frame, engine restore if start fails midway, and ignores a late start after Skip or close.
+- Tests: `test_calibration.py` (CAL-01 to CAL-14; CAL-12 to CAL-14 drive app.html in headless Chromium through Playwright, bridged to the real Python API) and harness PRD-41. CI runs it on Linux, Windows and macOS.
+
+## 12. fix10: Test my trigger review fixes
+
+- Engine/calibration (`vistle/engine.py`, `vistle/calibration.py`, `vistle/ui/tray.py`): after a test ends, the live engine ignores the rest of a phrase that started during the test, so no stray shortcut fires; take timing, the "Heard 0 of 3" result for a silent user in a quiet room (the "can't hear your microphone" result is kept for dead or digitally silent input), the pass message's count, a note when the trigger or listening is off, the shorter first-frame check when sharing an already-open mic, and the tray state after a test reopens a deaf mic. See `test_calibration.py` output for the cases that cover them.
+- UI (`app.html`): `openSheet()` (Add Trigger button and the tray's **Add Trigger...** via `vistleShow('enroll')`) cancels a running test first; `pollTest` drops replies from a cancelled run and `handleTestStatus` ignores anything when the sheet is not on the test stage, so a late result can't paint the new sheet.
+- Re-record: the page calls `VistleApi.rerecord_phrase(id)` (`EnrollmentWindow.rerecord_phrase`), which reads config fresh from disk and replaces only the takes. The trigger keeps its id, label, on/off state, sensitivity, shortcut and action; the shortcut field is ignored. Harness PRD-42 proves it at the data layer; CAL-11 checks the page wiring.
+- CI: the Linux job pins `playwright==1.66.0` and sets `VISTLE_REQUIRE_UI=1`, so CAL-12 to CAL-14 fail rather than skip if Playwright or Chromium is missing or can't launch. Windows and macOS still skip them.

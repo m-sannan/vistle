@@ -1742,6 +1742,56 @@ class RalphHarness:
                 TemplateStore.delete(pid)
         self.check("PRD-41", "Test my trigger is a dry run: engine suspended (never fires), shares the open mic, cancel restores listening", test_trigger_test_dry_run)
 
+        # PRD-42: Re-record replaces only the takes: on/off, sensitivity and shortcut stay
+        def test_rerecord_keeps_settings():
+            from vistle.ui.enrollment_gui import EnrollmentWindow
+            from vistle.ui.host import VistleApi
+            assert hasattr(VistleApi, "rerecord_phrase"), "page API has no rerecord_phrase"
+            t = np.linspace(0, 0.8, 12800, endpoint=False, dtype=np.float32)
+            old_mfcc = MfccExtractor(sample_rate=16000).extract(0.3 * np.sin(2 * np.pi * 320 * t))
+            new_mfcc = MfccExtractor(sample_rate=16000).extract(0.3 * np.sin(2 * np.pi * 540 * t))
+            phrase = PhraseConfig(name="Rerecord Me", phrase="hey rerecord", action_type="hotkey",
+                                  hotkey_spec="ctrl+shift+f9", threshold=2.31, enabled=False)
+            TemplateStore.save(phrase.id, [old_mfcc] * 3)
+            cfg = VistleConfig.load()
+            cfg.phrases.append(phrase)
+            cfg.save()
+            saved = []
+            try:
+                # The window's config is stale on purpose: the disabled state and 2.31 live on disk.
+                stale = VistleConfig.load()
+                for p in stale.phrases:
+                    if p.id == phrase.id:
+                        p.enabled, p.threshold = True, 2.85
+                win = EnrollmentWindow(None, AudioCapture(), stale, on_phrase_saved=saved.append)
+                # A stray key landed in the shortcut field; Re-record must ignore it.
+                win.ent_hotkey.set("ctrl+shift+f9+q")
+                assert win.rerecord_phrase(phrase.id)["ok"] is False, "saved with no takes"
+                win.session.recorded_mfccs = [new_mfcc, new_mfcc, new_mfcc]
+                win._on_enrollment_complete()
+                res = win.rerecord_phrase(phrase.id)
+                assert res["ok"], res
+                after = [p for p in VistleConfig.load().phrases if p.id == phrase.id or p.name == "Rerecord Me"]
+                assert len(after) == 1, f"Re-record made a second trigger: {[(p.id, p.name) for p in after]}"
+                p = after[0]
+                assert p.id == phrase.id, "Re-record changed the trigger's id"
+                assert p.enabled is False, "Re-record switched a disabled trigger back on"
+                assert abs(p.threshold - 2.31) < 1e-9, f"Re-record dropped the sensitivity ({p.threshold})"
+                assert p.hotkey_spec == "ctrl+shift+f9", f"Re-record changed the shortcut ({p.hotkey_spec})"
+                assert (p.name, p.phrase, p.action_type) == ("Rerecord Me", "hey rerecord", "hotkey")
+                assert res["phrase"]["enabled"] is False and abs(res["phrase"]["threshold"] - 2.31) < 1e-9
+                assert res["phrase"]["hotkey_spec"] == "ctrl+shift+f9"
+                stored = TemplateStore.load(phrase.id)
+                assert stored and len(stored) == 3 and np.allclose(stored[0], new_mfcc), "new takes were not stored"
+                assert len(saved) == 1 and saved[0].id == phrase.id, "engine was not told to reload"
+                assert win.rerecord_phrase("no-such-id")["ok"] is False
+            finally:
+                cfg = VistleConfig.load()
+                cfg.phrases = [p for p in cfg.phrases if p.id != phrase.id]
+                cfg.save()
+                TemplateStore.delete(phrase.id)
+        self.check("PRD-42", "Re-record keeps the trigger: same id, on/off state, sensitivity and shortcut; only the takes change", test_rerecord_keeps_settings)
+
         # Summary
         print("\n" + "=" * 70)
         print(f"RALPH HARNESS COMPLETE: {self.passed_count}/{self.passed_count + self.failed_count} PRD ITEMS PASSED")

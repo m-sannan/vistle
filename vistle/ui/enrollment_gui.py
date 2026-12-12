@@ -259,6 +259,41 @@ class EnrollmentWindow:
             self.ent_hotkey.set(hotkey)
         return self._save_phrase(notify=False, close=False)
 
+    def rerecord_phrase(self, phrase_id):
+        """Re-record: replace one trigger's takes and nothing else.
+
+        The trigger keeps its id, label, phrase, on/off state, sensitivity, shortcut
+        and action. Only the three new takes are stored. The config is read fresh from
+        disk so a Settings toggle or a sensitivity nudge made since the window opened
+        is not overwritten.
+        """
+        if self.session.recorded_count < 1 and not self.session.get_templates():
+            return {"ok": False, "error": "Record the phrase three times first."}
+        config = VistleConfig.load()
+        old = next((p for p in config.phrases if p.id == phrase_id), None)
+        if old is None:
+            return {"ok": False, "error": "Could not find that trigger. It may have been deleted."}
+        TemplateStore.save(old.id, self.session.get_templates())
+        old.enrollment_count = max(1, self.session.recorded_count)
+        config.save()
+        self.config = config
+        self._calibrated_threshold = None
+
+        if self.on_phrase_saved:
+            self.on_phrase_saved(old)
+
+        return {
+            "ok": True,
+            "phrase": {
+                "id": old.id,
+                "name": old.name,
+                "phrase": old.phrase,
+                "hotkey_spec": old.hotkey_spec or "",
+                "enabled": bool(old.enabled),
+                "threshold": old.threshold,
+            },
+        }
+
     def _save_phrase(self, notify=True, close=True):
         name = self.ent_name.get().strip()
         spoken = self.ent_spoken.get().strip()

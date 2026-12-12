@@ -10,7 +10,7 @@ Tick each box as you go. If a step fails, keep going and fill in section 6 at th
 
 ### 1.1 Get the right build
 
-- [ ] **1.** On GitHub, open the repo, then **Actions**, then the **Build installers** workflow. Pick the newest green run on the `release-installers` branch whose log line says `build fix9`.
+- [ ] **1.** On GitHub, open the repo, then **Actions**, then the **Build installers** workflow. Pick the newest green run on the `release-installers` branch whose log line says `build fix10`.
   Expected: the run has these artifacts at the bottom of the page: `windows`, `macos-arm64`, `macos-intel` (ignore the ones starting with `screens-`).
 - [ ] **2.** Download the artifacts you need and unzip each one.
   Expected:
@@ -32,9 +32,9 @@ When the log passes about 1 MB, Vistle renames it to `vistle.log.1` at the next 
 ### 1.3 Check the build tag
 
 - [ ] **3.** After installing (section 2 or 3), open the log and find the newest line that starts with `---- Vistle`.
-  Expected: it reads `---- Vistle 0.2.0 build fix9 starting (...)`. If it does not say `fix9`, you have an old build: stop and get the right one.
+  Expected: it reads `---- Vistle 0.2.0 build fix10 starting (...)`. If it does not say `fix10`, you have an old build: stop and get the right one.
 - [ ] **4.** Optional: click the Vistle icon (tray or menu bar), then **About Vistle**.
-  Expected: if a notification appears, it shows `Vistle v0.2.0 (fix9)`.
+  Expected: if a notification appears, it shows `Vistle v0.2.0 (fix10)`.
 
 ### 1.4 How to read the "signal=" lines
 
@@ -89,7 +89,7 @@ Windows version tested: ______  Microphone: ______  Wispr Flow version: ______
 - [ ] **3.** Go through the installer. On the options page, look at the two boxes under "Options:".
   Expected: "Start Vistle when I sign in to Windows" is ticked. "Create a desktop shortcut" is not ticked. Leave the first ticked for now.
 - [ ] **4.** On the last page leave "Open Vistle now" ticked and finish.
-  Expected: Vistle opens. With no triggers yet, its window shows the first-trigger setup (either "Teach Vistle your first phrase" or the **New trigger** sheet). The log shows `build fix9`.
+  Expected: Vistle opens. With no triggers yet, its window shows the first-trigger setup (either "Teach Vistle your first phrase" or the **New trigger** sheet). The log shows `build fix10`.
 
 ### 2.2 Tray icon
 
@@ -196,7 +196,7 @@ Mac model and chip: ______  macOS version: ______  Wispr Flow version: ______
   Expected: Vistle appears in Applications.
 - [ ] **2.** Open Vistle from Applications.
   Expected: macOS blocks it the first time (it is not signed or notarized). Right-click (or Control-click) Vistle in Applications, choose **Open**, then **Open** again. On macOS 15 Sequoia and later that may not be offered: try to open it once, then go to **System Settings, Privacy & Security**, scroll down and click **Open Anyway** next to Vistle.
-- [ ] **3.** Once it opens, check the log for `build fix9`.
+- [ ] **3.** Once it opens, check the log for `build fix10`.
   Expected: present.
 
 ### 3.2 Permissions
@@ -317,8 +317,12 @@ A 30-second dry run: say the phrase three times, then stay quiet or talk normall
   Expected: a result card. Normally "Your trigger works" with `3/3 heard, 0 false triggers`. Note any other result and its text. Log: `[Vistle Test] Finished: pass (3/3 heard, 0 false triggers)`.
 - [ ] **4.** Click **Done**. Then say the phrase once.
   Expected: the sheet closes, the pill says "Listening", and the phrase fires Flow as usual (log `Trigger test finished`, then `TRIGGERED`).
-- [ ] **5.** From Settings: on the tile, open the menu (three dots), **Test trigger**. Say nothing for the whole test.
-  Expected: after about 25 seconds, "Heard 0 of 3" with advice. **Try again** restarts the test; **Re-record** opens the three takes for this trigger (Cancel goes back).
+- [ ] **5.** From Settings: on the tile, open the menu (three dots), **Test trigger**. Say nothing for the whole test, in a normal quiet room.
+  Expected: after about 25 seconds, "Heard 0 of 3" with advice to say the phrase like your recordings (not "Vistle can't hear your microphone", which is only for a dead or muted mic, step 7). **Try again** restarts the test. **Re-record** opens the three takes for this trigger; **Cancel** there closes the sheet and leaves the trigger as it was.
+- [ ] **5a.** Before re-recording, switch the trigger off on its tile and note its sensitivity in the sidebar. Then **Test trigger**, **Re-record**, record three takes and save.
+  Expected: still one tile for this trigger, still switched off, with the same sensitivity and the same keys. The test runs again on the new takes.
+- [ ] **5b.** Start **Test trigger**, and halfway through click **Add Trigger...** in the tray (Mac: menu bar) menu.
+  Expected: the test stops at once and the **New trigger** sheet opens on step 1 with no result card or test buttons on it. The pill goes back to "Listening" and the phrase fires Flow as usual.
 - [ ] **6.** Start **Test trigger** again and close the sheet with **X** halfway through. Then say the phrase.
   Expected: the sheet closes at once, the pill goes back to "Listening", and the phrase fires Flow. Repeat with **Stop test**, with **Esc**, and by closing the Vistle window: each time listening comes back.
 - [ ] **7.** Mute the mic in hardware (or turn its input volume to 0) and run **Test trigger**, saying the phrase normally.
@@ -338,7 +342,7 @@ For each failure, send:
 
 1. The step number (for example "Windows 2.4 step 16" or "Mac arm64 3.4 step 17").
 2. What you did and what you expected, in one line each.
-3. The build tag line from the log (the `---- Vistle 0.2.0 build fix9 starting ...` line).
+3. The build tag line from the log (the `---- Vistle 0.2.0 build fix10 starting ...` line).
 4. Your OS version, Mac chip if it's a Mac, Wispr Flow version, and which call app you used if it was a call test.
 5. The log lines from about 10 lines before the `TRIGGERED` line to about 10 lines after the `[Vistle Resume] Resuming listening` line (or to the end of the log if it never resumed). Make sure every `[Vistle Resume]` line from that attempt is included. For a **Test my trigger** problem, send every `[Vistle Test]` line instead.
 6. Also include any line containing `Could not read mic usage`, `Mic usage reader failed`, `Failed to reopen the mic on resume`, `Fatal Error` or `SendInput delivered`, and the newest `[Vistle Health]` line.

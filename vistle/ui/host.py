@@ -82,6 +82,13 @@ class VistleApi:
             self._settings.config = self._enrollment.config
         return result
 
+    def rerecord_phrase(self, phrase_id):
+        # Re-record: new takes for an existing trigger; its on/off, sensitivity and keys stay.
+        result = self._enrollment.rerecord_phrase(phrase_id)
+        if result.get("ok"):
+            self._settings.config = self._enrollment.config
+        return result
+
     # Test my trigger. A dry run: the engine is suspended and no keys are pressed.
     def start_calibration(self, phrase_id):
         return self._settings.start_calibration(phrase_id)

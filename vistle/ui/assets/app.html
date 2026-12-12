@@ -806,6 +806,7 @@
     let testRun = 0;            // bumped by every start/cancel so a late reply from an old call is recognised
     let testWanted = false;     // true while a test should be running (sheet open on the test stage)
     let testPhrase = null;      // { id, name, phrase, threshold, hotkey_spec }
+    let rerecordId = null;      // the trigger Re-record replaces (keeps its on/off, sensitivity and keys)
     let lastEventSeq = 0;
     window.__testActive = false;
 
@@ -1148,7 +1149,11 @@
     }
 
     async function openSheet() {
+      // Add Trigger (button or tray) while a test runs: stop the test first so it gives the
+      // mic and the engine back and no late result lands on the new sheet.
+      if (stage === 'test' || window.__testActive || testWanted) await cancelTest();
       sheetMode = 'new';
+      rerecordId = null;
       await resetTakes();
       preset = PRESETS[0];
       $('presetSearch').value = '';
@@ -1163,6 +1168,7 @@
       // Stop a take that is still recording so the mic buffer is not left running.
       if (recording || sampleCount) await resetTakes();
       $('scrim').classList.remove('open');
+      rerecordId = null;
       const was = sheetMode;
       sheetMode = 'new';
       if (was !== 'new' || stage === 'test') { stage = 'choose'; refresh(); }
@@ -1218,7 +1224,10 @@
       const btn = $('btnSave');
       btn.disabled = true;
       try {
-        const res = await api.save_phrase(name, spoken, hotkey || (isMac() ? 'ctrl+alt+space' : 'ctrl+windows+space'));
+        // Re-record replaces the takes only: Python keeps the trigger's on/off, sensitivity and keys.
+        const res = sheetMode === 'rerecord' && rerecordId
+          ? await api.rerecord_phrase(rerecordId)
+          : await api.save_phrase(name, spoken, hotkey || (isMac() ? 'ctrl+alt+space' : 'ctrl+windows+space'));
         if (!res || res.ok === false) { toast((res && res.error) || 'Could not save.'); btn.disabled = false; return; }
         sampleCount = 0; ready = false;
         await refresh();
@@ -1351,7 +1360,8 @@
     }
 
     function handleTestStatus(st) {
-      if (!st) return;
+      // Only the test stage shows a result; a late reply must not paint another sheet.
+      if (!st || stage !== 'test') return;
       if (st.phrase && testPhrase) testPhrase = Object.assign({}, testPhrase, st.phrase);
       if (st.phrase) $('testSumThr').textContent = Number(st.phrase.threshold).toFixed(2);
       if (st.active) {
@@ -1367,7 +1377,12 @@
     async function pollTest() {
       if (testBusy || !api) return;
       testBusy = true;
-      try { handleTestStatus(await api.poll_calibration()); }
+      const run = testRun;
+      try {
+        const st = await api.poll_calibration();
+        // Stop, Close, Add Trigger or a new start happened while this poll was in flight.
+        if (run === testRun && testWanted) handleTestStatus(st);
+      }
       catch (e) { /* the next tick retries; the Python side times out on its own */ }
       finally { testBusy = false; }
     }
@@ -1457,10 +1472,13 @@
       if (!p) return;
       await cancelTest();
       sheetMode = 'rerecord';
+      rerecordId = p.id || null;
       await resetTakes();
-      $('fldName').value = p.name || '';
-      $('fldSpoken').value = p.phrase || '';
-      $('fldHotkey').value = p.hotkey_spec || $('fldHotkey').value;
+      const known = phrases.find(x => x.id === p.id) || p;
+      $('fldName').value = known.name || p.name || '';
+      $('fldSpoken').value = known.phrase || p.phrase || '';
+      // Shown for reference only; Python keeps the saved shortcut whatever this field holds.
+      $('fldHotkey').value = known.hotkey_spec || p.hotkey_spec || '';
       setStage('teach');
     }
 

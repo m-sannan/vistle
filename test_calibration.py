@@ -6,7 +6,8 @@ Everything runs on synthetic voiced audio through Vistle's real VAD, MFCC and
 spotter, on a fake microphone, in a throwaway data folder. Nothing here opens a
 real mic or presses a key. The UI checks drive app.html in headless Chromium
 through Playwright, bridged to the real Python API; they are skipped (not failed)
-when Playwright or Chromium is not installed.
+when Playwright or Chromium is not installed, unless VISTLE_REQUIRE_UI=1 is set
+(Linux CI sets it), in which case a missing or broken Playwright/Chromium fails them.
 """
 
 import ast
@@ -235,6 +236,10 @@ class Rig:
 
 class Skip(Exception):
     pass
+
+
+# Linux CI sets VISTLE_REQUIRE_UI=1 so the headless UI checks can't quietly skip there.
+REQUIRE_UI = os.environ.get("VISTLE_REQUIRE_UI", "").strip().lower() in ("1", "true", "yes")
 
 
 RESULTS = []
@@ -621,6 +626,11 @@ def _():
     for el in ('id="stageTest"', 'id="btnSkipTest"', 'id="btnDone"', 'id="btnRetry"', 'id="btnNudge"',
                'id="btnRerecord"', 'id="meterFill"', 'id="resultCard"', 'data-act="test"'):
         assert el in html, f"missing {el}"
+    # Add Trigger (button or tray) during a test stops the test first; Re-record keeps the trigger.
+    open_sheet = html.split("async function openSheet()")[1].split("async function closeSheet()")[0]
+    assert open_sheet.index("cancelTest()") < open_sheet.index("sheetMode = 'new'"), "openSheet doesn't stop a running test first"
+    assert "if (!st || stage !== 'test') return;" in html, "a late test reply can paint a sheet that isn't the test"
+    assert "api.rerecord_phrase(rerecordId)" in html, "Re-record saves a new trigger instead of replacing the takes"
     # The script must parse (node --check) when node is available.
     import shutil
     import subprocess
@@ -1022,8 +1032,12 @@ def main():
             passed += 1
             print(f"  --> PASSED ({time.time() - t0:.1f}s)")
         except Skip as e:
-            skipped += 1
-            print(f"  --> SKIPPED: {e}")
+            if REQUIRE_UI:
+                failed += 1
+                print(f"  --> FAILED (VISTLE_REQUIRE_UI=1, so this can't be skipped): {e}")
+            else:
+                skipped += 1
+                print(f"  --> SKIPPED: {e}")
         except Exception as e:
             failed += 1
             print(f"  --> FAILED: {e!r}")

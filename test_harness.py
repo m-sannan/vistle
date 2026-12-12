@@ -1679,6 +1679,69 @@ class RalphHarness:
                   + (f"; not importable here: {', '.join(skipped)}" if skipped else ""))
         self.check("PRD-40", "Vistle's code imports no network module (static scan of vistle/ and main.py, plus loaded modules)", test_no_network_code)
 
+        # PRD-41: "Test my trigger" is a dry run: the live engine never fires, and stopping restores it
+        def test_trigger_test_dry_run():
+            import uuid
+            from vistle.calibration import CalibrationController
+            pid = uuid.uuid4().hex
+            t = np.linspace(0, 0.8, 12800, endpoint=False, dtype=np.float32)
+            wave = (0.3 * np.sin(2 * np.pi * 320 * t) * (1.0 + 0.3 * np.sin(2 * np.pi * 5 * t))).astype(np.float32)
+            quiet = np.zeros(8000, dtype=np.float32)
+            stream = np.concatenate([quiet, wave, quiet, quiet])
+            # Enrol on the segment the VAD cuts from this stream, so the dry run below
+            # must find it again through its own VAD + MFCC + spotter.
+            cut = []
+            vad = VoiceActivityDetector(on_speech_segment=cut.append, adaptive=True)
+            for i in range(0, len(stream), 512):
+                vad.process(stream[i:i + 512])
+            assert len(cut) == 1, f"VAD cut {len(cut)} segments"
+            mfcc = MfccExtractor(sample_rate=16000).extract(cut[0])
+            TemplateStore.save(pid, [mfcc, mfcc, mfcc])
+            cfg = VistleConfig.load()
+            cfg.phrases.append(PhraseConfig(id=pid, name=f"DryRun_{pid[:6]}", phrase="Dry Run", threshold=2.85, enabled=True))
+            cfg.save()
+            cap = AudioCapture()  # silent input stream in the harness
+            fired = []
+            eng = WakeWordEngine(cap, VistleConfig.load(), on_wake_detected=lambda p: fired.append(p.name))
+            eng.start()
+            try:
+                assert eng.is_listening and cap.is_running
+                starts_before = cap.is_running
+                ctl = CalibrationController(cap, engine_getter=lambda: eng, watchdog=False)
+                st = ctl.start(pid)
+                assert st["ok"] and st["active"], st
+                assert cap.is_running == starts_before, "the test must share the open mic"
+                assert eng.is_calibrating, "engine not suspended during the test"
+                # The live engine's own path is shut while the test runs ...
+                eng._on_speech_detected(wave)
+                eng._audio_callback(wave[:512])
+                assert fired == [], "the live engine fired during a trigger test"
+                # ... while the dry run hears the phrase through the same VAD/MFCC/spotter.
+                for i in range(0, len(stream), 512):
+                    ctl._on_audio(stream[i:i + 512])
+                snap = ctl.poll()["live"]
+                assert snap["hits"] == 1, f"dry run did not hear the phrase: {snap}"
+                assert fired == []
+                st = ctl.cancel()
+                assert not st["active"] and st["result"]["status"] == "cancelled"
+                assert not eng.is_calibrating and eng.is_listening and cap.is_running, "listening not restored"
+                assert ctl._on_audio not in cap._callbacks, "test left its audio callback attached"
+                # The test restarts the cooldown so the phrase just said can't fire;
+                # once it has passed, the live engine fires again.
+                eng._on_speech_detected(wave)
+                assert fired == []
+                eng._last_trigger_time = 0.0
+                eng._on_speech_detected(wave)
+                assert len(fired) == 1, "live engine did not fire after the test"
+            finally:
+                eng.stop()
+                cap.stop()
+                cfg = VistleConfig.load()
+                cfg.phrases = [p for p in cfg.phrases if p.id != pid]
+                cfg.save()
+                TemplateStore.delete(pid)
+        self.check("PRD-41", "Test my trigger is a dry run: engine suspended (never fires), shares the open mic, cancel restores listening", test_trigger_test_dry_run)
+
         # Summary
         print("\n" + "=" * 70)
         print(f"RALPH HARNESS COMPLETE: {self.passed_count}/{self.passed_count + self.failed_count} PRD ITEMS PASSED")

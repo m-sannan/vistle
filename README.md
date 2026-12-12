@@ -53,7 +53,8 @@ Each release has a `SHA256SUMS.txt` file and a GitHub build attestation, which p
 ## How it works
 1. **Record:** you say the phrase three times. Each take is turned into a small grid of numbers (MFCC features, about 2 KB) in memory. The audio itself is discarded.
 2. **Listen:** a loudness gate, which adapts to your mic's background noise, cuts out each thing you say, and Vistle compares it with your three takes (dynamic time warping). There's no speech-to-text and no AI model.
-3. **Press:** on a match, Vistle presses your shortcut (Win32 `SendInput` on Windows, Quartz events on Mac). For a Wispr Flow trigger it then pauses while you dictate (see below). Other triggers start listening again right away.
+3. **Test:** after recording (or from a trigger's menu → **Test trigger**), a 30-second dry run says whether the trigger works on your mic and in your room: three takes of the phrase, then 5 seconds of quiet or normal talk. It uses the same matching as live listening but presses no keys, and it explains a quiet mic, false triggers or misses, with a one-click sensitivity fix when one would help (`vistle/calibration.py`).
+4. **Press:** on a match, Vistle presses your shortcut (Win32 `SendInput` on Windows, Quartz events on Mac). For a Wispr Flow trigger it then pauses while you dictate (see below). Other triggers start listening again right away.
 
 Your triggers live in `%LOCALAPPDATA%\Vistle` (Windows) or `~/Library/Application Support/Vistle` (Mac).
 
@@ -84,7 +85,7 @@ If the shortcut can't be pressed at all (for example a permission is missing), V
 - Press the whole shortcut again (Ctrl+Win+Space for the Windows Wispr preset), or Enter or Esc. On Mac, press Fn. If none of these work, Vistle listens again on its own after 45 seconds while the mic was already busy, or 5 minutes otherwise.
 - Check the log: `%LOCALAPPDATA%\Vistle\vistle.log` (Windows) or `~/Library/Application Support/Vistle/vistle.log` (Mac). Each resume writes a line like `Resuming listening: signal=mic-released after 4.2s`. If it says the mic was already in use, another app had the mic open when you triggered.
 - Switched mics (AirPods, a headset)? Vistle follows the system default mic within a few seconds. If you chose a specific mic in settings, it stays on that one.
-- The log's start line (`Vistle 0.2.0 build fix8`) and the tray's About box show which build is installed. Include it when you report a problem.
+- The log's start line (`Vistle 0.2.0 build fix9`) and the tray's About box show which build is installed. Include it when you report a problem.
 
 ## Known issues
 - **Very loud rooms.** The loudness gate adapts to your mic's background noise, but steady noise close to speech level (a loud fan right by the mic, music) can still keep each cut open until its 3.5 second limit.
@@ -118,7 +119,8 @@ Python 3.10+ works. The release builds use Python 3.12.
 
 ```bash
 python test_release_qa.py  # 76 black-box release checks
-python test_harness.py   # 40 checks, PRD-1 to PRD-40 ("Ralph" harness), runs in a temp data folder
+python test_harness.py   # 41 checks, PRD-1 to PRD-41 ("Ralph" harness), runs in a temp data folder
+python test_calibration.py  # "Test my trigger": pipeline, lifecycle, mic failures, UI (Playwright; skipped if missing)
 python test_core.py
 python test_speech_bench.py  # speech checks with espeak-ng; skips if it isn't installed
 ```
@@ -146,6 +148,7 @@ vistle/
   dtw.py                   Sakoe-Chiba DTW distance
   spotter.py               accept/reject a heard phrase
   engine.py                ties capture, VAD and spotting together
+  calibration.py           "Test my trigger": dry run of one trigger, diagnosis, sensitivity fix
   actions.py               runs a trigger, then pauses listening
   resume.py                decides when to listen again after a dictation shortcut
   mic_usage.py             which other apps have the mic (Windows registry, macOS CoreAudio)

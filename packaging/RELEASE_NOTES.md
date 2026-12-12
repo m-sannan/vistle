@@ -4,6 +4,7 @@ Vistle listens on your computer for a short phrase you teach it, then presses th
 
 ## What's new in 0.2.0
 
+- **Test my trigger.** Right after you record a phrase (or any time from a trigger's menu), a 30-second dry run checks it: say it three times, then stay quiet. Vistle shows your mic level and room noise, presses no keys during the test, and tells you what to fix: a quiet or muted mic, false triggers, or missed takes. When a small sensitivity change would fix it, one click applies it and tests again.
 - **Resumes when you finish dictating.** After a Wispr Flow trigger, Vistle starts listening again about a second after Flow lets go of the mic, on Windows and Mac.
 - **No early resume during a call.** If the mic was already in use when the shortcut was pressed, Vistle no longer resumes after 10 seconds. It waits for the whole shortcut, Fn (Mac), Enter or Esc, the mic to be free, or 45 seconds.
 - **Mac pauses properly.** Vistle closes its own mic while paused.

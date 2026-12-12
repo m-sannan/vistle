@@ -475,6 +475,40 @@
     .sum-row span:first-child { color: var(--ink-2); }
     .sum-row b { font-weight: 600; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px; }
 
+    /* Test stage ("Test my trigger") */
+    .test .phrase-big { margin-bottom: 4px; }
+    .hit-dots { display: flex; gap: 10px; margin: 24px 0 4px; }
+    .hit-dot {
+      width: 34px; height: 34px; border-radius: 50%;
+      box-shadow: inset 0 0 0 1.5px var(--line-strong);
+      display: grid; place-items: center; color: #fff;
+      transition: background .3s var(--ease), box-shadow .3s, transform .35s var(--spring);
+    }
+    .hit-dot svg { width: 16px; height: 16px; opacity: 0; transform: scale(.4); transition: all .35s var(--spring); }
+    .hit-dot.on { background: var(--sage-ink); box-shadow: none; transform: scale(1.06); }
+    .hit-dot.on svg { opacity: 1; transform: none; }
+    .hit-dot.false { background: var(--rec); box-shadow: none; }
+    .meter { position: relative; width: 100%; max-width: 380px; height: 10px; border-radius: var(--pill); background: var(--fill-2); margin: 26px 0 10px; }
+    .meter-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: inherit; background: var(--ink-2); transition: width .1s linear, background .2s; }
+    .meter.hot .meter-fill { background: var(--live); }
+    .meter-mark { position: absolute; top: -5px; bottom: -5px; width: 2px; border-radius: 2px; transform: translateX(-1px); transition: left .4s var(--ease), opacity .3s; opacity: 0; }
+    .meter-mark.floor { background: var(--ink-3); }
+    .meter-mark.gate { background: var(--rec); }
+    .meter-legend { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; color: var(--ink-3); font-size: 11.5px; }
+    .meter-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: -0.5px; }
+    .meter-legend b { color: var(--ink-2); font-weight: 600; }
+    .test-count { color: var(--ink-3); font-size: 12px; min-height: 18px; margin-top: 12px; font-variant-numeric: tabular-nums; }
+    .test.has-result .meter, .test.has-result .meter-legend, .test.has-result .test-count { display: none; }
+    .result-card { display: flex; gap: 12px; align-items: flex-start; text-align: left; width: 100%; max-width: 440px; margin-top: 18px; padding: 14px 16px; border-radius: var(--r-md); background: var(--card); box-shadow: inset 0 0 0 1px var(--line); animation: rise .35s var(--ease); }
+    .result-card[hidden] { display: none; }
+    .result-card .glyph { flex-shrink: 0; }
+    .result-card.ok .glyph { background: var(--sage-bg); color: var(--sage-ink); }
+    .result-card.warn .glyph { background: var(--amber-bg); color: var(--amber-ink); }
+    .result-card.bad .glyph { background: var(--coral-bg); color: var(--coral-ink); }
+    .result-stats { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .result-stats .chip { background: var(--fill); color: var(--ink-2); font-weight: 560; }
+    .result-card.ok .result-stats .chip:first-child { background: var(--sage-bg); color: var(--sage-ink); }
+
     .sel-card { background: var(--card); border-radius: var(--r-md); padding: 12px; box-shadow: inset 0 0 0 1px var(--line); display: flex; gap: 10px; align-items: center; margin-bottom: 14px; }
     .sel-card .preset-name { font-size: 13.5px; }
 
@@ -610,7 +644,7 @@
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
       </div>
-      <div class="steps"><span id="step1" class="done"></span><span id="step2"></span></div>
+      <div class="steps" id="stepsBar"><span id="step1" class="done"></span><span id="step2"></span><span id="step3"></span></div>
 
       <div class="sheet-body">
         <div class="pane-main">
@@ -634,6 +668,33 @@
                 </button>
               </div>
               <div class="hint">Say it the way you normally would. Fast or slow both work.</div>
+            </div>
+          </div>
+
+          <div class="stage" id="stageTest">
+            <div class="teach test" id="testBox">
+              <div class="phrase-big" id="testPhrase">“Hey Wispr”</div>
+              <div class="instr" id="testInstr" aria-live="polite">Getting the microphone ready…</div>
+              <div class="hit-dots" id="hitDots" aria-hidden="true"></div>
+              <div class="meter" id="meter" aria-hidden="true">
+                <div class="meter-fill" id="meterFill"></div>
+                <span class="meter-mark floor" id="meterFloor"></span>
+                <span class="meter-mark gate" id="meterGate"></span>
+              </div>
+              <div class="meter-legend">
+                <span><i style="background: var(--ink-2)"></i>Your mic</span>
+                <span><i style="background: var(--ink-3)"></i>Room noise <b id="floorTxt">learning…</b></span>
+                <span><i style="background: var(--rec)"></i>Speech starts</span>
+              </div>
+              <div class="test-count" id="testCount"></div>
+              <div class="result-card" id="resultCard" role="status" hidden>
+                <div class="glyph" id="resultGlyph"></div>
+                <div>
+                  <div class="row-title" id="resultTitle"></div>
+                  <div class="row-desc" id="resultDetail"></div>
+                  <div class="result-stats" id="resultStats"></div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -661,6 +722,16 @@
               <div class="sum-row"><span>Presses</span><span class="caps" id="sumKeys"></span></div>
             </div>
           </div>
+          <div id="sideTest" style="display:none">
+            <div class="side-label">30-second check</div>
+            <div class="takes" id="testSteps"></div>
+            <div class="summary">
+              <div class="sum-row"><span>Trigger</span><b id="testSumName"></b></div>
+              <div class="sum-row"><span>Sensitivity</span><b id="testSumThr"></b></div>
+              <div class="sum-row"><span>Keys</span><b>Off during the test</b></div>
+            </div>
+            <div class="hint">A dry run. Vistle presses no keys and records nothing.</div>
+          </div>
         </aside>
       </div>
 
@@ -670,6 +741,11 @@
           <button class="btn-quiet" id="btnCancel" type="button">Cancel</button>
           <button class="btn-primary" id="btnNext" type="button">Continue</button>
           <button class="btn-primary" id="btnSave" type="button" style="display:none" disabled>Save trigger</button>
+          <button class="btn-quiet" id="btnSkipTest" type="button" style="display:none">Skip</button>
+          <button class="btn-quiet" id="btnRerecord" type="button" style="display:none">Re-record</button>
+          <button class="btn-quiet" id="btnRetry" type="button" style="display:none">Try again</button>
+          <button class="btn-quiet" id="btnNudge" type="button" style="display:none">Adjust sensitivity &amp; retest</button>
+          <button class="btn-primary" id="btnDone" type="button" style="display:none">Done</button>
         </div>
       </div>
     </div>
@@ -723,6 +799,13 @@
     let ready = false;
     let statusTimer = null;
     let engineState = 'unknown';
+    // Sheet mode: 'new' (onboarding: choose, teach, test), 'rerecord' (teach, test), 'test' (Settings).
+    let sheetMode = 'new';
+    let testTimer = null;
+    let testBusy = false;
+    let testPhrase = null;      // { id, name, phrase, threshold, hotkey_spec }
+    let lastEventSeq = 0;
+    window.__testActive = false;
 
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -757,6 +840,9 @@
       } else if (state === 'paused') {
         isl.classList.add('paused');
         text.innerHTML = 'Paused <span class="sub">· your app has the mic</span>';
+      } else if (state === 'testing') {
+        isl.classList.add('paused');
+        text.innerHTML = 'Testing a trigger <span class="sub">· no keys are pressed</span>';
       } else if (state === 'error') {
         isl.classList.add('off');
         text.innerHTML = `Mic unavailable <span class="sub">· check ${isMac() ? 'System Settings' : 'Windows settings'}</span>`;
@@ -849,6 +935,7 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
           </button>
           <div class="popover">
+            <button type="button" data-act="test">Test trigger</button>
             <button type="button" data-act="edit">Change keys</button>
             <button type="button" data-act="delete" class="danger">Delete trigger</button>
           </div>
@@ -905,6 +992,9 @@
         if (res && res.phrases) { renderList(res.phrases); toast('Trigger deleted.'); }
         else toast((res && res.error) || 'Could not delete.');
         pollStatus();
+      } else if (act === 'test') {
+        tile.classList.remove('menu-open');
+        openTestSheet(id);
       } else if (act === 'edit') {
         tile.classList.remove('menu-open');
         tile.classList.add('editing');
@@ -997,18 +1087,28 @@
 
     function setStage(next) {
       stage = next;
-      const teach = next === 'teach';
-      $('stageChoose').classList.toggle('active', !teach);
+      const choose = next === 'choose', teach = next === 'teach', test = next === 'test';
+      $('stageChoose').classList.toggle('active', choose);
       $('stageTeach').classList.toggle('active', teach);
-      $('sideChoose').style.display = teach ? 'none' : '';
+      $('stageTest').classList.toggle('active', test);
+      $('sideChoose').style.display = choose ? '' : 'none';
       $('sideTeach').style.display = teach ? '' : 'none';
-      $('step2').classList.toggle('done', teach);
-      $('btnNext').style.display = teach ? 'none' : '';
+      $('sideTest').style.display = test ? '' : 'none';
+      $('stepsBar').style.display = sheetMode === 'new' ? '' : 'none';
+      $('step2').classList.toggle('done', teach || test);
+      $('step3').classList.toggle('done', test);
+      $('btnNext').style.display = choose ? '' : 'none';
       $('btnSave').style.display = teach ? '' : 'none';
-      $('btnCancel').textContent = teach ? 'Back' : 'Cancel';
-      $('footNote').textContent = teach ? 'Step 2 of 2' : 'Step 1 of 2';
-      $('sheetTitle').textContent = teach ? 'Teach the phrase' : 'New trigger';
-      $('sheetSub').textContent = teach ? 'Three short takes. Nothing is recorded to disk.' : 'Pick what the phrase should open.';
+      $('btnCancel').style.display = test ? 'none' : '';
+      $('btnCancel').textContent = teach && sheetMode === 'new' ? 'Back' : 'Cancel';
+      if (!test) paintTestFoot('hidden');
+      $('footNote').textContent = sheetMode === 'new'
+        ? (choose ? 'Step 1 of 3' : teach ? 'Step 2 of 3' : 'Step 3 of 3 · optional')
+        : (test ? '30-second check' : 'Record it again');
+      $('sheetTitle').textContent = choose ? 'New trigger' : teach ? 'Teach the phrase' : 'Test my trigger';
+      $('sheetSub').textContent = choose ? 'Pick what the phrase should open.'
+        : teach ? 'Three short takes. Nothing is recorded to disk.'
+        : 'Say it three times, then stay quiet. No keys are pressed.';
       if (teach) {
         $('teachPhrase').textContent = '“' + $('fldSpoken').value.trim() + '”';
         $('sumName').textContent = $('fldName').value.trim();
@@ -1046,6 +1146,7 @@
     }
 
     async function openSheet() {
+      sheetMode = 'new';
       await resetTakes();
       preset = PRESETS[0];
       $('presetSearch').value = '';
@@ -1055,9 +1156,14 @@
     }
 
     async function closeSheet() {
+      // A running trigger test must give the mic and the engine back.
+      if (stage === 'test' || window.__testActive) await cancelTest();
       // Stop a take that is still recording so the mic buffer is not left running.
       if (recording || sampleCount) await resetTakes();
       $('scrim').classList.remove('open');
+      const was = sheetMode;
+      sheetMode = 'new';
+      if (was !== 'new' || stage === 'test') { stage = 'choose'; refresh(); }
     }
 
     function onNext() {
@@ -1070,7 +1176,7 @@
     }
 
     async function onBackOrCancel() {
-      if (stage === 'teach') { await resetTakes(); setStage('choose'); return; }
+      if (stage === 'teach' && sheetMode === 'new') { await resetTakes(); setStage('choose'); return; }
       closeSheet();
     }
 
@@ -1112,15 +1218,249 @@
       try {
         const res = await api.save_phrase(name, spoken, hotkey || (isMac() ? 'ctrl+alt+space' : 'ctrl+windows+space'));
         if (!res || res.ok === false) { toast((res && res.error) || 'Could not save.'); btn.disabled = false; return; }
-        $('scrim').classList.remove('open');
         sampleCount = 0; ready = false;
         await refresh();
-        toast(`Say “${spoken}” any time.`);
+        const saved = res.phrase || {};
+        // Right after the three takes: the 30-second check (Skip is always offered).
+        startTest({ id: saved.id, name: saved.name || name, phrase: saved.phrase || spoken,
+                    threshold: saved.threshold, hotkey_spec: saved.hotkey_spec || hotkey });
       } catch (err) {
         toast('Could not save.');
         btn.disabled = false;
       }
     }
+
+    /* ---------- Test my trigger ---------- */
+    const TICK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>';
+    const WARN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.5"/></svg>';
+
+    function paintTestFoot(state) {
+      // state: hidden | running | result | failed
+      const show = (id, on) => { $(id).style.display = on ? '' : 'none'; };
+      const r = state === 'result' || state === 'failed';
+      show('btnSkipTest', state === 'running');
+      $('btnSkipTest').textContent = sheetMode === 'new' ? 'Skip' : 'Stop test';
+      show('btnDone', r);
+      show('btnRetry', r);
+      show('btnRerecord', r && !!(testPhrase && testPhrase.id));
+      const nudge = state === 'result' && lastResultNudge() != null;
+      show('btnNudge', nudge);
+      // The recommended fix is the primary action; otherwise Done is.
+      $('btnNudge').className = nudge ? 'btn-primary' : 'btn-quiet';
+      $('btnDone').className = nudge ? 'btn-quiet' : 'btn-primary';
+    }
+    let lastResult = null;
+    const lastResultNudge = () => (lastResult && lastResult.recommended_threshold != null ? lastResult.recommended_threshold : null);
+
+    function paintHitDots(hits, target, falseHits) {
+      const n = target || TOTAL;
+      let html = '';
+      for (let i = 0; i < n; i++) html += `<span class="hit-dot ${i < hits ? 'on' : ''}">${TICK_SVG}</span>`;
+      for (let i = 0; i < (falseHits || 0) && i < 3; i++) html += `<span class="hit-dot false" title="False trigger">${WARN_SVG}</span>`;
+      $('hitDots').innerHTML = html;
+    }
+
+    function paintTestSteps(phase, result) {
+      const rows = [
+        { label: 'Say it 3 times', ok: phase === 'quiet' || phase === 'done' || !!result, live: phase === 'target' },
+        { label: 'Quiet for 5 s', ok: phase === 'done' || !!result, live: phase === 'quiet' },
+        { label: 'Result', ok: !!result, live: false },
+      ];
+      $('testSteps').innerHTML = rows.map(r => `<div class="take ${r.ok ? 'ok' : ''} ${r.live ? 'live' : ''}">
+          <span class="tick">${TICK_SVG}</span>${esc(r.label)}<span class="state">${r.ok ? 'Done' : r.live ? 'Now' : ''}</span></div>`).join('');
+    }
+
+    function markAt(el, frac) {
+      if (frac == null) { el.style.opacity = 0; return; }
+      el.style.opacity = 1;
+      el.style.left = (Math.max(0, Math.min(1, frac)) * 100).toFixed(1) + '%';
+    }
+
+    function resetTestView() {
+      lastResult = null;
+      lastEventSeq = 0;
+      $('testBox').classList.remove('has-result');
+      $('resultCard').hidden = true;
+      $('meterFill').style.width = '0%';
+      markAt($('meterFloor'), null);
+      markAt($('meterGate'), null);
+      $('floorTxt').textContent = 'learning…';
+      $('testCount').textContent = '';
+      $('testInstr').textContent = 'Getting the microphone ready…';
+      paintHitDots(0, TOTAL, 0);
+      paintTestSteps('target', null);
+    }
+
+    function paintLive(live) {
+      if (!live) return;
+      const spoken = testPhrase ? testPhrase.phrase : '';
+      paintHitDots(live.hits, live.target_hits, live.false_triggers);
+      paintTestSteps(live.phase, null);
+      $('meterFill').style.width = ((live.level_meter || 0) * 100).toFixed(1) + '%';
+      $('meter').classList.toggle('hot', !!live.in_speech);
+      markAt($('meterFloor'), live.floor_meter);
+      markAt($('meterGate'), live.gate_meter);
+      const f = live.noise_floor;
+      $('floorTxt').textContent = f == null ? 'learning…' : f < 0.003 ? 'quiet' : f < 0.008 ? 'some' : 'loud';
+      const secs = Math.max(0, Math.ceil(live.remaining_s || 0));
+      if (live.phase === 'target') {
+        $('testInstr').textContent = `Say “${spoken}” three times, pausing between each · ${live.hits} of ${live.target_hits} heard`;
+        let note = `${secs} s left`;
+        if (live.event_seq !== lastEventSeq && live.last_event === 'near-miss') note = 'Close, but not quite. Say it like your recordings.';
+        else if (live.event_seq !== lastEventSeq && live.last_event === 'not-matched') note = 'That didn’t sound like your phrase. Try again.';
+        if (live.event_seq !== lastEventSeq) { lastEventSeq = live.event_seq; $('testCount').dataset.hold = Date.now() + 1800; $('testCount').textContent = note; }
+        else if (!($('testCount').dataset.hold > Date.now())) $('testCount').textContent = note;
+      } else if (live.phase === 'quiet') {
+        $('testInstr').textContent = 'Now stay quiet or talk normally for 5 seconds…';
+        $('testCount').textContent = live.false_triggers ? `${secs} s · it fired on something` : `${secs} s`;
+      } else {
+        $('testInstr').textContent = 'Checking…';
+      }
+    }
+
+    function showResult(r) {
+      lastResult = r || null;
+      if (!r) return;
+      const kind = r.status === 'pass' ? 'ok' : (r.status === 'no_audio' || r.status === 'error') ? 'bad' : 'warn';
+      const card = $('resultCard');
+      card.className = 'result-card ' + kind;
+      $('resultGlyph').innerHTML = kind === 'ok' ? TICK_SVG : WARN_SVG;
+      $('resultTitle').textContent = r.title || 'Test finished';
+      $('resultDetail').textContent = r.detail || '';
+      const chips = [];
+      if (r.summary) chips.push(r.summary);
+      if (r.noise_floor != null) chips.push('Room noise ' + (r.noise_floor < 0.003 ? 'low' : r.noise_floor < 0.008 ? 'moderate' : 'high'));
+      if (r.threshold != null && r.status !== 'error') chips.push('Sensitivity ' + Number(r.threshold).toFixed(2));
+      $('resultStats').innerHTML = chips.map(c => `<span class="chip">${esc(c)}</span>`).join('');
+      card.hidden = false;
+      $('testBox').classList.add('has-result');
+      paintHitDots(r.hits || 0, r.target_hits || TOTAL, r.false_triggers || 0);
+      paintTestSteps('done', r);
+      $('testInstr').textContent = r.status === 'pass' ? 'All set.' : r.status === 'cancelled' ? '' : 'Here’s what Vistle noticed.';
+      const nudge = lastResultNudge();
+      if (nudge != null) $('btnNudge').textContent = `Adjust sensitivity (${Number(nudge).toFixed(2)}) & retest`;
+      paintTestFoot(r.status === 'error' ? 'failed' : 'result');
+    }
+
+    function stopTestPolling() {
+      clearInterval(testTimer);
+      testTimer = null;
+      window.__testActive = false;
+    }
+
+    function handleTestStatus(st) {
+      if (!st) return;
+      if (st.phrase && testPhrase) testPhrase = Object.assign({}, testPhrase, st.phrase);
+      if (st.phrase) $('testSumThr').textContent = Number(st.phrase.threshold).toFixed(2);
+      if (st.active) {
+        window.__testActive = true;
+        paintLive(st.live);
+        return;
+      }
+      stopTestPolling();
+      if (st.result) showResult(st.result);
+      else showResult({ status: 'error', title: 'Test stopped', detail: st.error || 'The microphone did not answer.' });
+    }
+
+    async function pollTest() {
+      if (testBusy || !api) return;
+      testBusy = true;
+      try { handleTestStatus(await api.poll_calibration()); }
+      catch (e) { /* the next tick retries; the Python side times out on its own */ }
+      finally { testBusy = false; }
+    }
+
+    async function startTest(info) {
+      testPhrase = Object.assign({}, info || {});
+      const known = phrases.find(p => p.id === testPhrase.id);
+      if (known) testPhrase = Object.assign({ hotkey_spec: known.hotkey_spec }, known, testPhrase);
+      $('testPhrase').textContent = '“' + (testPhrase.phrase || '') + '”';
+      $('testSumName').textContent = testPhrase.name || '';
+      $('testSumThr').textContent = testPhrase.threshold != null ? Number(testPhrase.threshold).toFixed(2) : '';
+      stopTestPolling();
+      resetTestView();
+      setStage('test');
+      paintTestFoot('running');
+      if (!api) { showResult({ status: 'error', title: 'Not connected', detail: 'Open this from the Vistle tray app.' }); return; }
+      let st;
+      try { st = await api.start_calibration(testPhrase.id); }
+      catch (e) { st = { ok: false, active: false, error: 'The microphone did not answer.' }; }
+      if (st && st.active) {
+        window.__testActive = true;
+        clearInterval(testTimer);
+        testTimer = setInterval(pollTest, 120);
+      }
+      handleTestStatus(st);
+      pollStatus();
+    }
+
+    async function cancelTest() {
+      stopTestPolling();
+      if (!api) return null;
+      try { return await api.cancel_calibration(); } catch (e) { return null; }
+    }
+
+    async function openTestSheet(id) {
+      const p = phrases.find(x => x.id === id);
+      if (!p) { toast('Could not find that trigger.'); return; }
+      sheetMode = 'test';
+      await resetTakes();
+      $('scrim').classList.add('open');
+      startTest(p);
+    }
+
+    async function onSkipTest() {
+      const wasNew = sheetMode === 'new';
+      await cancelTest();
+      await closeSheet();
+      if (wasNew && testPhrase) toast(`Saved. Say “${testPhrase.phrase}” any time.`);
+    }
+
+    async function onDoneTest() {
+      const r = lastResult;
+      await closeSheet();
+      if (r && r.status === 'pass' && testPhrase) toast(`Say “${testPhrase.phrase}” any time.`);
+    }
+
+    async function onNudge() {
+      if (!api) return;
+      const btn = $('btnNudge');
+      btn.disabled = true;
+      try {
+        const res = await api.apply_calibration_nudge();
+        if (!res || res.ok === false) { toast((res && res.error) || 'Could not change the sensitivity.'); return; }
+        toast(`Sensitivity set to ${Number(res.threshold).toFixed(2)}. Testing again…`);
+        testPhrase.threshold = res.threshold;
+        refresh();
+        startTest(testPhrase);
+      } catch (e) {
+        toast('Could not change the sensitivity.');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function onRerecord() {
+      const p = testPhrase;
+      if (!p) return;
+      await cancelTest();
+      sheetMode = 'rerecord';
+      await resetTakes();
+      $('fldName').value = p.name || '';
+      $('fldSpoken').value = p.phrase || '';
+      $('fldHotkey').value = p.hotkey_spec || $('fldHotkey').value;
+      setStage('teach');
+    }
+
+    $('btnSkipTest').addEventListener('click', onSkipTest);
+    $('btnDone').addEventListener('click', onDoneTest);
+    $('btnRetry').addEventListener('click', () => startTest(testPhrase));
+    $('btnNudge').addEventListener('click', onNudge);
+    $('btnRerecord').addEventListener('click', onRerecord);
+    document.addEventListener('visibilitychange', () => {
+      // A hidden window must not keep the mic and the engine.
+      if (document.hidden && window.__testActive) cancelTest().then(handleTestStatus);
+    });
 
     $('presetGrid').addEventListener('click', (e) => {
       const b = e.target.closest('.preset');

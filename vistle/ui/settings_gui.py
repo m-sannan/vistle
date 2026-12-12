@@ -3,6 +3,7 @@
 import sys
 
 from vistle.audio import AudioCapture
+from vistle.calibration import CalibrationController
 from vistle.config import VistleConfig
 from vistle.template_store import TemplateStore
 from vistle.ui.enrollment_gui import EnrollmentWindow, _watch_target, unknown_keys
@@ -31,6 +32,12 @@ class SettingsWindow:
         self.config = config
         self.on_config_changed = on_config_changed
         self.engine = None  # set by TrayApp so the page can show live status
+        # "Test my trigger": dry run on the shared mic; the engine is suspended meanwhile.
+        self.calibration = CalibrationController(
+            audio_capture,
+            engine_getter=lambda: self.engine,
+            on_config_changed=self._calibration_config_changed,
+        )
         self.enrollment = enrollment or EnrollmentWindow(
             parent,
             audio_capture,
@@ -44,6 +51,25 @@ class SettingsWindow:
         self.enrollment.config = self.config
         if self.on_config_changed:
             self.on_config_changed()
+
+    def _calibration_config_changed(self):
+        self._reload()
+        if self.on_config_changed:
+            self.on_config_changed()
+
+    # ---- Test my trigger (the page calls these) ----
+
+    def start_calibration(self, phrase_id):
+        return self.calibration.start(phrase_id)
+
+    def poll_calibration(self):
+        return self.calibration.poll()
+
+    def cancel_calibration(self):
+        return self.calibration.cancel()
+
+    def apply_calibration_nudge(self):
+        return self.calibration.apply_recommendation()
 
     def show(self):
         from vistle.ui.host import reveal_or_launch
@@ -124,7 +150,9 @@ class SettingsWindow:
         if engine is None:
             return {"ok": False, "error": "Engine not attached"}
         enabled = len([p for p in self.config.phrases if p.enabled])
-        if engine.is_listening:
+        if getattr(engine, "is_calibrating", False):
+            state = "testing"
+        elif engine.is_listening:
             state = "listening"
         elif getattr(engine, "_is_listening", False) and getattr(engine, "_is_paused", False):
             state = "paused"

@@ -82,7 +82,21 @@ class VistleApi:
             self._settings.config = self._enrollment.config
         return result
 
+    # Test my trigger. A dry run: the engine is suspended and no keys are pressed.
+    def start_calibration(self, phrase_id):
+        return self._settings.start_calibration(phrase_id)
+
+    def poll_calibration(self):
+        return self._settings.poll_calibration()
+
+    def cancel_calibration(self):
+        return self._settings.cancel_calibration()
+
+    def apply_calibration_nudge(self):
+        return self._settings.apply_calibration_nudge()
+
     def close(self):
+        _cancel_calibration()
         window = _state.get("window")
         if window is not None:
             try:
@@ -93,6 +107,17 @@ class VistleApi:
                 except Exception:
                     pass
         return {"ok": True}
+
+
+def _cancel_calibration():
+    """A hidden window must not leave a trigger test holding the mic and the engine."""
+    settings = _state.get("settings")
+    controller = getattr(settings, "calibration", None)
+    if controller is not None and getattr(controller, "active", False):
+        try:
+            controller.cancel()
+        except Exception as exc:
+            print(f"[Vistle] Could not stop the trigger test: {exc}")
 
 
 def reveal(view: str):
@@ -114,6 +139,7 @@ def reveal(view: str):
 
 
 def shutdown():
+    _cancel_calibration()
     window = _state.get("window")
     _state["quitting"] = True
     if window is None:
@@ -191,6 +217,7 @@ def launch(enrollment, settings, start_view="hub", start_hidden=False):
     _state["window"] = window
 
     def _on_closing():
+        _cancel_calibration()
         if _state.get("quitting"):
             return True
         try:

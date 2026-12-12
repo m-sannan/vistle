@@ -64,6 +64,7 @@ class VoiceActivityDetector:
         self._speech_rms = []
         self._silent_samples_count = 0
         self._total_speech_samples = 0
+        self._onset_preroll = 0   # pre-roll samples in front of the current segment
 
         # Noise floor state (adaptive mode only). Kept across reset(), which
         # only ends the current segment.
@@ -75,6 +76,13 @@ class VoiceActivityDetector:
     def in_speech(self) -> bool:
         """True while a segment is open (speech heard, end not reached yet)."""
         return self._in_speech
+
+    @property
+    def samples_since_onset(self) -> int:
+        """Samples from the chunk that opened the current segment (pre-roll not
+        counted) to now, trailing silence included. Valid inside on_speech_segment,
+        so a caller can tell when the speech began."""
+        return max(0, self._total_speech_samples - self._onset_preroll)
 
     @property
     def noise_floor(self) -> Optional[float]:
@@ -110,6 +118,7 @@ class VoiceActivityDetector:
         self._speech_rms = []
         self._silent_samples_count = 0
         self._total_speech_samples = 0
+        self._onset_preroll = 0
         self._preroll.clear()
         self._preroll_count = 0
 
@@ -134,6 +143,7 @@ class VoiceActivityDetector:
                     self._speech_rms = [(rms, len(chunk))]
                 self._in_speech = True
                 self._speech_buffer = list(self._preroll) + [chunk]
+                self._onset_preroll = self._preroll_count
                 self._total_speech_samples = sum(len(c) for c in self._speech_buffer)
                 self._preroll.clear()
                 self._preroll_count = 0

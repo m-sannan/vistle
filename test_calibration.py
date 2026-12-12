@@ -534,14 +534,14 @@ def _():
     assert not st["active"] and st["result"]["status"] == "error" and "stopped" in st["result"]["detail"]
     assert not rig.engine.is_calibrating
 
-    rig = Rig()                      # stream open but no frames arrive
+    rig = Rig(listening=False)       # the test opened the mic but no frames arrive
     rig.ctl.start(phrase.id)
     rig.clock.t += cal.CalibrationController.STALL_S + 0.5   # still inside the permission-prompt grace
     assert rig.ctl.poll()["active"]
     rig.clock.t += cal.CalibrationController.FIRST_FRAME_S
     st = rig.ctl.poll()
     assert st["result"]["status"] == "error" and "No sound" in st["result"]["detail"], st
-    assert not rig.engine.is_calibrating and rig.engine._is_listening
+    assert not rig.engine.is_calibrating and not rig.cap.is_running
 
     rig = Rig()                      # frames flowed, then stopped arriving
     rig.ctl.start(phrase.id)
@@ -847,6 +847,164 @@ def _():
             assert not errors, errors
         finally:
             browser.close()
+
+
+def _cancel_mid_take(phrase, cut, rng, realtime=0.0):
+    """Start a test, cancel it `cut` seconds into a take, then feed the rest of the take."""
+    rig = Rig(listening=True)
+    rig.cap.feed(room(2.0, rng))            # the engine learns its floor before the test
+    rig.ctl.start(phrase.id)
+    rig.cap.feed(room(2.0, rng))
+    take = say(PHRASE, rng)
+    take = take + room(len(take) / SR, rng)
+    n = int(cut * SR)
+    rig.cap.feed(take[:n])
+    rig.ctl.cancel()                        # Stop test / Skip / minimise while speaking
+    if not realtime:
+        rig.engine._last_trigger_time = 0.0  # no help from the cooldown: the guard alone must hold
+    rig.cap.feed(np.concatenate([take[n:], room(1.0, rng)]), realtime=realtime)
+    return rig
+
+
+@case("CAL-15", "No stray trigger after a test: the rest of a phrase said across Stop/Skip never fires; a fresh phrase does")
+def _():
+    clear_triggers()
+    phrase = add_trigger(2.85)
+    for cut in (0.0, 0.05, 0.12, 0.3):
+        rig = _cancel_mid_take(phrase, cut, np.random.default_rng(9))
+        assert rig.fired == [], f"cancel {cut}s into a take fired {[f.name for f in rig.fired]}"
+        assert not rig.engine.is_calibrating and rig.engine.is_listening
+    # Real time, as the reviewer's repro: the tail ends after the 400 ms cooldown.
+    rig = _cancel_mid_take(phrase, 0.05, np.random.default_rng(9), realtime=1.0)
+    assert rig.fired == [], f"tail fired in real time: {[f.name for f in rig.fired]}"
+    # The same engine still triggers on a fresh phrase said after the test.
+    rng = np.random.default_rng(10)
+    rig.engine._last_trigger_time = 0.0
+    rig.cap.feed(np.concatenate([room(0.8, rng), say(PHRASE, rng), room(1.0, rng)]))
+    assert [f.id for f in rig.fired] == [phrase.id], f"fresh phrase after the test: {rig.fired}"
+    # And when the test ends between phrases (nothing being said), the next phrase works.
+    rig = Rig(listening=True)
+    rig.cap.feed(room(2.0, rng))
+    rig.ctl.start(phrase.id)
+    rig.cap.feed(room(1.0, rng))
+    rig.ctl.cancel()
+    rig.engine._last_trigger_time = 0.0
+    rig.cap.feed(np.concatenate([room(0.5, rng), say(PHRASE, rng), room(1.0, rng)]))
+    assert [f.id for f in rig.fired] == [phrase.id], rig.fired
+
+
+@case("CAL-16", "A take still being said when the 20 s window ends counts as a take, not a false trigger")
+def _():
+    clear_triggers()
+    phrase = add_trigger(2.85)
+    for offset in (0.3, 0.6, 1.0):
+        rng = np.random.default_rng(7)
+        s = CalibrationSession(TemplateStore.load(phrase.id), 2.85, "Hey Wispr")
+        audio = room(28, rng)
+        audio = mix(audio, say(PHRASE, rng), 2.0)
+        audio = mix(audio, say(PHRASE, rng), 5.0)
+        audio = mix(audio, say(PHRASE, rng), cal.TARGET_WINDOW_S - offset)
+        for i in range(0, len(audio), CHUNK):
+            s.feed(audio[i:i + CHUNK])
+        r = s.result()
+        assert r.status == "pass" and r.hits == 3 and r.false_triggers == 0, (offset, r.status, r.attempts)
+        last = r.attempts[-1]
+        assert abs(last["start_s"] - (cal.TARGET_WINDOW_S - offset)) < 0.1, (offset, last)
+
+
+@case("CAL-17", "Silent user in a quiet room is 'Heard 0 of 3', not 'can't hear your microphone'; digital silence still is")
+def _():
+    clear_triggers()
+    phrase = add_trigger(2.85)
+    for noise in (0.0005, 0.002, 0.004):
+        rig = Rig()
+        st = rig.run(phrase.id, room(27, np.random.default_rng(17), rms=noise))
+        r = st["result"]
+        assert r["status"] == "missed" and r["title"] == "Heard 0 of 3", (noise, r["status"], r["title"])
+        assert "can't hear" not in r["title"] and "microphone" in r["detail"], r["detail"]
+        assert r["recommendation"] == "check-mic"
+    for silence in (np.zeros(int(27 * SR), dtype=np.float32), room(27, np.random.default_rng(1), rms=0.00002)):
+        rig = Rig()
+        r = rig.run(phrase.id, silence)["result"]
+        assert r["status"] == "no_audio" and "can't hear" in r["title"], r
+    s = CalibrationSession(TemplateStore.load(phrase.id), 2.85)
+    assert s.finish().status == "no_audio", "no frames at all must still say the mic can't be heard"
+
+
+@case("CAL-18", "A pass with a missed take says how many were heard, not 'every time'")
+def _():
+    clear_triggers()
+    phrase = add_trigger(2.20)
+    rng = np.random.default_rng(3)
+    takes = [say(VARIANT, rng), say(PHRASE, rng), say(PHRASE, rng), say(PHRASE, rng)]
+    r = Rig().run(phrase.id, test_stream(takes, rng=rng))["result"]
+    assert r["status"] == "pass", r
+    assert "every time" not in r["detail"] and "3 of 4" in r["detail"], r["detail"]
+    r = Rig().run(phrase.id, test_stream([say(PHRASE, rng) for _ in range(3)], rng=rng))["result"]
+    assert r["status"] == "pass" and "every time" in r["detail"], r["detail"]
+
+
+@case("CAL-19", "A switched-off trigger or Listening off is said plainly, never just 'Your trigger works'")
+def _():
+    clear_triggers()
+    phrase = add_trigger(2.85)
+    rng = np.random.default_rng(19)
+    audio = test_stream([say(PHRASE, rng) for _ in range(3)], rng=rng)
+    cfg = VistleConfig.load()
+    cfg.phrases[0].enabled = False
+    cfg.save()
+    r = Rig(listening=True).run(phrase.id, audio)["result"]
+    assert r["status"] == "pass" and r["title"] != "Your trigger works", r["title"]
+    assert "switched off" in r["title"] and "turn it on" in r["detail"], r
+    cfg = VistleConfig.load()
+    cfg.phrases[0].enabled = True
+    cfg.save()
+    rig = Rig(listening=False)
+    r = rig.run(phrase.id, audio)["result"]
+    assert r["status"] == "pass" and "listening is off" in r["title"].lower(), r["title"]
+    assert "Listening is off" in r["detail"] and not rig.cap.is_running
+    r = Rig(listening=True).run(phrase.id, audio)["result"]
+    assert r["title"] == "Your trigger works" and "off" not in r["detail"], r
+
+
+@case("CAL-20", "No-frames check: 3 s on an already-open mic, the long permission grace only when the test opened it")
+def _():
+    clear_triggers()
+    phrase = add_trigger(2.85)
+    rig = Rig(listening=True)                # sharing the open mic: no permission prompt pending
+    rig.ctl.start(phrase.id)
+    rig.clock.t += cal.CalibrationController.STALL_S + 0.5
+    st = rig.ctl.poll()
+    assert not st["active"] and st["result"]["status"] == "error" and "No sound" in st["result"]["detail"], st
+    assert not rig.engine.is_calibrating and rig.engine.is_listening
+    rig = Rig(listening=False)               # the test opened the mic: the OS may be asking
+    rig.ctl.start(phrase.id)
+    rig.clock.t += cal.CalibrationController.STALL_S + 0.5
+    assert rig.ctl.poll()["active"]
+    rig.ctl.cancel()
+
+
+@case("CAL-21", "Tray state: a test that reopens a deaf mic tells the tray 'Listening' again; a normal test sends nothing")
+def _():
+    clear_triggers()
+    phrase = add_trigger(2.85)
+    rng = np.random.default_rng(21)
+    audio = test_stream([say(PHRASE, rng) for _ in range(3)], rng=rng)
+    statuses = []
+    rig = Rig(listening=True)
+    rig.engine.on_status_change = statuses.append
+    rig.cap.stop()                           # stream died; listening is still wanted
+    rig.engine.last_error = "stream died"
+    rig.engine.on_status_change("Error")
+    st = rig.run(phrase.id, audio)
+    assert st["result"]["status"] == "pass", st["result"]
+    assert rig.cap.is_running and rig.engine.is_listening
+    assert statuses == ["Error", "Listening"] and rig.engine.last_error is None, statuses
+    statuses = []
+    rig = Rig(listening=True)
+    rig.engine.on_status_change = statuses.append
+    rig.run(phrase.id, audio)
+    assert statuses == [], statuses
 
 
 # ---------------------------------------------------------------- runner

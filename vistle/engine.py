@@ -10,6 +10,9 @@ from vistle.vad import VoiceActivityDetector
 from vistle.template_store import TemplateStore
 from vistle.spotter import evaluate as spot_phrase
 
+POST_TEST_QUIET_S = 0.4   # quiet needed after "Test my trigger" before matching again
+POST_TEST_MAX_S = 10.0    # never stay deaf longer than this after a test
+
 class WakeWordEngine:
     """
     On-device spotter.
@@ -44,6 +47,13 @@ class WakeWordEngine:
         # "Test my trigger" runs its own dry-run pipeline on the shared mic. While it
         # does, this engine must not match or fire anything (see suspend_for_calibration).
         self._calibrating = False
+        # After a test, the phrase the user was saying may still be going. Until the
+        # mic has been quiet for POST_TEST_QUIET_S, nothing reaches the VAD, so no
+        # segment that began before the test ended can match (see _audio_callback).
+        self._post_test_hold = False
+        self._post_test_quiet = 0
+        self._post_test_held = 0
+        self._mic_was_running = True
         self._last_trigger_time = 0.0
         self.last_error: Optional[str] = None
         self._lock = threading.Lock()
@@ -151,7 +161,30 @@ class WakeWordEngine:
             if rms > self._peak_rms:
                 self._peak_rms = rms
         if self._is_listening and not self._is_paused and not self._calibrating:
+            if self._post_test_hold and not self._post_test_check(samples, rms if len(samples) else 0.0):
+                return
             self.vad.process(samples)
+
+    def _post_test_check(self, samples: np.ndarray, rms: float) -> bool:
+        """True once the hold after a test is over. Speech that was going when the
+        test ended is dropped, not cut into a segment; matching starts again only
+        after POST_TEST_QUIET_S of quiet (the VAD's own end-of-phrase rule), or
+        POST_TEST_MAX_S as a failsafe for a room that never goes quiet."""
+        with self._lock:
+            if not self._post_test_hold:
+                return True
+            n = len(samples)
+            self._post_test_held += n
+            if rms < self.vad.speech_threshold:
+                self._post_test_quiet += n
+            else:
+                self._post_test_quiet = 0
+            sr = self.vad.sample_rate
+            if (self._post_test_quiet >= POST_TEST_QUIET_S * sr
+                    or self._post_test_held >= POST_TEST_MAX_S * sr):
+                self._post_test_hold = False
+                self.vad.reset()
+            return False
 
     def has_enabled_phrases(self) -> bool:
         with self._lock:
@@ -324,19 +357,31 @@ class WakeWordEngine:
         """
         with self._lock:
             self._calibrating = True
+            self._mic_was_running = bool(self.audio_capture.is_running)
             self.vad.reset()
         print("[Vistle Engine] Trigger test running: matching is off, no keys will be pressed")
 
     def resume_after_calibration(self):
-        """Undo suspend_for_calibration(). The phrase the user just said for the test
-        must not fire a moment later, so the cooldown starts now."""
+        """Undo suspend_for_calibration(). The phrase the user may still be saying
+        must not fire: the VAD's open segment is dropped and the engine holds off
+        until the mic has been quiet (see _post_test_check), so only speech that
+        starts after the test can trigger. If the test reopened a mic the engine had
+        lost, the tray is told it is listening again."""
         with self._lock:
             if not self._calibrating:
                 return
             self._calibrating = False
             self.vad.reset()
+            self._post_test_hold = True
+            self._post_test_quiet = 0
+            self._post_test_held = 0
             self._last_trigger_time = time.time()
+            recovered = self.is_listening and (not self._mic_was_running or self.last_error is not None)
+            if recovered:
+                self.last_error = None
         print("[Vistle Engine] Trigger test finished: matching is back to its previous state")
+        if recovered and self.on_status_change:
+            self.on_status_change("Listening")
 
     @property
     def is_calibrating(self) -> bool:

@@ -52,7 +52,9 @@ MAX_NUDGE = 0.70   # above ~2.6 the spotter caps make the threshold nearly inert
 NUDGE_STEP = 0.05
 
 # Mic level rules (RMS of float samples, full scale 1.0).
-SILENT_PEAK_RMS = 0.002    # under this the mic is muted, dead or blocked
+DEAD_PEAK_RMS = 0.0001     # under this the mic sends digital silence: muted, dead or blocked
+SILENT_PEAK_RMS = 0.002    # under this nothing louder than a quiet room reached the mic
+VOICE_OVER_FLOOR = 3.0     # a peak this many times the room's floor means a voice reached the mic
 QUIET_PEAK_RMS = 0.008     # speech this low barely clears the quietest speech gate (0.004)
 NOISY_FLOOR_RMS = 0.008    # a room noise floor above this is loud
 
@@ -228,7 +230,10 @@ class CalibrationSession:
         if self.phase == PHASE_DONE:
             return
         end_s = self._now_s()
-        start_s = max(0.0, end_s - len(segment) / self.sample_rate)
+        # When the speech began: the VAD counts from its onset chunk, trailing silence
+        # included. len(segment) has that silence cut, so it would read ~0.4 s late.
+        onset = self.vad.samples_since_onset or len(segment)
+        start_s = max(0.0, end_s - onset / self.sample_rate)
         mfcc = self._mfcc.extract(segment)
         frames = int(mfcc.shape[0]) if getattr(mfcc, "ndim", 0) == 2 else 0
         if frames < 5:
@@ -236,7 +241,9 @@ class CalibrationSession:
         phase = self.phase
         if phase == PHASE_QUIET and self._quiet_start_s is not None \
                 and start_s < self._quiet_start_s - CARRYOVER_S:
-            phase = "carryover"
+            # Began before the quiet step: a take still being said when the 20 s ran
+            # out counts as a take, never as a false trigger.
+            phase = PHASE_TARGET if self.hits < self.target_hits else "carryover"
         res = self._spot(mfcc, self.templates, self.threshold, self.avg_frames)
         accepted = bool(res.accept)
         distance = float(res.distance)
@@ -249,7 +256,7 @@ class CalibrationSession:
             if accepted:
                 self.hits += 1
                 self.last_event = "heard"
-                if self.hits >= self.target_hits:
+                if self.hits >= self.target_hits and self.phase == PHASE_TARGET:
                     self._enter_quiet()
             else:
                 self.last_event = "near-miss" if res.reason in ("near-miss", "checked") else "not-matched"
@@ -410,11 +417,23 @@ class CalibrationSession:
                                      "Nothing was changed. You can test this trigger any time from its menu.",
                                      summary, **base)
 
-        if self.peak_rms < SILENT_PEAK_RMS:
+        if self._samples == 0 or self.peak_rms < DEAD_PEAK_RMS:
             return CalibrationResult(
                 STATUS_NO_AUDIO, "Vistle can't hear your microphone",
                 "The mic sent almost pure silence. Check that it isn't muted, that the right "
                 "microphone is picked in your sound settings, and that Vistle is allowed to use it.",
+                summary, recommendation="check-mic", **base)
+
+        # A quiet room on a working mic is not a dead mic: only call the voice quiet
+        # when something clearly louder than the room was heard.
+        voice_heard = bool(target_attempts) or (
+            self.peak_rms >= SILENT_PEAK_RMS
+            and (floor is None or self.peak_rms >= VOICE_OVER_FLOOR * floor))
+        if self.hits == 0 and not voice_heard:
+            return CalibrationResult(
+                STATUS_MISSED, f"Heard 0 of {self.target_hits}",
+                f"Vistle didn't hear you say “{name}”. If you said it, check that the right "
+                "microphone is picked in your sound settings and isn't muted, then try again.",
                 summary, recommendation="check-mic", **base)
 
         if self.hits < self.target_hits and self.peak_rms < QUIET_PEAK_RMS:
@@ -460,10 +479,14 @@ class CalibrationSession:
                                      detail + noise_note, summary, recommendation=recommendation,
                                      recommended_threshold=rec, **base)
 
-        return CalibrationResult(
-            STATUS_PASS, "Your trigger works",
-            f"Vistle heard “{name}” every time and ignored everything else." + noise_note,
-            summary, **base)
+        missed = sum(1 for a in target_attempts if not a.accepted)
+        if missed:
+            detail = (f"Vistle heard “{name}” {self.hits} of {self.hits + missed} times and ignored "
+                      f"everything else. If it misses you often, re-record the phrase the way you "
+                      "normally say it.")
+        else:
+            detail = f"Vistle heard “{name}” every time and ignored everything else."
+        return CalibrationResult(STATUS_PASS, "Your trigger works", detail + noise_note, summary, **base)
 
 
 def apply_threshold(phrase_id: str, threshold: float) -> Optional[PhraseConfig]:
@@ -536,6 +559,7 @@ class CalibrationController:
         self._started_at = 0.0
         self._last_frame_at = 0.0
         self._last_poll_at = 0.0
+        self._first_frame_s = self.FIRST_FRAME_S
         self._generation = 0
 
     @property
@@ -596,7 +620,10 @@ class CalibrationController:
                 self._result = error_result(message, phrase.threshold, "Can't open the microphone")
                 self._teardown_locked()
                 return self._status_locked(ok=False)
-            # Opening the mic can block (first-run permission prompt): count from now.
+            # Opening the mic can block (first-run permission prompt), so the first
+            # frame gets the long grace only when this test opened the mic. A mic that
+            # was already open has no prompt pending: use the normal stall check.
+            self._first_frame_s = self.FIRST_FRAME_S if self._opened_mic else self.STALL_S
             now = self._clock()
             self._started_at = self._last_poll_at = now
             print(f"[Vistle Test] Testing '{phrase.name}' (say “{phrase.phrase}”), threshold {phrase.threshold:.2f}"
@@ -648,7 +675,7 @@ class CalibrationController:
         if self._last_frame_at:
             stalled = now - self._last_frame_at > self.STALL_S
         else:
-            stalled = now - self._started_at > self.FIRST_FRAME_S
+            stalled = now - self._started_at > self._first_frame_s
         if stalled:
             self._mic_failed("No sound is coming from the microphone. It may be unplugged, muted in "
                              "hardware, or blocked in your privacy settings.")
@@ -693,6 +720,7 @@ class CalibrationController:
         except Exception:
             pass
         engine = self._suspended_engine
+        listening_on = None if engine is None else bool(getattr(engine, "_is_listening", True))
         if self._opened_mic:
             wants = bool(engine.wants_mic()) if engine is not None and hasattr(engine, "wants_mic") else False
             if not wants:
@@ -708,9 +736,29 @@ class CalibrationController:
                 print(f"[Vistle Test] Could not restore listening: {e}")
             self._suspended_engine = None
         if was_active:
+            self._note_state_locked(listening_on)
             r = self._result
             print(f"[Vistle Test] Finished: {r.status if r else 'stopped'}"
                   + (f" ({r.summary})" if r else ""))
+
+    def _note_state_locked(self, listening_on: Optional[bool]) -> None:
+        """A test result is about the phrase. Say plainly when the trigger still
+        won't run: it is switched off, or Listening is off."""
+        r = self._result
+        if r is None or r.status in (STATUS_CANCELLED, STATUS_ERROR) or self._phrase is None:
+            return
+        enabled = bool(getattr(self._phrase, "enabled", True))
+        notes = []
+        if not enabled:
+            notes.append("This trigger is switched off, so it won't run until you turn it on.")
+        if listening_on is False:
+            notes.append("Listening is off, so Vistle won't react to it until you turn listening on.")
+        if not notes:
+            return
+        if r.status == STATUS_PASS:
+            r.title = ("It works, but it's switched off" if not enabled
+                       else "It works, but listening is off")
+        r.detail = (r.detail + " " + " ".join(notes)).strip()
 
     def _watchdog_loop(self, generation: int) -> None:
         while True:

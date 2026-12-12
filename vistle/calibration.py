@@ -505,7 +505,8 @@ class CalibrationController:
               opened it and the engine does not need it.
     """
 
-    STALL_S = 3.0          # no audio for this long: the mic died
+    STALL_S = 3.0          # audio was flowing and then stopped for this long: the mic died
+    FIRST_FRAME_S = 12.0   # the first audio may wait on the OS microphone permission prompt
     POLL_TIMEOUT_S = 8.0   # the page stopped asking (window gone): cancel
     MAX_WALL_S = TARGET_WINDOW_S + QUIET_WINDOW_S + QUIET_GRACE_S + 15.0
 
@@ -579,22 +580,25 @@ class CalibrationController:
             now = self._clock()
             self._started_at = self._last_poll_at = now
             self._last_frame_at = 0.0
-            if engine is not None and hasattr(engine, "suspend_for_calibration"):
-                engine.suspend_for_calibration()
-                self._suspended_engine = engine
             cap = self.audio_capture
-            cap.add_callback(self._on_audio)
-            if not cap.is_running:
-                try:
+            try:
+                if engine is not None and hasattr(engine, "suspend_for_calibration"):
+                    engine.suspend_for_calibration()
+                    self._suspended_engine = engine
+                cap.add_callback(self._on_audio)
+                if not cap.is_running:
                     cap.start()
                     self._opened_mic = True
-                except Exception as e:
-                    message = mic_error_message(e)
-                    print(f"[Vistle Test] Could not open the microphone: {e}")
-                    self._error = message
-                    self._result = error_result(message, phrase.threshold, "Can't open the microphone")
-                    self._teardown_locked()
-                    return self._status_locked(ok=False)
+            except Exception as e:
+                message = mic_error_message(e)
+                print(f"[Vistle Test] Could not open the microphone: {e}")
+                self._error = message
+                self._result = error_result(message, phrase.threshold, "Can't open the microphone")
+                self._teardown_locked()
+                return self._status_locked(ok=False)
+            # Opening the mic can block (first-run permission prompt): count from now.
+            now = self._clock()
+            self._started_at = self._last_poll_at = now
             print(f"[Vistle Test] Testing '{phrase.name}' (say “{phrase.phrase}”), threshold {phrase.threshold:.2f}"
                   f"{' - opened the mic for the test' if self._opened_mic else ' - sharing the open mic'}")
             if self._watchdog_enabled:
@@ -641,8 +645,11 @@ class CalibrationController:
         if not self.audio_capture.is_running:
             self._mic_failed("The microphone stopped during the test (unplugged or taken by another app).")
             return
-        last = self._last_frame_at or self._started_at
-        if now - last > self.STALL_S:
+        if self._last_frame_at:
+            stalled = now - self._last_frame_at > self.STALL_S
+        else:
+            stalled = now - self._started_at > self.FIRST_FRAME_S
+        if stalled:
             self._mic_failed("No sound is coming from the microphone. It may be unplugged, muted in "
                              "hardware, or blocked in your privacy settings.")
             return

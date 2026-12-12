@@ -536,6 +536,16 @@ def _():
 
     rig = Rig()                      # stream open but no frames arrive
     rig.ctl.start(phrase.id)
+    rig.clock.t += cal.CalibrationController.STALL_S + 0.5   # still inside the permission-prompt grace
+    assert rig.ctl.poll()["active"]
+    rig.clock.t += cal.CalibrationController.FIRST_FRAME_S
+    st = rig.ctl.poll()
+    assert st["result"]["status"] == "error" and "No sound" in st["result"]["detail"], st
+    assert not rig.engine.is_calibrating and rig.engine._is_listening
+
+    rig = Rig()                      # frames flowed, then stopped arriving
+    rig.ctl.start(phrase.id)
+    rig.cap.feed(room(0.5, rng))
     rig.clock.t += cal.CalibrationController.STALL_S + 0.5
     st = rig.ctl.poll()
     assert st["result"]["status"] == "error" and "No sound" in st["result"]["detail"], st
@@ -646,7 +656,7 @@ def _ui_rig():
     return rig, VistleApi(enrollment, settings), settings
 
 
-def _open_page(p, api):
+def _open_page(p, api, delay_start_ms=0):
     import json
     browser = None
     for kw in ({"channel": "chrome"}, {}):
@@ -669,6 +679,9 @@ def _open_page(p, api):
     page.add_init_script(
         "window.pywebview = { api: {" + ",".join(
             f"{n}: (...a) => window.__vistle_py('{n}', a)" for n in names) + "} };"
+        + (f"{{ const o = window.pywebview.api.start_calibration;"
+           f" window.pywebview.api.start_calibration = (...a) => new Promise(r => setTimeout(r, {int(delay_start_ms)})).then(() => o(...a)); }}"
+           if delay_start_ms else "") +
         "window.addEventListener('load', () => setTimeout(() => window.dispatchEvent(new Event('pywebviewready')), 50));")
     url = "file://" + os.path.join(ROOT, "vistle", "ui", "assets", "app.html").replace("\\", "/")
     page.goto(url)
@@ -790,6 +803,47 @@ def _():
             time.sleep(0.2)
             assert not settings.calibration.active and not rig.engine.is_calibrating
             assert rig.fired == []
+            assert not errors, errors
+        finally:
+            browser.close()
+
+
+@case("CAL-14", "Hardening: add_callback failure at start restores the engine; Skip/close while start is still in flight does not leave a test running")
+def _():
+    clear_triggers()
+    phrase = add_trigger(2.85)
+    rig = Rig()
+    def boom(cb):
+        raise RuntimeError("callback list broke")
+    rig.cap.add_callback = boom
+    st = rig.ctl.start(phrase.id)
+    assert not st["ok"] and not st["active"] and st["result"]["status"] == "error", st
+    assert not rig.engine.is_calibrating and rig.engine._is_listening and not rig.ctl.active
+
+    rig, api, settings = _ui_rig()          # raises Skip when Playwright is missing
+    from playwright.sync_api import sync_playwright
+    add_trigger(2.85)
+    rig._reload()
+    with sync_playwright() as p:
+        browser, page, errors = _open_page(p, api, delay_start_ms=700)
+        try:
+            page.wait_for_selector(".tile")
+            for how in ("skip", "x", "esc"):
+                page.hover(".tile")
+                page.click(".tile [data-act=menu]")
+                page.click(".tile [data-act=test]")
+                page.wait_for_selector("#stageTest.active")
+                if how == "skip":
+                    page.click("#btnSkipTest")
+                elif how == "x":
+                    page.click("#btnX")
+                else:
+                    page.keyboard.press("Escape")
+                page.wait_for_function("!document.querySelector('#scrim').classList.contains('open')")
+                page.wait_for_timeout(1600)   # the delayed start call lands now
+                assert not settings.calibration.active and not rig.engine.is_calibrating, how
+                assert page.evaluate("window.__testActive") is False, how
+            assert rig.engine.is_listening and rig.fired == []
             assert not errors, errors
         finally:
             browser.close()

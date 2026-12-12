@@ -803,6 +803,8 @@
     let sheetMode = 'new';
     let testTimer = null;
     let testBusy = false;
+    let testRun = 0;            // bumped by every start/cancel so a late reply from an old call is recognised
+    let testWanted = false;     // true while a test should be running (sheet open on the test stage)
     let testPhrase = null;      // { id, name, phrase, threshold, hotkey_spec }
     let lastEventSeq = 0;
     window.__testActive = false;
@@ -1378,6 +1380,8 @@
       $('testSumName').textContent = testPhrase.name || '';
       $('testSumThr').textContent = testPhrase.threshold != null ? Number(testPhrase.threshold).toFixed(2) : '';
       stopTestPolling();
+      const run = ++testRun;
+      testWanted = true;
       resetTestView();
       setStage('test');
       paintTestFoot('running');
@@ -1385,6 +1389,12 @@
       let st;
       try { st = await api.start_calibration(testPhrase.id); }
       catch (e) { st = { ok: false, active: false, error: 'The microphone did not answer.' }; }
+      if (run !== testRun) {
+        // Skip, Close or another start landed while this call was in flight. If nothing
+        // wants a test any more, stop the one Python just started.
+        if (!testWanted) { try { await api.cancel_calibration(); } catch (e) { /* the page poll timeout covers it */ } }
+        return;
+      }
       if (st && st.active) {
         window.__testActive = true;
         clearInterval(testTimer);
@@ -1395,6 +1405,8 @@
     }
 
     async function cancelTest() {
+      testRun++;
+      testWanted = false;
       stopTestPolling();
       if (!api) return null;
       try { return await api.cancel_calibration(); } catch (e) { return null; }

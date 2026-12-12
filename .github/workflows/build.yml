@@ -44,6 +44,8 @@ jobs:
         env:
           VISTLE_REQUIRE_UI: "1"
         run: xvfb-run -a python test_calibration.py
+      - name: fix10 QA (no stray trigger after a test, honest results, re-record keeps settings)
+        run: xvfb-run -a python test_fix10_qa.py
 
   windows:
     name: Windows build

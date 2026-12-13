@@ -4,18 +4,18 @@
 
 # Vistle
 
-**Say "Hey Wispr" and Flow opens. No keypress, no cloud.**
-Teach Vistle a short phrase, and it presses the shortcut for you: Wispr Flow, ChatGPT voice, a screenshot, a launcher, anything.
-Runs on your computer. Audio is never saved or sent.
+Teach Vistle a short phrase and choose a keyboard shortcut. Say “Hey Wispr” to start dictation in Wispr Flow, or use a phrase of your own to open a launcher or take a screenshot.
+
+**[Download Vistle v0.2.0](https://github.com/m-sannan/vistle/releases/tag/v0.2.0)** · [All builds, including previews](https://github.com/m-sannan/vistle/releases)
 
 ## Download
 
-**[Get the latest release →](https://github.com/m-sannan/vistle/releases/latest)**
+The table below describes builds from this branch. Check the release tag before installing. A preview may share filenames with an earlier stable build.
 
 | | |
 |---|---|
 | Windows 10/11 | `VistleSetup-<version>.exe` (installer) or the portable `.zip` |
-| Mac, Apple Silicon (M1–M4) | `Vistle-<version>-mac-arm64-beta-unsigned.dmg`, **unsigned beta** |
+| Mac, Apple Silicon | `Vistle-<version>-mac-arm64-beta-unsigned.dmg`, **unsigned beta** |
 | Mac, Intel | `Vistle-<version>-mac-intel-beta-unsigned.dmg`, **unsigned beta** |
 
 Mac builds need macOS 14 Sonoma or later.
@@ -23,7 +23,7 @@ Mac builds need macOS 14 Sonoma or later.
 Privacy and permissions, in plain words: [PRIVACY.md](PRIVACY.md).
 
 ### Check your download is genuine
-Each release has a `SHA256SUMS.txt` file and a GitHub build attestation, which proves the file was built by this repo's GitHub Actions workflow.
+For releases that include a `SHA256SUMS.txt` file or a GitHub build attestation, use the corresponding verification method below.
 
 - **With the GitHub CLI** (signed in with `gh auth login`):
   ```
@@ -51,6 +51,9 @@ Each release has a `SHA256SUMS.txt` file and a GitHub build attestation, which p
 5. **Wispr Flow on Mac:** Flow's default hands-free key is Fn + Space, which Vistle can't reliably press. In **Flow → Settings → Shortcuts**, set Hands-free to **Control + Option + Space**. That's what Vistle's Wispr preset presses.
 
 ## How it works
+
+Phrase matching runs locally. A separate app opened by a shortcut handles audio according to its own settings. Similar phrases may trigger the same action.
+
 1. **Record:** you say the phrase three times. Each take is turned into a small grid of numbers (MFCC features, about 2 KB) in memory. The audio itself is discarded.
 2. **Listen:** a loudness gate, which adapts to your mic's background noise, cuts out each thing you say, and Vistle compares it with your three takes (dynamic time warping). There's no speech-to-text and no AI model.
 3. **Test:** after recording (or from a trigger's menu → **Test trigger**), a 30-second dry run says whether the trigger works on your mic and in your room: three takes of the phrase, then 5 seconds of quiet or normal talk. It uses the same matching as live listening but presses no keys, and it explains a quiet mic, false triggers or misses, with a one-click sensitivity fix when one would help (`vistle/calibration.py`).

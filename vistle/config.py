@@ -216,6 +216,12 @@ class VistleConfig:
             os.replace(tmp_path, CONFIG_PATH)
         except Exception as e:
             print(f"[Vistle Config] Save config error: {e}")
+            if 'tmp_path' in locals():
+                try:
+                    os.unlink(tmp_path)
+                except OSError:
+                    pass
+            raise
 
 # Backward-compatibility alias
 WhistleConfig = VistleConfig

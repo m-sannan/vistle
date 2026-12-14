@@ -240,7 +240,7 @@ class EnrollmentWindow:
     def reset_enrollment(self):
         if self.session.is_recording:
             try:
-                self.session.stop_sample_recording()
+                self.session.cancel_sample()
             except Exception:
                 pass
         self.session.reset()
@@ -267,15 +267,14 @@ class EnrollmentWindow:
         disk so a Settings toggle or a sensitivity nudge made since the window opened
         is not overwritten.
         """
-        if self.session.recorded_count < 1 and not self.session.get_templates():
+        if self.session.recorded_count != self.session.target_count:
             return {"ok": False, "error": "Record the phrase three times first."}
         config = VistleConfig.load()
         old = next((p for p in config.phrases if p.id == phrase_id), None)
         if old is None:
             return {"ok": False, "error": "Could not find that trigger. It may have been deleted."}
         TemplateStore.save(old.id, self.session.get_templates())
-        old.enrollment_count = max(1, self.session.recorded_count)
-        config.save()
+        # Replacing three takes only changes the atomic template file.
         self.config = config
         self._calibrated_threshold = None
 
@@ -306,7 +305,7 @@ class EnrollmentWindow:
                     pass
             return {"ok": False, "error": "Please provide a label and spoken trigger."}
 
-        if self.session.recorded_count < 1 and not self.session.get_templates():
+        if self.session.recorded_count != self.session.target_count:
             return {"ok": False, "error": "Record the phrase three times first."}
 
         hotkey_spec = self.ent_hotkey.get().strip() or DEFAULT_HOTKEY
@@ -331,25 +330,17 @@ class EnrollmentWindow:
         )
 
         templates = self.session.get_templates()
+        config = VistleConfig.load()
+        if any(p.phrase.strip().casefold() == spoken.casefold() for p in config.phrases):
+            return {"ok": False, "error": "That phrase already has a shortcut. Choose different words."}
         TemplateStore.save(phrase.id, templates)
-
-        existing_idx = None
-        for i, existing in enumerate(self.config.phrases):
-            same_name = existing.name.strip().lower() == phrase.name.strip().lower()
-            same_phrase = existing.phrase.strip().lower() == phrase.phrase.strip().lower()
-            if same_name or same_phrase:
-                existing_idx = i
-                break
-
-        if existing_idx is not None:
-            old = self.config.phrases[existing_idx]
-            if old.id != phrase.id:
-                TemplateStore.delete(old.id)
-            self.config.phrases[existing_idx] = phrase
-        else:
-            self.config.phrases.append(phrase)
-
-        self.config.save()
+        config.phrases.append(phrase)
+        try:
+            config.save()
+        except Exception:
+            TemplateStore.delete(phrase.id)
+            raise
+        self.config = config
 
         if self.on_phrase_saved:
             self.on_phrase_saved(phrase)

@@ -31,17 +31,33 @@ class EnrollmentSession:
     def _audio_callback(self, samples: np.ndarray):
         with self._lock:
             if self._is_recording:
-                self._current_recording_buffer.append(samples)
+                # Hard bound even if a webview or audio device stops responding.
+                if self._sample_count < 16000 * 8:
+                    self._current_recording_buffer.append(samples)
+                    self._sample_count += len(samples)
+                    self.level = float(np.sqrt(np.mean(samples ** 2)))
 
     def start_sample_recording(self):
         """Starts recording one enrollment utterance."""
         with self._lock:
             self._current_recording_buffer.clear()
+            self._sample_count = 0
+            self.level = 0.0
             self._is_recording = True
 
-        self.audio_capture.add_callback(self._audio_callback)
-        if not self.audio_capture.is_running:
-            self.audio_capture.start()
+        try:
+            self.audio_capture.add_callback(self._audio_callback)
+            if not self.audio_capture.is_running:
+                self.audio_capture.start()
+        except Exception:
+            self.cancel_sample()
+            raise
+
+    def cancel_sample(self):
+        with self._lock:
+            self._is_recording = False
+            self._current_recording_buffer.clear()
+        self.audio_capture.remove_callback(self._audio_callback)
 
     @staticmethod
     def _trim_silence(audio: np.ndarray, threshold: float = 0.012, pad_samples: int = 2400) -> np.ndarray:
@@ -69,7 +85,7 @@ class EnrollmentSession:
 
         active_indices = np.where(rms >= effective_threshold)[0]
         if len(active_indices) == 0:
-            return audio
+            return audio[:0]
 
         start_idx = max(0, int(active_indices[0] * frame_len - pad_samples))
         end_idx = min(len(audio), int((active_indices[-1] + 1) * frame_len + pad_samples))
@@ -91,6 +107,9 @@ class EnrollmentSession:
             # Memory scrub
             self._current_recording_buffer.clear()
 
+        self.audio_capture.remove_callback(self._audio_callback)
+        if not np.isfinite(raw_audio).all():
+            return False
         # Trim silence around utterance
         clean_audio = self._trim_silence(raw_audio)
 
@@ -113,7 +132,6 @@ class EnrollmentSession:
             self.on_sample_recorded(count, self.target_count)
 
         if count >= self.target_count:
-            self.audio_capture.remove_callback(self._audio_callback)
             if self.on_enrollment_complete:
                 self.on_enrollment_complete()
 

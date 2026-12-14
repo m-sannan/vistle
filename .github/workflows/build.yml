@@ -6,6 +6,11 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      apple_silicon_only:
+        description: Skip the Intel Mac build
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -46,6 +51,8 @@ jobs:
         run: xvfb-run -a python test_calibration.py
       - name: fix10 QA (no stray trigger after a test, honest results, re-record keeps settings)
         run: xvfb-run -a python test_fix10_qa.py
+      - name: Onboarding fault simulations
+        run: python test_onboarding_qa.py
 
   windows:
     name: Windows build
@@ -181,15 +188,11 @@ jobs:
 
   macos:
     name: macOS build (beta, ${{ matrix.arch }})
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'macos-latest' || 'macos-15-intel' }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: macos-latest       # Apple Silicon (M1-M4)
-            arch: arm64
-          - runner: macos-15-intel     # Intel Macs
-            arch: intel
+        arch: ${{ fromJSON(inputs.apple_silicon_only && !startsWith(github.ref, 'refs/tags/') && '["arm64"]' || '["arm64","intel"]') }}
     env:
       # 'true' only when both the certificate and the notary password exist.
       # Without them the build keeps the ad-hoc signature (the default).
@@ -247,6 +250,9 @@ jobs:
           /usr/libexec/PlistBuddy -c "Print :NSMicrophoneUsageDescription" dist/Vistle.app/Contents/Info.plist
           codesign --verify --deep --verbose=2 dist/Vistle.app
           file dist/Vistle.app/Contents/MacOS/Vistle
+          if [ "${{ matrix.arch }}" = "arm64" ]; then
+            lipo -verify_arch arm64 dist/Vistle.app/Contents/MacOS/Vistle
+          fi
       - name: Launch smoke test (app stays up for 20s)
         run: |
           log="$RUNNER_TEMP/launch.log"

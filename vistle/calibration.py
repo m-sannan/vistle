@@ -574,7 +574,7 @@ class CalibrationController:
 
     # ---- lifecycle ----
 
-    def start(self, phrase_id: str) -> dict:
+    def start(self, phrase_id: str, *, draft=None, templates=None) -> dict:
         with self._lock:
             if self._active:
                 self._cancel_locked()
@@ -582,8 +582,9 @@ class CalibrationController:
             self._error = None
             self._phrase = None
             self._session = None
-            cfg = VistleConfig.load()
-            phrase = next((p for p in cfg.phrases if p.id == phrase_id), None)
+            self._draft = draft is not None
+            phrase = draft if self._draft else next(
+                (p for p in VistleConfig.load().phrases if p.id == phrase_id), None)
             if phrase is None:
                 return self._fail_before_start("That trigger no longer exists.", "Trigger not found")
             self._phrase = phrase
@@ -594,7 +595,10 @@ class CalibrationController:
                     "Paused for your app")
             try:
                 session = self._session_factory(
-                    TemplateStore.load(phrase.id) or [], phrase.threshold, phrase.phrase or phrase.name)
+                    templates if self._draft else TemplateStore.load(phrase.id) or [],
+                    phrase.threshold, phrase.phrase or phrase.name,
+                    **({"target_hits": 1, "target_window_s": 10, "quiet_window_s": 1.5}
+                       if self._draft else {}))
             except ValueError as e:
                 return self._fail_before_start(f"{e} Re-record it.", "Nothing to test yet")
 
@@ -736,7 +740,8 @@ class CalibrationController:
                 print(f"[Vistle Test] Could not restore listening: {e}")
             self._suspended_engine = None
         if was_active:
-            self._note_state_locked(listening_on)
+            if not self._draft:
+                self._note_state_locked(listening_on)
             r = self._result
             print(f"[Vistle Test] Finished: {r.status if r else 'stopped'}"
                   + (f" ({r.summary})" if r else ""))
@@ -782,7 +787,7 @@ class CalibrationController:
             phrase = self._phrase
             if self._active:
                 return {"ok": False, "error": "Wait for the test to finish."}
-            if r is None or phrase is None or r.recommended_threshold is None:
+            if r is None or phrase is None or self._draft or r.recommended_threshold is None:
                 return {"ok": False, "error": "No sensitivity change to apply."}
             updated = apply_threshold(phrase.id, r.recommended_threshold)
             if updated is None:

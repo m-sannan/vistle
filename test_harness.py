@@ -45,6 +45,11 @@ from vistle.template_store import TemplateStore
 # use the real microphone instead.
 if os.environ.get("VISTLE_HARNESS_REAL_AUDIO") != "1":
     import vistle.audio as _vistle_audio
+    import vistle.hotkey as _hotkey
+    _hotkey._backend.send_chord = lambda keys: True
+    import vistle.actions as _actions
+    _actions.is_key_down = _hotkey._backend.is_key_down = lambda key: False
+    _actions.is_fn_down = lambda: False
 
     class _SilentInputStream:
         def __init__(self, *args, **kwargs):
@@ -408,11 +413,9 @@ class RalphHarness:
 
         # PRD-16: Enrollment Window Complete & Save GUI Flow (Headless Simulation)
         def test_enrollment_gui_flow():
-            import tkinter as tk
             from vistle.ui.enrollment_gui import EnrollmentWindow
             
-            root = tk.Tk()
-            root.withdraw() # Headless
+            root = None  # EnrollmentWindow is a webview controller, no Tk root.
 
             cap = AudioCapture()
             cfg = VistleConfig.load()
@@ -437,9 +440,9 @@ class RalphHarness:
             assert str(win.btn_save["state"]) == "normal", "btn_save was not activated upon completion"
 
             # Fill inputs and test save
-            win.ent_name.delete(0, tk.END)
+            win.ent_name.delete(0, "end")
             win.ent_name.insert(0, "Test GUI Trigger")
-            win.ent_spoken.delete(0, tk.END)
+            win.ent_spoken.delete(0, "end")
             win.ent_spoken.insert(0, "Test Spoken")
 
             # Mock messagebox to not block headless execution
@@ -455,7 +458,7 @@ class RalphHarness:
             cfg.phrases = [p for p in cfg.phrases if p.name != "Test GUI Trigger"]
             cfg.save()
             TemplateStore.delete(saved_phrases[0].id)
-            root.destroy()
+
         self.check("PRD-16", "Enrollment Window Complete & Save GUI Flow (Headless Simulation)", test_enrollment_gui_flow)
 
         # PRD-17: Command Injection Immunity in ActionExecutor (No shell=True)

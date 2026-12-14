@@ -142,8 +142,11 @@ class WakeWordEngine:
 
         if best_match is not None:
             with self._lock:
-                if self._calibrating:
-                    # A test started while this utterance was being matched.
+                # Scoring runs outside the lock. Ignore a result invalidated by
+                # pausing, training, editing or disabling the shortcut.
+                if (not self._is_listening or self._is_paused or self._calibrating
+                        or not best_match.enabled or not any(
+                            p is best_match for p in self.config.phrases)):
                     return
                 self._last_trigger_time = now
             print(f"🎯 [Vistle Engine] TRIGGERED: '{best_match.name}' (distance: {best_distance:.3f})")
@@ -303,6 +306,8 @@ class WakeWordEngine:
             self.vad.reset()
 
         self.audio_capture.remove_callback(self._audio_callback)
+        if not self._calibrating and self.audio_capture.is_running:
+            self.audio_capture.stop()
         print("[Vistle Engine] Stopped listening")
         if self.on_status_change:
             self.on_status_change("Stopped")

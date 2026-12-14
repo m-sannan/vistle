@@ -444,14 +444,16 @@ def _():
     assert rig.engine.is_calibrating and sw.get_status()["state"] == "testing"
     rig.cap.feed(say(PHRASE, rng))
     assert rig.fired == []
+    # Generate speech before cancellation. A slow synth or a blocking system
+    # Accessibility query must not consume the actual 400 ms cooldown.
+    immediate = say(PHRASE, rng)
     st = sw.cancel_calibration()
+    rig.engine._on_speech_detected(immediate)
+    assert rig.fired == [], "fired on the test phrase right after the test"
     assert not st["active"] and st["result"]["status"] == "cancelled"
     assert not rig.engine.is_calibrating and rig.engine.is_listening and rig.cap.is_running
     assert rig.ctl._on_audio not in rig.cap.callbacks
     assert sw.get_status()["state"] == "listening"
-    # The phrase said for the test must not fire right after it (cooldown restarted).
-    rig.engine._on_speech_detected(say(PHRASE, rng))
-    assert rig.fired == [], "fired on the test phrase right after the test"
 
     # (b) listening off: the test opens the mic and closes it again
     rig = Rig(listening=False)
@@ -618,25 +620,25 @@ def _():
     import re
     from vistle.ui.host import VistleApi
     html = open(os.path.join(ROOT, "vistle", "ui", "assets", "app.html"), encoding="utf-8").read()
-    called = set(re.findall(r"api\.([a-z_]+)\(", html))
+    assert 'src="app.js"' in html
+    script = open(os.path.join(ROOT, "vistle", "ui", "assets", "app.js"), encoding="utf-8").read()
+    called = set(re.findall(r"api\.([a-z_]+)\(", script))
     missing = sorted(n for n in called if not hasattr(VistleApi, n))
     assert not missing, f"page calls APIs that don't exist: {missing}"
-    for name in ("start_calibration", "poll_calibration", "cancel_calibration", "apply_calibration_nudge"):
+    for name in ("start_calibration", "start_draft_test", "poll_calibration", "cancel_calibration", "apply_calibration_nudge"):
         assert name in called, f"page never calls {name}"
-    for el in ('id="stageTest"', 'id="btnSkipTest"', 'id="btnDone"', 'id="btnRetry"', 'id="btnNudge"',
-               'id="btnRerecord"', 'id="meterFill"', 'id="resultCard"', 'data-act="test"'):
-        assert el in html, f"missing {el}"
-    # Add Trigger (button or tray) during a test stops the test first; Re-record keeps the trigger.
-    open_sheet = html.split("async function openSheet()")[1].split("async function closeSheet()")[0]
-    assert open_sheet.index("cancelTest()") < open_sheet.index("sheetMode = 'new'"), "openSheet doesn't stop a running test first"
-    assert "if (!st || stage !== 'test') return;" in html, "a late test reply can paint a sheet that isn't the test"
-    assert "api.rerecord_phrase(rerecordId)" in html, "Re-record saves a new trigger instead of replacing the takes"
+    for el in ("stageTest", "btnSkipTest", "btnDone", "btnRetry", "btnNudge",
+               "btnRerecord", "meterFill", "resultCard", 'data-act="test"'):
+        assert el in script, f"missing {el}"
+    # A new shortcut must cancel a test before clearing the training session.
+    open_sheet = script.split("async function openSheet()")[1].split("async function reset()")[0]
+    assert open_sheet.index("cancelTest()") < open_sheet.index("reset()")
+    assert "api.rerecord_phrase(redo.id)" in script
     # The script must parse (node --check) when node is available.
     import shutil
     import subprocess
     node = shutil.which("node")
     if node:
-        script = html.split("<script>")[1].split("</" + "script>")[0]
         with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as f:
             f.write(script)
         out = subprocess.run([node, "--check", f.name], capture_output=True, text=True)
@@ -669,7 +671,8 @@ def _ui_rig():
 def _open_page(p, api, delay_start_ms=0):
     import json
     browser = None
-    for kw in ({"channel": "chrome"}, {}):
+    browser_path = os.environ.get("VISTLE_TEST_BROWSER")
+    for kw in ([{"executable_path": browser_path}] if browser_path else [{"channel": "chrome"}, {}]):
         try:
             browser = p.chromium.launch(headless=True, **kw)
             break
@@ -678,10 +681,17 @@ def _open_page(p, api, delay_start_ms=0):
     if browser is None:
         raise Skip(f"no Chromium for Playwright ({type(last).__name__})")
     page = browser.new_page(viewport={"width": 1100, "height": 760})
+    page.set_default_timeout(6000)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
 
     def bridge(name, args):
+        if name == "request_accessibility":
+            return {"ok": True, "accessibility": True}
+        if name == "get_status":
+            from unittest.mock import patch
+            with patch("vistle.hotkey.accessibility_trusted", return_value=True):
+                return api.get_status()
         out = getattr(api, name)(*args)
         return json.loads(json.dumps(out))
     page.expose_function("__vistle_py", bridge)
@@ -696,6 +706,8 @@ def _open_page(p, api, delay_start_ms=0):
     url = "file://" + os.path.join(ROOT, "vistle", "ui", "assets", "app.html").replace("\\", "/")
     page.goto(url)
     page.wait_for_timeout(400)
+    # The desktop bridge declares these names at the top level on each JS reply.
+    page.evaluate("var keys, value;")
     return browser, page, errors
 
 
@@ -710,7 +722,7 @@ def _feed_when_test_starts(rig, settings, audio):
     return th
 
 
-@case("CAL-12", "UI (headless Chromium): onboarding takes, Save, test step with live meter, pass card, Done")
+@case("CAL-12", "UI (headless Chromium): onboarding permissions and takes, draft test before save with live meter, pass card, Done")
 def _():
     rig, api, settings = _ui_rig()          # raises Skip when Playwright is missing
     from playwright.sync_api import sync_playwright
@@ -718,32 +730,42 @@ def _():
     with sync_playwright() as p:
         browser, page, errors = _open_page(p, api)
         try:
-            page.click("#btnAdd")
+            rig.engine.stop()
+            page.click("#begin")
             page.click("#btnNext")
+            page.click("#allow0")
+            page.click("#train")
             for _ in range(3):
                 page.click("#btnRecord")
                 page.wait_for_function("document.querySelector('#micWrap').classList.contains('rec')")
                 rig.cap.feed(np.concatenate([room(0.4, rng), say(PHRASE, rng), room(0.4, rng)]))
                 page.click("#btnRecord")
                 page.wait_for_function("!document.querySelector('#micWrap').classList.contains('rec')")
-            page.wait_for_selector("#btnSave:not([disabled])")
-            audio = test_stream([say(PHRASE, rng, speed=s) for s in (1, 0.9, 1.1)],
-                                quiet_clips=[say(TALK, rng)], rng=rng)
+            page.click("#try")
+            assert not VistleConfig.load().phrases, "a shortcut was activated before save"
+            assert page.is_visible("#btnSkipTest")
+            assert page.is_visible("#btnStart")
+            audio = test_stream([say(PHRASE, rng)], quiet_clips=[say(TALK, rng)], rng=rng)
             th = _feed_when_test_starts(rig, settings, audio)
-            page.click("#btnSave")
+            page.click("#btnStart")
             page.wait_for_selector("#stageTest.active", timeout=5000)
             assert page.is_visible("#btnSkipTest"), "Skip must be offered during onboarding"
             page.wait_for_function("parseFloat(document.querySelector('#meterFill').style.width) > 0", timeout=8000)
             page.wait_for_selector("#resultCard:not([hidden])", timeout=20000)
             th.join(5)
             title = page.inner_text("#resultTitle")
-            assert "works" in title, title
-            assert "3/3 heard" in page.inner_text("#resultStats")
-            assert page.is_visible("#btnDone") and page.is_visible("#btnRetry") and page.is_visible("#btnRerecord")
+            assert "matched" in title, title
+            assert "1/1 heard" in page.inner_text("#resultStats")
+            assert page.is_visible("#btnSave") and page.is_visible("#btnRetry") and page.is_visible("#btnRerecord")
             assert not page.is_visible("#btnNudge"), "no nudge on a pass"
             assert rig.fired == [], "a key would have been pressed during the test"
+            assert not VistleConfig.load().phrases
+            page.click("#btnSave")
             page.click("#btnDone")
-            page.wait_for_function("!document.querySelector('#scrim').classList.contains('open')")
+            assert len(VistleConfig.load().phrases) == 1
+            page.click(".pause")  # user pause before setup stays in force until explicitly resumed
+            page.wait_for_function("document.querySelector('#state').textContent==='Listening'")
+            page.wait_for_selector(".tile")
             assert page.locator(".tile").count() == 1
             assert not errors, errors
         finally:
@@ -764,13 +786,12 @@ def _():
             page.wait_for_selector(".tile")
             # Test from Settings, then close the sheet (X) mid-test
             page.hover(".tile")
-            page.click(".tile [data-act=menu]")
             page.click(".tile [data-act=test]")
             page.wait_for_selector("#stageTest.active")
             page.wait_for_function("document.querySelector('#testInstr').textContent.includes('0 of 3')")
             assert settings.calibration.active and rig.engine.is_calibrating
             page.click("#btnX")
-            page.wait_for_function("!document.querySelector('#scrim').classList.contains('open')")
+            page.wait_for_selector(".tile")
             deadline = time.time() + 3
             while settings.calibration.active and time.time() < deadline:
                 time.sleep(0.05)
@@ -780,7 +801,6 @@ def _():
             audio = test_stream([say(VARIANT, rng) for _ in range(3)], rng=rng, quiet_s=26)
             th = _feed_when_test_starts(rig, settings, audio)
             page.hover(".tile")
-            page.click(".tile [data-act=menu]")
             page.click(".tile [data-act=test]")
             page.wait_for_selector("#resultCard:not([hidden])", timeout=40000)
             th.join(5)
@@ -800,16 +820,15 @@ def _():
             page.wait_for_selector("#stageTeach.active")
             assert "Hey Wispr" in page.inner_text("#teachPhrase")
             page.click("#btnCancel")
-            page.wait_for_function("!document.querySelector('#scrim').classList.contains('open')")
+            page.wait_for_selector(".tile")
 
             # Skip during a running test restores immediately
             page.hover(".tile")
-            page.click(".tile [data-act=menu]")
             page.click(".tile [data-act=test]")
             page.wait_for_selector("#stageTest.active")
-            page.wait_for_function("window.__testActive === true")
+            page.wait_for_function("document.querySelector('#testInstr').textContent.includes('0 of 3')")
             page.click("#btnSkipTest")
-            page.wait_for_function("!document.querySelector('#scrim').classList.contains('open')")
+            page.wait_for_selector(".tile")
             time.sleep(0.2)
             assert not settings.calibration.active and not rig.engine.is_calibrating
             assert rig.fired == []
@@ -840,7 +859,6 @@ def _():
             page.wait_for_selector(".tile")
             for how in ("skip", "x", "esc"):
                 page.hover(".tile")
-                page.click(".tile [data-act=menu]")
                 page.click(".tile [data-act=test]")
                 page.wait_for_selector("#stageTest.active")
                 if how == "skip":
@@ -849,10 +867,10 @@ def _():
                     page.click("#btnX")
                 else:
                     page.keyboard.press("Escape")
-                page.wait_for_function("!document.querySelector('#scrim').classList.contains('open')")
+                page.wait_for_selector(".tile")
                 page.wait_for_timeout(1600)   # the delayed start call lands now
                 assert not settings.calibration.active and not rig.engine.is_calibrating, how
-                assert page.evaluate("window.__testActive") is False, how
+                assert not page.is_visible("#stageTest"), how
             assert rig.engine.is_listening and rig.fired == []
             assert not errors, errors
         finally:
@@ -1015,6 +1033,51 @@ def _():
     rig.engine.on_status_change = statuses.append
     rig.run(phrase.id, audio)
     assert statuses == [], statuses
+
+
+@case("CAL-22", "Onboarding resume, saved users, filters, pause, edit and confirmed delete")
+def _():
+    rig, api, settings = _ui_rig()
+    from playwright.sync_api import sync_playwright
+    api.setup_draft(dict(key="custom", name="Search", spoken="Look here", hotkey="ctrl+space"))
+    with sync_playwright() as p:
+        browser, page, errors = _open_page(p, api)
+        try:
+            page.set_viewport_size({"width": 860, "height": 590})
+            assert page.input_value("#spoken") == "Look here"
+            page.click("#back")
+            page.wait_for_selector("#begin")
+            assert not api.setup_draft()["draft"]
+            phrase = add_trigger(name="Search", spoken="Find it")
+            rig._reload()
+            page.reload()
+            page.wait_for_selector(".tile")
+            assert not page.is_visible("#begin")
+            page.click(".switch")
+            page.wait_for_selector(".switch[aria-checked=false]")
+            page.click("[data-filter=on]")
+            assert page.locator(".tile").count() == 0
+            page.click("[data-filter=off]")
+            page.click(".edit")
+            page.fill("#hotkey", "ctrl+shift+k")
+            page.click("#saveKeys")
+            page.wait_for_selector(".tile")
+            assert VistleConfig.load().phrases[0].hotkey_spec == "ctrl+shift+k"
+            page.click("[data-filter=all]")
+            page.click(".switch")
+            page.wait_for_selector(".switch[aria-checked=true]")
+            page.click(".pause")
+            page.wait_for_function("document.querySelector('#state').textContent==='Paused'")
+            assert not rig.cap.is_running
+            page.click(".edit")
+            page.click("#delete")
+            assert len(VistleConfig.load().phrases) == 1
+            page.click("#delete")
+            page.wait_for_selector("#btnAdd")
+            assert not VistleConfig.load().phrases and not TemplateStore.exists(phrase.id)
+            assert not errors, errors
+        finally:
+            browser.close()
 
 
 # ---------------------------------------------------------------- runner

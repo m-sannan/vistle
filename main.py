@@ -185,7 +185,7 @@ def selftest(out_path=None) -> int:
         from vistle.hotkey import VK_MAP
         from vistle.ui.host import _page_url
         assets = Path(tray.__file__).resolve().parent / "assets"
-        for rel in ("app.html", "fonts/Inter-var-latin.woff2"):
+        for rel in ("app.html", "app.js", "app.css", "fonts/Inter-var-latin.woff2"):
             if not (assets / rel).exists():
                 ok = False
                 lines.append(f"missing asset: {rel}")

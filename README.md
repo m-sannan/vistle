@@ -38,8 +38,8 @@ For releases that include a `SHA256SUMS.txt` file or a GitHub build attestation,
 ### Install on Windows
 1. Run `VistleSetup-<version>.exe`.
 2. The build isn't code-signed yet. If SmartScreen says "Windows protected your PC", click **More info → Run anyway**.
-3. Optionally tick "Start Vistle when I sign in". Vistle opens on the Triggers screen and lives in the system tray.
-4. Click **New trigger**, pick an app, say the phrase three times, save.
+3. Optionally tick "Start Vistle when I sign in". Vistle lives in the system tray.
+4. Select **Set up my first shortcut** and follow the steps below.
 
 ### Install on Mac (unsigned beta)
 1. Pick the `.dmg` for your chip (Apple menu → About This Mac: "Apple M…" = arm64, "Intel" = intel), open it and drag **Vistle** into **Applications**.
@@ -50,13 +50,25 @@ For releases that include a `SHA256SUMS.txt` file or a GitHub build attestation,
 4. Turn on **System Settings → Privacy & Security → Accessibility → Vistle**. Without it, macOS silently drops the key presses.
 5. **Wispr Flow on Mac:** Flow's default hands-free key is Fn + Space, which Vistle can't reliably press. In **Flow → Settings → Shortcuts**, set Hands-free to **Control + Option + Space**. That's what Vistle's Wispr preset presses.
 
+## Set up your first shortcut in this build
+
+1. Choose an action and a short, distinctive phrase. Check that the displayed shortcut works in the target app. Choose **Custom** to name your own action.
+2. Check the microphone and grant Accessibility on Mac. If you need to restart, Vistle remembers the preset and text. Recordings stay in memory until you save.
+3. Press **Record**, speak, then **Stop**. Repeat for all three takes. Select a completed take to replace just that one.
+4. Choose **Continue to test** and **Start test**. Say your phrase once, then pause. This checks recognition without sending keys. Save when ready, or go back and record again.
+5. Open **Voice shortcuts** to pause listening, toggle individual phrases, edit keys or test again. Existing users go straight here. To use different words, create a new shortcut and remove the old one after testing.
+
+### Try onboarding with a separate Mac profile
+
+To try the welcome screen without changing existing shortcuts, quit Vistle first. Put `packaging/macos/Try Vistle onboarding.command` beside a local `Vistle.app` and run the launcher. It uses `~/Library/Application Support/Vistle Onboarding Trial` for settings and templates. Opening the app normally uses the standard profile again. The launcher does not isolate macOS permissions.
+
 ## How it works
 
 Phrase matching runs locally. A separate app opened by a shortcut handles audio according to its own settings. Similar phrases may trigger the same action.
 
 1. **Record:** you say the phrase three times. Each take is turned into a small grid of numbers (MFCC features, about 2 KB) in memory. The audio itself is discarded.
 2. **Listen:** a loudness gate, which adapts to your mic's background noise, cuts out each thing you say, and Vistle compares it with your three takes (dynamic time warping). There's no speech-to-text and no AI model.
-3. **Test:** after recording (or from a trigger's menu → **Test trigger**), a 30-second dry run says whether the trigger works on your mic and in your room: three takes of the phrase, then 5 seconds of quiet or normal talk. It uses the same matching as live listening but presses no keys, and it explains a quiet mic, false triggers or misses, with a one-click sensitivity fix when one would help (`vistle/calibration.py`).
+3. **Test:** on a saved shortcut, **Test** starts a longer dry run that says whether the trigger works on your mic and in your room: three takes of the phrase, then 5 seconds of quiet or normal talk. It uses the same matching as live listening but presses no keys, and it explains a quiet mic, false triggers or misses, with a one-click sensitivity fix when one would help (`vistle/calibration.py`).
 4. **Press:** on a match, Vistle presses your shortcut (Win32 `SendInput` on Windows, Quartz events on Mac). For a Wispr Flow trigger it then pauses while you dictate (see below). Other triggers start listening again right away.
 
 Your triggers live in `%LOCALAPPDATA%\Vistle` (Windows) or `~/Library/Application Support/Vistle` (Mac).
@@ -121,6 +133,7 @@ Python 3.10+ works. The release builds use Python 3.12.
 ## Tests
 
 ```bash
+python test_onboarding_qa.py  # 17 simulated onboarding and shortcut failure checks
 python test_release_qa.py  # 76 black-box release checks
 python test_harness.py   # 42 checks, PRD-1 to PRD-42 ("Ralph" harness), runs in a temp data folder
 python test_calibration.py  # "Test my trigger": pipeline, lifecycle, mic failures, UI (Playwright; skipped if missing)
@@ -159,7 +172,7 @@ vistle/
   window_monitor.py        Wispr Flow window watch (fallback where the mic can't be read)
   config.py                settings with atomic writes
   template_store.py        saved phrase features
-  ui/                      tray/menu bar icon + pywebview window (assets/app.html)
+  ui/                      tray/menu bar icon + pywebview window (assets/app.html, app.css, app.js)
 assets/brand/              logo, app icon, social preview
 packaging/                 icons, Inno Setup script, macOS build script, release notes, SIGNING.md
 PRIVACY.md                 what is stored, what is never sent, permissions

@@ -85,6 +85,11 @@ from vistle.engine import WakeWordEngine  # noqa: E402
 from vistle.resume import ResumeWatcher  # noqa: E402
 from vistle.hotkey import HotkeySender, VK_MAP  # noqa: E402
 import vistle.hotkey as vhotkey  # noqa: E402
+# These tests assume the no-op CI keyboard even on the developer's Mac.
+import vistle.actions as _actions
+vhotkey._backend.send_chord = lambda keys: True
+_actions.is_key_down = vhotkey._backend.is_key_down = lambda key: False
+_actions.is_fn_down = lambda: False
 from vistle.actions import ActionExecutor  # noqa: E402
 
 assert os.path.realpath(vconfig.APPDATA_DIR) == os.path.realpath(_QA_DATA_DIR), \

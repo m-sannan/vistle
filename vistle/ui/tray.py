@@ -147,6 +147,8 @@ class TrayApp:
             _on_main_thread(apply)
 
     def _toggle_listening(self, icon, item):
+        if self.engine.is_calibrating:
+            return
         if self.engine.is_listening:
             self.engine.stop()
         else:
@@ -173,6 +175,8 @@ class TrayApp:
             ticks += 1
             try:
                 eng = self.engine
+                if eng.is_calibrating:
+                    continue
                 eng.ensure_listening()
                 eng.follow_default_mic()
                 stale = (
@@ -239,7 +243,7 @@ class TrayApp:
         menu = pystray.Menu(
             item("Listening", self._toggle_listening, checked=lambda item: self.engine.is_listening),
             pystray.Menu.SEPARATOR,
-            item("Add Trigger...", self._open_enrollment),
+            item("New shortcut…", self._open_enrollment),
             item("Dashboard...", self._open_settings, default=True),  # left-click opens it
             pystray.Menu.SEPARATOR,
             item("About Vistle", self._show_about),
@@ -248,7 +252,7 @@ class TrayApp:
 
         self._icon = pystray.Icon(
             "Vistle",
-            self._create_icon_image(active=self.config.start_listening_on_launch),
+            self._create_icon_image(active=self.config.start_listening_on_launch and self.engine.has_enabled_phrases()),
             "Vistle — Voice Trigger",
             menu=menu
         )
@@ -269,14 +273,14 @@ class TrayApp:
         )
         self.settings.engine = self.engine
 
-        if self.config.start_listening_on_launch:
+        if self.config.start_listening_on_launch and self.engine.has_enabled_phrases():
             self.engine.start()
             print(self.engine.health_line())
         threading.Thread(target=self._watchdog, daemon=True).start()
 
         start_view = "enroll" if len(self.config.phrases) == 0 else "hub"
         if start_view == "enroll":
-            print("[Vistle] No phrases enrolled yet. Opening calibration...")
+            print("[Vistle] No phrases enrolled yet. Opening setup...")
 
         if IS_MAC:
             # pywebview's Cocoa loop owns the main thread and NSApplication.
@@ -288,7 +292,7 @@ class TrayApp:
             _enable_mac_template(self._icon)
             try:
                 from vistle.hotkey import accessibility_trusted
-                if not accessibility_trusted(prompt=True):
+                if self.config.phrases and not accessibility_trusted(prompt=False):
                     print("[Vistle] Accessibility permission not granted yet. Key presses will be dropped.")
             except Exception as e:
                 print(f"[Vistle] Accessibility check failed: {e}")

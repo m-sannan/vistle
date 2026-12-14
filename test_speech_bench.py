@@ -9,6 +9,7 @@ recognition gets better; never lower them to make a change pass.
 
 import os
 import shutil
+import subprocess
 import sys
 
 for _stream in (sys.stdout, sys.stderr):
@@ -90,9 +91,11 @@ def main():
     check(nm["accepted"] <= NEAR_MISS_FALSE_ACCEPTS_MAX,
           f"near misses: {nm['accepted']}/{nm['clips']} false accepts <= {NEAR_MISS_FALSE_ACCEPTS_MAX}")
 
-    # The measure tool runs end to end on a small espeak set.
-    import measure_my_voice
-    rc = measure_my_voice.main(["--selftest"])
+    # Both tests enroll "Hey Wispr". Run the CLI in a fresh process so
+    # speech_bench creates its own temporary profile for the second enrollment.
+    rc = subprocess.run(
+        [sys.executable, os.path.join(ROOT, "tools", "measure_my_voice.py"), "--selftest"]
+    ).returncode
     check(rc == 0, "measure_my_voice.py --selftest runs end to end")
 
     print("")

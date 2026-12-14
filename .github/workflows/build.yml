@@ -11,6 +11,10 @@ on:
         description: Skip the Intel Mac build
         type: boolean
         default: false
+      retry_arm64:
+        description: Rebuild just Apple Silicon using the macOS 15 runner pool
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,6 +25,7 @@ env:
 jobs:
   harness-linux:
     name: Harness (Linux)
+    if: ${{ !inputs.retry_arm64 || startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -56,6 +61,7 @@ jobs:
 
   windows:
     name: Windows build
+    if: ${{ !inputs.retry_arm64 || startsWith(github.ref, 'refs/tags/') }}
     runs-on: windows-latest
     env:
       # 'true' only when the signing secrets exist. Forks and pull requests from
@@ -188,11 +194,11 @@ jobs:
 
   macos:
     name: macOS build (beta, ${{ matrix.arch }})
-    runs-on: ${{ matrix.arch == 'arm64' && 'macos-latest' || 'macos-15-intel' }}
+    runs-on: ${{ matrix.arch == 'intel' && 'macos-15-intel' || inputs.retry_arm64 && 'macos-15' || 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:
-        arch: ${{ fromJSON(inputs.apple_silicon_only && !startsWith(github.ref, 'refs/tags/') && '["arm64"]' || '["arm64","intel"]') }}
+        arch: ${{ fromJSON((inputs.apple_silicon_only || inputs.retry_arm64) && !startsWith(github.ref, 'refs/tags/') && '["arm64"]' || '["arm64","intel"]') }}
     env:
       # 'true' only when both the certificate and the notary password exist.
       # Without them the build keeps the ad-hoc signature (the default).

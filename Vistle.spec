@@ -18,10 +18,13 @@ hiddenimports = [
     "vistle.ui.settings_gui",
     "vistle.ui.enrollment_gui",
 ]
-# Newer SciPy versions (e.g., 1.18+ on Python 3.14) lazily import array_api_compat fft helpers.
+# Newer SciPy versions (e.g., 1.18+) lazily import array_api_compat fft helpers.
 for _opt in ("scipy._external.array_api_compat.numpy.fft", "scipy._lib.array_api_compat.numpy.fft"):
-    if importlib.util.find_spec(_opt) is not None:
-        hiddenimports.append(_opt)
+    try:
+        if importlib.util.find_spec(_opt) is not None:
+            hiddenimports.append(_opt)
+    except ModuleNotFoundError:
+        pass
 if IS_WIN:
     hiddenimports += ["vistle._keys_win", "pystray._win32", "webview.platforms.edgechromium", "webview.platforms.winforms"]
 elif IS_MAC:

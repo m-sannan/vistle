@@ -99,6 +99,14 @@ section[id] {
   scroll-margin-top: 72px;
 }
 
+h1,
+h2,
+h3,
+p,
+blockquote {
+  hanging-punctuation: first allow-end;
+}
+
 .wrap {
   width: 100%;
   max-width: var(--max);
@@ -133,13 +141,19 @@ section[id] {
   left: 0;
   right: 0;
   z-index: 50;
+  /* True eased multi-stop fade so the header bottom never reads as a hard edge */
   background: linear-gradient(
     to bottom,
-    rgba(243, 239, 232, 0.94) 0%,
-    rgba(243, 239, 232, 0.86) 52%,
-    rgba(243, 239, 232, 0.72) 100%
+    rgba(243, 239, 232, 0.96) 0%,
+    rgba(243, 239, 232, 0.93) 26%,
+    rgba(243, 239, 232, 0.85) 50%,
+    rgba(243, 239, 232, 0.72) 70%,
+    rgba(243, 239, 232, 0.50) 84%,
+    rgba(243, 239, 232, 0.20) 94%,
+    rgba(243, 239, 232, 0) 100%
   );
   backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .header-inner {
@@ -453,7 +467,7 @@ h2 em {
 }
 
 .kicker-light {
-  color: rgba(242, 238, 230, 0.6);
+  color: rgba(243, 239, 232, 0.64);
 }
 
 h2 {
@@ -665,19 +679,20 @@ kbd {
   margin: 0 0 18px;
   font-size: 17px;
   line-height: 1.62;
-  color: rgba(242, 238, 230, 0.8);
+  color: rgba(243, 239, 232, 0.82);
 }
 
 .manifesto-facts {
   list-style: none;
   margin: 30px 0 0;
   padding: 24px 0 0;
-  border-top: 1px solid rgba(242, 238, 230, 0.16);
+  border-top: 1px solid rgba(243, 239, 232, 0.16);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px 24px;
   font-size: 14px;
-  color: rgba(242, 238, 230, 0.72);
+  font-weight: 500;
+  color: rgba(243, 239, 232, 0.76);
 }
 
 .manifesto-facts li {
@@ -944,7 +959,7 @@ kbd {
 .seg-btn[aria-pressed="true"] {
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 2px 6px rgba(18, 17, 15, 0.08);
+  box-shadow: 0 2px 6px rgba(var(--shadow-tint), 0.1);
 }
 
 .shot-note {
@@ -1051,8 +1066,9 @@ kbd {
   padding: 14px 18px;
   border-radius: 12px;
   border: 1px solid var(--rule);
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(253, 252, 250, 0.72);
   font-size: 13px;
+  font-weight: 500;
   color: var(--muted);
 }
 
@@ -1141,7 +1157,15 @@ kbd {
   gap: 16px;
   font-weight: 640;
   font-size: 18px;
+  padding: 6px 12px;
+  margin-inline: -12px;
+  border-radius: 10px;
   cursor: pointer;
+  transition: background-color 0.16s var(--ease-out);
+}
+
+.faq-list summary:hover {
+  background: rgba(var(--shadow-tint), 0.04);
 }
 
 .faq-list summary::-webkit-details-marker {
@@ -1214,7 +1238,7 @@ kbd {
   color: var(--ink);
   font: inherit;
   font-size: 14px;
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .feedback-actions {

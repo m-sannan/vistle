@@ -10,9 +10,9 @@ Vistle now checks individual parts of your phrase and lets you teach it sounds t
 
 ### What to test
 
-1. Try your saved phrase normally, quickly and quietly. Count how often each works.
-2. Try similar phrases. “Hey Sister” and “Hey Vista” can still activate “Hey Wispr”.
-3. Open **Test** on the saved shortcut. Say the correct phrase three times. In the final five seconds, say the confusing phrases with a pause between them. If they trigger, select **Ignore soundalike**. Repeat both checks and compare.
+1. Open **Test** on your saved shortcut. No keys are pressed during the test. Say "Hey Wispr" (or your own phrase) normally, quickly and quietly. Note which attempts register. If needed, keep going until you see three matches.
+2. In the last five seconds, say "Hey Sister" once, pause, then say "Hey Vista" once. Note the total false triggers shown. Zero is a useful result too.
+3. If either triggered, choose **Ignore soundalike** only if the sounds came from those phrases. Repeat the same test with the same mic, distance and sensitivity. If Vistle says the sounds are too close, note that and try one phrase per test.
 4. Check your saved shortcuts after restarting Windows if you use automatic startup.
 
-Please [report results](https://github.com/m-sannan/vistle/issues) with the build, microphone type and counts before and after training. Leave out recordings, template files and private details.
+Please [report results](https://github.com/m-sannan/vistle/issues/new?template=windows-beta.md) with your build from About, Windows version, mic type, background noise and results before and after training. Leave out recordings, template files, logs and private details.

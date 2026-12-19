@@ -257,7 +257,7 @@ jobs:
           codesign --verify --deep --verbose=2 dist/Vistle.app
           file dist/Vistle.app/Contents/MacOS/Vistle
           if [ "${{ matrix.arch }}" = "arm64" ]; then
-            lipo -verify_arch arm64 dist/Vistle.app/Contents/MacOS/Vistle
+            lipo dist/Vistle.app/Contents/MacOS/Vistle -verify_arch arm64
           fi
       - name: Launch smoke test (app stays up for 20s)
         run: |

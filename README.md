@@ -100,7 +100,7 @@ If the shortcut can't be pressed at all (for example a permission is missing), V
 - Press the whole shortcut again (Ctrl+Win+Space for the Windows Wispr preset), or Enter or Esc. On Mac, press Fn. If none of these work, Vistle listens again on its own after 45 seconds while the mic was already busy, or 5 minutes otherwise.
 - Check the log: `%LOCALAPPDATA%\Vistle\vistle.log` (Windows) or `~/Library/Application Support/Vistle/vistle.log` (Mac). Each resume writes a line like `Resuming listening: signal=mic-released after 4.2s`. If it says the mic was already in use, another app had the mic open when you triggered.
 - Switched mics (AirPods, a headset)? Vistle follows the system default mic within a few seconds. If you chose a specific mic in settings, it stays on that one.
-- The log's start line (`Vistle 0.2.0 build fix10`) and the tray's About box show which build is installed. Include it when you report a problem.
+- Check **About** in the tray for your build (for example, `phrase-check-2`). Include the build in your report.
 
 ## If similar words activate a shortcut
 
@@ -110,10 +110,9 @@ Vistle compares sounds locally. An example can help with similar pronunciations,
 
 ## Known issues
 - **Very loud rooms.** The loudness gate adapts to your mic's background noise, but steady noise close to speech level (a loud fan right by the mic, music) can still keep each cut open until its 3.5 second limit.
-- **Similar speech can trigger a shortcut.** In Windows testing, “Hey Sister” and “Hey Vista” sometimes matched “Hey Wispr”. We don't yet have reliable error rates across speakers.
+- **Similar speech can trigger a shortcut.** Windows testers have reported "Hey Sister" and "Hey Vista" activating "Hey Wispr". Our synthetic tests did not reproduce those reports. Follow the [Windows beta check](packaging/WINDOWS_BETA.md) to compare results before and after **Ignore soundalike**. We don't yet have reliable error rates across speakers.
 - **Mac is untested on real hardware.** It builds and passes the automated checks on GitHub's macOS runners only.
 - **Unsigned builds.** Expect the SmartScreen and Gatekeeper steps above. Signing is ready in CI but off until a certificate is bought ([packaging/SIGNING.md](packaging/SIGNING.md)). Until then, check your download as shown above.
-- **Sound-alike phrases trigger.** In the speech benchmark, a "Hey Wispr" trigger also fires on "hey sister", "pay wiser", "hey Siri", "hey whiskers" and "hey vista". Ordinary sentences did not trigger it.
 - **Tests use synthetic speech** (espeak-ng voices) and beeps, not recorded human voices. `tools/measure_my_voice.py` measures your own voice.
 
 ## Measure recognition

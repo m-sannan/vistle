@@ -1,15 +1,19 @@
 # AGENT HANDOFF & ARCHITECTURAL SPECIFICATION — VISTLE
 
 > **Target Audience:** Principal AI Engineer / Code Reviewer Agent / Systems Auditor  
-> **Current build** 0.2.0, phrase-check-2 (Windows beta candidate)
+> **Current build** 0.2.0, phrase-check-2 (published Windows preview)
 > **Repository:** Vistle (formerly Whistle)
 
 ---
 
 ## Start here for the Windows beta
 
-- Continue on main, based on 4a256c1. The owner wants to prioritize beta feedback over further tuning. Keep the current sensitivity. The older sections below are historical design notes. Check the build in vistle/__init__.py and verify publication with GitHub Releases.
-- Windows installer VistleSetup-0.2.0-phrase-check-2.exe is unsigned. SHA256 b059c406e4814fca747ec07273064b515b697cef364db0102ca286132e9d973a. The packaged app passed --selftest. Use the tested installer for the Windows preview. A main push runs CI. A v-prefixed tag triggers automatic release publication. Use phrase-check-2-preview for the draft.
+- **Branch `beta/public-launch`** (branched from `main` at `10f1c36`): integrates the `feedback.patch` commit (`a50d664`), bumps package metadata to **0.2.1 Beta 1** (`__version__ = "0.2.1"`, `__build__ = "beta-1"`, `__display_version__ = "0.2.1 Beta 1"`), adds in-app **About → Build details**, distinct state styling (`listening`, `paused`, `testing`, `mic unavailable`, `permission denied`), and explicit Mac `Fn+Space` → `Control + Option + Space` guidance for Wispr Flow.
+- **Packaging contract** updated in `packaging/windows/vistle.iss` (`Vistle-Setup-0.2.1.exe`, preserving `AppId={{A42D4366-8535-4A92-B184-425D9CA51947}`), `packaging/macos/build_mac.sh` (`Vistle-0.2.1-Mac-Apple-Silicon.dmg` / `Vistle-0.2.1-Mac-Intel.dmg`, preserving `com.msannan.vistle`), and `.github/workflows/build.yml`. No `v*` tag was pushed and no release was published.
+- **Standalone product page** built under `site/` (`index.html`, `styles.css`, `app.js`, `releases.json`, local `Inter` font, `assets/vistle-mark.svg`, `assets/og-card.png`, `assets/launch-square.png`). Downloads are manifest-driven: unpublished `0.2.1 Beta 1` artifacts show **Coming soon**; the existing published Windows preview (`phrase-check-2-preview`, `VistleSetup-0.2.0-phrase-check-2.exe`, SHA-256 `b059c406e4814fca747ec07273064b515b697cef364db0102ca286132e9d973a`, unsigned) stays accessible separately for current testers.
+- On December 19, 2026, main was 10f1c36 (PR #3, macOS ARM64 verification). Build installers run 45 passed. The only change from the Windows preview tag at 977cd10 was in CI. Prioritize real beta feedback and keep sensitivity unchanged. The older sections below are historical design notes.
+- The [published Windows preview](https://github.com/m-sannan/vistle/releases/tag/phrase-check-2-preview) includes unsigned VistleSetup-0.2.0-phrase-check-2.exe. GitHub's SHA256 matches the tested installer b059c406e4814fca747ec07273064b515b697cef364db0102ca286132e9d973a. The packaged app passed --selftest. A main push runs CI. A v-prefixed tag triggers automatic release publication.
+- No open GitHub issues at this check. In three simulated saved tests (eSpeak NG en-us, pitch 47/53/50), all nine intended takes matched and none of six Sister/Vista attempts fired. Ignore was therefore unavailable. CAL-BATCH separately exercises two synthetic vowel variants that do trigger. Do not infer real-voice accuracy from either check. See packaging/WINDOWS_BETA.md for the paired retest.
 - Owner installed this build. Normal, fast and quiet “Hey Wispr” each worked. “Hey Sister” and “Hey Vista” still activated it. Previous build also confused Winter, Mister and Whisperer. Retest these on real voices. Upgrade persistence and startup after reboot worked in earlier testing. Mac needs hands-on verification.
 - The spotter now checks short sections in both directions after either whole-phrase match, using 40 aligned frames of static features. It checks local similarity drops and timing drift. It does not read the phrase text. A text blacklist cannot fix acoustic confusion.
 - Saved Test collects false matches in the last five seconds after three hits. Ignore soundalike confirms the batch. CalibrationController.update_soundalikes rejects ambiguous batches and keeps the last 12 ignored MFCC examples per trigger. TemplateStore.load_bank supports old saves. Engine and calibration share the veto in spotter.resembles_ignored (similarity at least 0.65 and more than 0.08 above the closest positive). Forget soundalikes or re-record to clear. No passive learning.

@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "product": "Vistle Beta",
+  "targetRelease": {
+    "displayVersion": "0.2.1 Beta 1",
+    "packageVersion": "0.2.1",
+    "buildId": "beta-1",
+    "notesUrl": "https://github.com/m-sannan/vistle/releases",
+    "sourceUrl": "https://github.com/m-sannan/vistle",
+    "platforms": [
+      {
+        "id": "windows-x64",
+        "label": "Windows",
+        "detail": "Windows 10 or 11 (x64)",
+        "actionLabel": "Download for Windows",
+        "filename": "Vistle-Setup-0.2.1.exe",
+        "architecture": "x64",
+        "status": "pending",
+        "published": false,
+        "url": "",
+        "sizeBytes": null,
+        "sha256": "",
+        "signing": "Unsigned (pending certificate)",
+        "note": "Pending final Windows installer build and publication review."
+      },
+      {
+        "id": "macos-arm64",
+        "label": "Mac · Apple Silicon",
+        "detail": "macOS 14 Sonoma or later (M1–M4)",
+        "actionLabel": "Download for Apple Silicon",
+        "filename": "Vistle-0.2.1-Mac-Apple-Silicon.dmg",
+        "architecture": "arm64",
+        "status": "pending",
+        "published": false,
+        "url": "",
+        "sizeBytes": null,
+        "sha256": "",
+        "signing": "Unsigned / not notarized (pending Apple Developer ID)",
+        "note": "Needs native Apple Silicon CI runner build and hands-on Mac check."
+      },
+      {
+        "id": "macos-intel",
+        "label": "Mac · Intel",
+        "detail": "macOS 14 Sonoma or later (x86_64)",
+        "actionLabel": "Download for Intel Mac",
+        "filename": "Vistle-0.2.1-Mac-Intel.dmg",
+        "architecture": "x86_64",
+        "status": "pending",
+        "published": false,
+        "url": "",
+        "sizeBytes": null,
+        "sha256": "",
+        "signing": "Unsigned / not notarized (pending Apple Developer ID)",
+        "note": "Needs native Intel Mac CI runner build and hands-on Mac check."
+      }
+    ]
+  },
+  "existingPreview": {
+    "label": "Current tester preview (Windows)",
+    "releaseTitle": "Vistle 0.2.0 Windows beta · Phrase check 2",
+    "filename": "VistleSetup-0.2.0-phrase-check-2.exe",
+    "architecture": "x64",
+    "url": "https://github.com/m-sannan/vistle/releases/download/phrase-check-2-preview/VistleSetup-0.2.0-phrase-check-2.exe",
+    "releasePageUrl": "https://github.com/m-sannan/vistle/releases/tag/phrase-check-2-preview",
+    "sha256": "b059c406e4814fca747ec07273064b515b697cef364db0102ca286132e9d973a",
+    "signing": "Unsigned",
+    "note": "Published preview for existing Windows testers while 0.2.1 Beta 1 is finalized."
+  }
+}

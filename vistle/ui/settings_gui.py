@@ -150,17 +150,29 @@ class SettingsWindow:
         if engine is None:
             return {"ok": False, "error": "Engine not attached"}
         enabled = len([p for p in self.config.phrases if p.enabled])
+        last_error = str(getattr(engine, "last_error", "") or "")
         if getattr(engine, "is_calibrating", False):
             state = "testing"
         elif engine.is_listening:
             state = "listening"
         elif getattr(engine, "_is_listening", False) and getattr(engine, "_is_paused", False):
             state = "paused"
-        elif getattr(engine, "last_error", None):
+        elif last_error:
             state = "error"
         else:
             state = "stopped"
-        result = {"ok": True, "state": state, "phrases": enabled, "platform": sys.platform}
+        err_low = last_error.lower()
+        perm_denied = bool(
+            state == "error"
+            and any(tok in err_low for tok in ("permission", "denied", "not authorized", "access"))
+        )
+        result = {
+            "ok": True,
+            "state": state,
+            "phrases": enabled,
+            "platform": sys.platform,
+            "permission_denied": perm_denied,
+        }
         if sys.platform == "darwin":
             try:
                 from vistle.hotkey import accessibility_trusted

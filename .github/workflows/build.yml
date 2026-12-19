@@ -166,15 +166,15 @@ jobs:
           }
           & $iscc @isccArgs packaging\windows\vistle.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
-          Copy-Item "dist\installer\VistleSetup-${{ steps.ver.outputs.version }}.exe" dist\release\
+          Copy-Item "dist\installer\Vistle-Setup-${{ steps.ver.outputs.version }}.exe" dist\release\
           if ($env:HAS_WIN_SIGNING -eq 'true') {
-            & $env:SIGNTOOL verify /pa /v "dist\release\VistleSetup-${{ steps.ver.outputs.version }}.exe"
+            & $env:SIGNTOOL verify /pa /v "dist\release\Vistle-Setup-${{ steps.ver.outputs.version }}.exe"
             if ($LASTEXITCODE -ne 0) { throw "installer signature check failed" }
           }
       - name: Silent install check
         shell: pwsh
         run: |
-          $setup = "dist\release\VistleSetup-${{ steps.ver.outputs.version }}.exe"
+          $setup = "dist\release\Vistle-Setup-${{ steps.ver.outputs.version }}.exe"
           $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -PassThru -Wait
           if ($p.ExitCode -ne 0) { throw "installer exit code $($p.ExitCode)" }
           $exe = Join-Path $env:LOCALAPPDATA "Programs\Vistle\Vistle.exe"

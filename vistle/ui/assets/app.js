@@ -329,7 +329,8 @@
     $('engine').hidden = name !== 'hub';
     $('progress').textContent = progress;
     $('progress').hidden = !progress;
-    $('privacy').hidden = ['test', 'teach', 'privacy', 'edit'].includes(name);
+    $('privacy').hidden = ['test', 'teach', 'privacy', 'about', 'edit'].includes(name);
+    if ($('about')) $('about').hidden = ['test', 'teach', 'privacy', 'about', 'edit'].includes(name);
     view.innerHTML = html;
     window.scrollTo(0, 0);
   }
@@ -367,14 +368,26 @@
     engineStatus = s;
     if (stage === 'hub') {
       const active = s.state === 'listening';
+      const uiState = s.permission_denied ? 'permission_denied' : s.state;
       const label = {
         listening: 'Listening',
-        testing: 'Testing',
+        testing: 'Testing (no keys pressed)',
         error: 'Mic unavailable',
+        permission_denied: 'Permission denied',
         paused: 'Paused for another app',
         stopped: 'Paused',
       };
-      $('state').textContent = label[s.state] || 'Idle';
+      const engEl = $('engine');
+      if (engEl) {
+        engEl.dataset.state = uiState || 'stopped';
+        if (!engEl.querySelector('.state-dot')) {
+          const dot = document.createElement('span');
+          dot.className = 'state-dot';
+          dot.setAttribute('aria-hidden', 'true');
+          engEl.prepend(dot);
+        }
+      }
+      $('state').textContent = label[uiState] || 'Idle';
       const b = document.querySelector('.pause');
       b.disabled = s.state === 'testing';
       b.innerHTML = active
@@ -387,7 +400,7 @@
           ? 'Listening for ' + n + (n === 1 ? ' phrase' : ' phrases')
           : !n
             ? 'No active shortcuts'
-            : label[s.state];
+            : label[uiState];
       $('ax').hidden = !isMac() || s.accessibility !== false;
     }
     if (stage === 'permissions' && $('allow1')) {
@@ -451,7 +464,13 @@
  <div class="pair"><label>What you say<input id="spoken" maxlength="60" value="${esc(draft.spoken)}"></label>
  <label>Keys Vistle presses<input id="hotkey" maxlength="80" autocomplete="off" spellcheck="false" value="${esc(draft.hotkey)}"></label></div>
  <div class="center" id="keyPreview"></div>
- <small>${draft.key === 'wispr' ? 'In Wispr Flow, set Hands-free to the same shortcut. ' : ''}Use a shortcut that already works. Type keys joined by + or press a key combination.</small></article>`,
+ <small>${
+   draft.key === 'wispr'
+     ? isMac()
+       ? 'Flow’s default Fn+Space cannot be sent reliably on Mac. In Wispr Flow → Settings → Shortcuts, map Hands-free to Control + Option + Space to match this shortcut. '
+       : 'In Wispr Flow, set Hands-free to the same shortcut. '
+     : ''
+ }Use a shortcut that already works. Type keys joined by + or press a key combination.</small></article>`,
       1,
       '<div class="line">' +
         button('back', first ? 'Back' : 'Cancel') +
@@ -970,6 +989,33 @@
     });
   }
   bind('privacy', privacy);
+  async function about() {
+    const from = stage;
+    let info = { version: '0.2.1', build: 'beta-1', display_version: '0.2.1 Beta 1', platform: PLATFORM };
+    if (api && typeof api.get_version === 'function') {
+      try {
+        const res = await api.get_version();
+        if (res?.ok) info = res;
+      } catch (_e) {}
+    }
+    const osName = info.platform === 'darwin' ? 'macOS' : info.platform === 'win32' ? 'Windows' : info.platform;
+    scene(
+      'about',
+      title('Vistle Beta', 'Local voice shortcuts for your desktop. Free and open source.') +
+        `<article><div><b>Version ${esc(info.display_version)}</b></div>
+<div>Vistle matches phrases you teach it and presses an existing keyboard shortcut. Matching runs locally and raw microphone audio is discarded after processing. Wispr Flow is separate software.</div>
+<details class="build-details"><summary>Build details</summary><dl><dt>Package version</dt><dd>${esc(info.version)}</dd><dt>Build ID</dt><dd>${esc(info.build)}</dd><dt>Platform</dt><dd>${esc(osName)}</dd></dl></details></article>`,
+      '',
+      primary('back', 'Back'),
+    );
+    bind('back', () => {
+      if (from === 'welcome') welcome();
+      else if (from === 'choose') choose();
+      else if (from === 'permissions') permissions();
+      else hub();
+    });
+  }
+  bind('about', about);
   async function boot() {
     if (api) return;
     api = window.pywebview.api;

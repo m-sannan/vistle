@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>document.documentElement.classList.add('js');</script>
     <title>Vistle Beta — Voice shortcuts for your desktop</title>
     <meta
       name="description"
@@ -28,17 +29,23 @@
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
 
+    <!-- Persistent thin scroll progress bar -->
+    <div class="progress-rail" aria-hidden="true">
+      <div class="progress-fill" id="scrollProgress"></div>
+    </div>
+
     <header class="site-header">
       <div class="wrap header-inner">
-        <a class="brand" href="#top">
+        <a class="brand" href="#hero">
           <img src="assets/vistle-mark.svg" alt="" width="28" height="28" />
           <span class="brand-name">Vistle</span>
           <span class="brand-beta">Beta</span>
         </a>
         <nav class="header-nav" aria-label="Primary">
-          <a class="nav-link" href="#how">How it works</a>
+          <a class="nav-link" href="#pipeline">How it works</a>
           <a class="nav-link" href="#privacy">Privacy</a>
-          <a class="nav-link" href="#downloads">Downloads</a>
+          <a class="nav-link" href="#try-it">Try it</a>
+          <a class="nav-pill" href="#downloads">Download</a>
           <a
             class="nav-link nav-github"
             href="https://github.com/m-sannan/vistle"
@@ -51,64 +58,256 @@
     </header>
 
     <main id="main">
-      <!-- HERO: Commanding centered typography + tactile phrase->keycap stage -->
-      <section id="top" class="hero wrap">
-        <p class="eyebrow">Vistle · Local voice shortcuts for Windows &amp; Mac</p>
-        <h1>Say the<br />shortcut.</h1>
-        <p class="lead">
-          Teach Vistle a short phrase and pick the keys it should press. Say
-          <span class="inline-phrase">“Hey Wispr”</span> to start dictation in Wispr Flow, or
-          <span class="inline-phrase">“Snap this”</span> to open your screenshot tool.
-        </p>
-
-        <div class="hero-actions">
-          <a id="heroPrimaryBtn" class="btn btn-primary btn-lg" href="#downloads"
-            >Download for Windows</a
-          >
-          <a id="heroSecondaryBtn" class="btn btn-secondary btn-lg" href="#downloads"
-            >See Mac options</a
-          >
-        </div>
-        <p class="micro">
-          Free and open source · Matched locally on your computer · Wispr Flow is separate software
-        </p>
-
-        <!-- Signature tactile interactive stage -->
-        <div class="trigger-stage" aria-label="Interactive phrase-to-shortcut example">
-          <div class="stage-meta">
-            <span class="stage-label">
-              <span class="stage-dot" id="stageDot" aria-hidden="true"></span>
-              <span id="stageStatus">Ready — click to preview</span>
-            </span>
-            <span class="example-badge">Example · no mic used</span>
+      <!-- 1. LAYERED PARALLAX HERO (Scrolltide patterns/layers.md) -->
+      <section id="hero" class="hero-stage" aria-label="Vistle Beta introduction">
+        <div class="hero-stage__pin">
+          <!-- Far decorative acoustic arcs -->
+          <div class="layer layer-arcs" data-layer="arcs" aria-hidden="true">
+            <svg viewBox="0 0 1440 900" fill="none" preserveAspectRatio="xMidYMid slice">
+              <circle cx="720" cy="450" r="240" stroke="currentColor" stroke-opacity="0.06" stroke-width="1" />
+              <circle cx="720" cy="450" r="390" stroke="currentColor" stroke-opacity="0.05" stroke-width="1" stroke-dasharray="4 8" />
+              <circle cx="720" cy="450" r="560" stroke="currentColor" stroke-opacity="0.04" stroke-width="1" />
+            </svg>
           </div>
 
-          <div class="stage-track">
-            <button
-              type="button"
-              id="replayDemo"
-              class="phrase-trigger"
-              aria-describedby="demoCaption"
-            >
-              <span class="trigger-wave" aria-hidden="true">
-                <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-              </span>
-              <span class="trigger-text">“Hey Wispr”</span>
-            </button>
+          <!-- Center copy layer -->
+          <div class="layer layer-copy" data-layer="copy">
+            <div class="wrap hero-copy-inner">
+              <div class="hero-telemetry">
+                <span class="telemetry-dot" aria-hidden="true"></span>
+                <span>LOCAL MATCH · 16 kHz RAM · 0 BYTES SENT</span>
+              </div>
+              <h1 id="heroTitle">Say the<br /><em>shortcut.</em></h1>
+              <p class="hero-sub">
+                Teach Vistle a phrase and choose the keys it should press. Say “Hey Wispr” to start
+                dictation in Wispr Flow—or “Snap this” to open your screenshot tool.
+              </p>
+              <div class="hero-actions">
+                <a id="heroPrimaryBtn" class="btn btn-primary btn-lg" href="#downloads"
+                  >Download for Windows</a
+                >
+                <a class="btn btn-secondary btn-lg" href="#pipeline">Scroll to see it work ↓</a>
+              </div>
+              <p class="hero-micro">
+                Free and open source · Windows 10/11 &amp; Mac (Apple Silicon) · Wispr Flow is separate software
+              </p>
+            </div>
+          </div>
 
-            <div class="signal-wire" aria-hidden="true">
-              <span class="wire-line"></span>
-              <span class="wire-arrow">→</span>
+          <!-- Near floating product window rising as you scroll -->
+          <div class="layer layer-window" data-layer="window">
+            <div class="hero-window-shell">
+              <div class="window-chrome" aria-hidden="true">
+                <span class="chrome-title">Vistle Beta — Trigger test (dry run)</span>
+                <span class="chrome-tag">Real app window</span>
+              </div>
+              <img
+                src="assets/sound-pass.png"
+                alt="Vistle desktop window showing a completed dry run for the phrase Hey Wispr with 3 of 3 heard and 0 false triggers."
+                width="980"
+                height="700"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. PINNED SELF-DRAWING SIGNAL PATH (Scrolltide patterns/drawn.md) -->
+      <section id="pipeline" class="film-stage" aria-labelledby="pipeline-title">
+        <div class="film-stage__pin">
+          <div class="wrap film-inner">
+            <div class="film-top">
+              <div>
+                <p class="kicker">The local pipeline</p>
+                <h2 id="pipeline-title">From phrase to keypress.<br />Never leaves your machine.</h2>
+              </div>
+              <div class="film-readout" aria-live="off">
+                <span class="readout-item">
+                  <strong id="mfccCounter">0</strong>
+                  <span>MFCC dims</span>
+                </span>
+                <span class="readout-item">
+                  <strong>0</strong>
+                  <span>bytes sent</span>
+                </span>
+                <span class="readout-item">
+                  <strong id="stepCounter">01 / 04</strong>
+                  <span>stage</span>
+                </span>
+              </div>
             </div>
 
-            <div id="demoKeycaps" class="stage-keys" aria-label="Shortcut keys pressed">
+            <!-- Self-drawing SVG path -->
+            <div class="film-canvas">
+              <svg
+                class="signal-svg"
+                viewBox="0 0 1200 320"
+                role="img"
+                aria-label="Four-stage acoustic path: Speak, Segment, Match locally, Press shortcut."
+              >
+                <!-- Subtle ghost track -->
+                <g fill="none" stroke="#1C1A17" stroke-opacity="0.11" stroke-width="2" stroke-dasharray="4 8">
+                  <path d="M 80 180 C 160 70, 240 280, 340 165" />
+                  <path d="M 340 165 C 440 70, 520 70, 620 165" />
+                  <path d="M 620 165 C 720 265, 800 265, 900 165" />
+                  <path d="M 900 165 L 1110 165" />
+                </g>
+
+                <!-- Node anchors -->
+                <g class="pipeline-nodes">
+                  <circle cx="80" cy="180" r="8" />
+                  <circle cx="340" cy="165" r="8" />
+                  <circle cx="620" cy="165" r="8" />
+                  <circle cx="900" cy="165" r="8" />
+                  <circle cx="1110" cy="165" r="10" />
+                </g>
+
+                <!-- Active drawn legs -->
+                <g class="drawn-legs" fill="none" stroke-width="4" stroke-linecap="round">
+                  <path
+                    pathLength="1"
+                    stroke-dasharray="1 1"
+                    stroke-dashoffset="1"
+                    stroke="#E67435"
+                    d="M 80 180 C 160 70, 240 280, 340 165"
+                  />
+                  <path
+                    pathLength="1"
+                    stroke-dasharray="1 1"
+                    stroke-dashoffset="1"
+                    stroke="#E67435"
+                    d="M 340 165 C 440 70, 520 70, 620 165"
+                  />
+                  <path
+                    pathLength="1"
+                    stroke-dasharray="1 1"
+                    stroke-dashoffset="1"
+                    stroke="#1C1A17"
+                    d="M 620 165 C 720 265, 800 265, 900 165"
+                  />
+                  <path
+                    pathLength="1"
+                    stroke-dasharray="1 1"
+                    stroke-dashoffset="1"
+                    stroke="#227453"
+                    d="M 900 165 L 1110 165"
+                  />
+                </g>
+
+                <!-- Moving rider marker -->
+                <g id="pathRider" transform="translate(80 180)">
+                  <circle r="18" fill="#E67435" opacity="0.18" />
+                  <circle r="7" fill="#E67435" stroke="#F6F3EE" stroke-width="2.5" />
+                </g>
+
+                <!-- Stage labels along the SVG -->
+                <g class="svg-labels" font-family="Inter, sans-serif" font-size="13" font-weight="600" fill="#5F5951">
+                  <text x="80" y="228" text-anchor="middle">01 · SPEAK</text>
+                  <text x="340" y="213" text-anchor="middle">02 · SEGMENT</text>
+                  <text x="620" y="213" text-anchor="middle">03 · MATCH</text>
+                  <text x="900" y="213" text-anchor="middle">04 · VERIFY</text>
+                  <text x="1110" y="213" text-anchor="middle" fill="#227453">KEYS</text>
+                </g>
+              </svg>
+
+              <!-- Synchronized keycaps firing at leg 4 -->
+              <div class="film-output" id="filmOutput">
+                <div class="film-caption" aria-live="polite">
+                  <span class="caption-index" id="filmStepIndex">01</span>
+                  <div>
+                    <h3 id="filmStepTitle">Speak your phrase</h3>
+                    <p id="filmStepBody">
+                      Audio enters a volatile memory buffer in 32 ms chunks. Nothing is written to
+                      disk or sent over the network.
+                    </p>
+                  </div>
+                </div>
+                <div class="film-keycaps" id="filmKeycaps" aria-label="Resulting shortcut keys">
+                  <kbd class="keycap-md">Ctrl</kbd>
+                  <kbd class="keycap-md">Win</kbd>
+                  <kbd class="keycap-md">Space</kbd>
+                </div>
+              </div>
+
+              <!-- Progress pill indicators -->
+              <div class="step-bars" aria-hidden="true">
+                <i class="is-active"></i>
+                <i></i>
+                <i></i>
+                <i></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Seamless dark-ink apron climbing at end of pinned stage -->
+          <div class="film-apron" id="filmApron" aria-hidden="true"></div>
+        </div>
+      </section>
+
+      <!-- 3. DARK TINTED INK PRIVACY MANIFESTO -->
+      <section id="privacy" class="ink-section" aria-labelledby="privacy-heading">
+        <div class="wrap ink-grid">
+          <div data-reveal style="--i: 0">
+            <p class="kicker kicker-light">Local by design</p>
+            <h2 id="privacy-heading">Audio stays in memory.<br />Then it’s <em>gone.</em></h2>
+          </div>
+          <div class="ink-copy" data-reveal style="--i: 1">
+            <p>
+              While listening is on, Vistle checks sounds directly on your computer. It keeps only
+              the small numerical sound patterns from your three takes—and discards raw microphone
+              audio right after processing.
+            </p>
+            <p>
+              There is no account, no telemetry and no internet connection required for matching.
+              Pause listening anytime from the tray or menu bar. Apps you trigger—like Wispr
+              Flow—follow their own privacy policies.
+            </p>
+            <ul class="manifesto-facts" aria-label="Privacy guarantees">
+              <li><span>0</span> telemetry events</li>
+              <li><span>0</span> recordings saved</li>
+              <li><span>3</span> quick takes to train</li>
+              <li><span>MIT</span> open source</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. INTERACTIVE PLAYGROUND + REAL APP CAPTURE -->
+      <section id="try-it" class="section wrap" aria-labelledby="try-heading">
+        <div class="section-head" data-reveal style="--i: 0">
+          <p class="kicker">Try the interaction</p>
+          <h2 id="try-heading">Click a phrase.<br />Watch the keys fire.</h2>
+          <p class="section-sub">
+            Browser-only example using no microphone. Switch between real app screenshots below to
+            see how Vistle tests your trigger and ignores soundalikes.
+          </p>
+        </div>
+
+        <div class="trigger-card" data-reveal style="--i: 1">
+          <div class="trigger-top">
+            <span class="trigger-state">
+              <span class="state-dot" aria-hidden="true"></span>
+              <span id="stageStatus">Ready — click to preview</span>
+            </span>
+            <span class="example-chip">Example · no mic used</span>
+          </div>
+
+          <div class="trigger-row">
+            <button type="button" id="replayDemo" class="phrase-btn" aria-describedby="demoCaption">
+              <span class="trigger-wave" aria-hidden="true">
+                <i></i><i></i><i></i><i></i><i></i><i></i>
+              </span>
+              <span class="trigger-label">“Hey Wispr”</span>
+            </button>
+            <span class="row-arrow" aria-hidden="true">→</span>
+            <div id="demoKeycaps" class="keycap-group">
               <kbd class="keycap-lg">Ctrl</kbd>
               <kbd class="keycap-lg">Win</kbd>
               <kbd class="keycap-lg">Space</kbd>
             </div>
           </div>
 
-          <div class="stage-presets" role="group" aria-label="Switch example phrase">
+          <div class="preset-row" role="group" aria-label="Choose example phrase">
             <button type="button" class="preset-chip" data-preset="wispr" aria-pressed="true">
               “Hey Wispr” → Dictation
             </button>
@@ -120,14 +319,13 @@
             </button>
           </div>
           <p id="demoCaption" class="sr-only">
-            Interactive browser-only example showing a spoken phrase pressing a keyboard shortcut.
-            Does not access your microphone.
+            Browser-only example showing a spoken phrase pressing a keyboard shortcut. Does not
+            access your microphone.
           </p>
         </div>
 
-        <!-- Full-width real product capture showcase -->
-        <figure class="showcase">
-          <div class="showcase-controls">
+        <div class="shot-showcase" data-reveal style="--i: 2">
+          <div class="shot-bar">
             <div class="seg-control" role="group" aria-label="Preview real app screenshot">
               <button type="button" class="seg-btn" data-shot="pass" aria-pressed="true">
                 Matched (3/3)
@@ -136,108 +334,38 @@
                 Ignore soundalike
               </button>
             </div>
-            <span class="showcase-note">Real Vistle window · Test mode (no keys pressed)</span>
+            <span class="shot-note">Real Vistle window · Test mode presses no keys</span>
           </div>
-
-          <div class="showcase-frame">
-            <div class="showcase-chrome" aria-hidden="true">
-              <span class="chrome-title">Vistle — Dry run</span>
-              <span class="chrome-tag">Example</span>
-            </div>
+          <div class="shot-frame">
             <img
               id="heroShot"
               src="assets/sound-pass.png"
-              alt="Vistle desktop window showing a completed dry run for the phrase Hey Wispr with 3 of 3 heard and 0 false triggers."
+              alt="Vistle desktop window showing a completed dry run for Hey Wispr with 3 of 3 heard and 0 false triggers."
               width="980"
               height="700"
             />
           </div>
-        </figure>
-      </section>
-
-      <!-- HOW IT WORKS: Crisp horizontal hairline sequence -->
-      <section id="how" class="section wrap" aria-labelledby="setup-heading">
-        <div class="section-head">
-          <p class="section-kicker">How it works</p>
-          <h2 id="setup-heading">Teach it once.</h2>
-          <p class="section-sub">
-            No accounts, no cloud training, no giant model downloads. Runs quietly in your tray or
-            menu bar.
-          </p>
-        </div>
-
-        <ol class="steps-grid">
-          <li>
-            <span class="step-num" aria-hidden="true">01</span>
-            <h3>Choose the keys.</h3>
-            <p>
-              Pick a preset or enter any shortcut that already works on your computer. On Mac, map
-              Wispr Flow’s Hands-free shortcut to <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>Space</kbd>.
-            </p>
-          </li>
-          <li>
-            <span class="step-num" aria-hidden="true">02</span>
-            <h3>Say your phrase three times.</h3>
-            <p>
-              Vistle learns how you say it and keeps only a small numerical sound pattern on your
-              computer—never the audio clip.
-            </p>
-          </li>
-          <li>
-            <span class="step-num" aria-hidden="true">03</span>
-            <h3>Test without firing keys.</h3>
-            <p>
-              Dry-run your phrase in Test mode. If a similar word wakes it up, teach Vistle to
-              ignore that soundalike locally.
-            </p>
-          </li>
-        </ol>
-      </section>
-
-      <!-- DARK EDITORIAL PRIVACY BAND: Bold contrast break -->
-      <section id="privacy" class="ink-band" aria-labelledby="privacy-heading">
-        <div class="wrap ink-inner">
-          <div class="ink-lead">
-            <p class="section-kicker kicker-light">Local by design</p>
-            <h2 id="privacy-heading">Audio stays in memory.<br />Then it’s gone.</h2>
-          </div>
-          <div class="ink-body">
-            <p>
-              While listening is on, Vistle checks sounds directly on your computer. It keeps only
-              the numerical sound patterns you teach it and discards raw microphone audio right
-              after processing.
-            </p>
-            <p>
-              There is no account, no telemetry and no internet connection needed for matching.
-              Pause listening anytime from the tray or menu bar. Apps you trigger—like Wispr
-              Flow—follow their own privacy policies.
-            </p>
-            <ul class="fact-row" aria-label="Privacy facts">
-              <li>Zero telemetry</li>
-              <li>No audio saved to disk</li>
-              <li>No account required</li>
-              <li>Open source (MIT)</li>
-            </ul>
-          </div>
         </div>
       </section>
 
-      <!-- DOWNLOADS: Release-aware manifest -->
+      <!-- 5. FOCUSED DOWNLOADS (Windows + Apple Silicon primary, Intel subtle) -->
       <section id="downloads" class="section wrap" aria-labelledby="downloads-heading">
-        <div class="section-head downloads-head">
+        <div class="downloads-header" data-reveal style="--i: 0">
           <div>
-            <p class="section-kicker">Beta release</p>
+            <p class="kicker">Release 0.2.1 Beta 1</p>
             <h2 id="downloads-heading">Get Vistle Beta</h2>
           </div>
-          <p id="releaseSummary" class="section-sub">Checking verified builds…</p>
+          <p id="releaseSummary" class="section-sub">Loading verified release builds…</p>
         </div>
 
-        <div id="platformList" class="download-table" aria-live="polite"></div>
+        <div id="primaryPlatforms" class="dl-grid" data-reveal style="--i: 1" aria-live="polite"></div>
 
-        <div class="downloads-footnotes">
+        <div id="secondaryPlatform" class="intel-footnote" data-reveal style="--i: 2" hidden></div>
+
+        <div class="dl-notes" data-reveal style="--i: 3">
           <p class="mac-help">
-            <strong>Which Mac do I have?</strong> Open the Apple menu → <em>About This Mac</em> and
-            check <em>Chip</em> (Apple Silicon) or <em>Processor</em> (Intel).
+            <strong>Which Mac do I have?</strong> Apple menu → <em>About This Mac</em> → check
+            <em>Chip</em> (Apple Silicon: M1–M4) or <em>Processor</em> (Intel).
           </p>
           <div class="mobile-share">
             <span class="muted">On your phone?</span>
@@ -248,44 +376,45 @@
           </div>
         </div>
 
-        <div id="existingPreviewBox" class="preview-strip" hidden></div>
+        <div id="existingPreviewBox" class="preview-strip" data-reveal style="--i: 3" hidden></div>
       </section>
 
-      <!-- FAQ -->
-      <section class="section wrap faq-section" aria-labelledby="faq-heading">
+      <!-- 6. FAQ -->
+      <section class="section wrap" aria-labelledby="faq-heading">
         <div class="faq-layout">
-          <div class="faq-intro">
-            <p class="section-kicker">FAQ</p>
+          <div data-reveal style="--i: 0">
+            <p class="kicker">FAQ</p>
             <h2 id="faq-heading">Straight answers.</h2>
           </div>
-          <div class="faq-list">
+          <div class="faq-list" data-reveal style="--i: 1">
             <details>
               <summary>What if it hears the wrong words?</summary>
               <p>
                 Similar phrases can sound alike—testers have reported “Hey Sister” and “Hey Vista”
                 occasionally waking “Hey Wispr”. Open <strong>Test</strong> on your saved shortcut
-                and say the troublesome phrase in the last five seconds. If it triggers, choose
-                <strong>Ignore soundalike</strong> to save a local pattern after you confirm.
+                and try the troublesome phrase in the last five seconds. If it triggers, choose
+                <strong>Ignore soundalike</strong> to save a local pattern after confirmation.
               </p>
             </details>
             <details>
               <summary>Does Vistle type what I say?</summary>
               <p>
                 No. Vistle presses the keys that start your dictation app, and that app handles
-                transcription. For the “Hey Wispr” example, install Wispr Flow separately and match
-                its shortcut in Vistle.
+                transcription. For “Hey Wispr”, install Wispr Flow separately and match its shortcut
+                in Vistle (on Mac, set Flow’s Hands-free shortcut to
+                <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>Space</kbd>).
               </p>
             </details>
             <details>
-              <summary>Why do Windows or macOS show a security warning?</summary>
+              <summary>Why do Windows or macOS warn about an unsigned app?</summary>
               <p>
-                Early beta builds are unsigned while code-signing certificates are pending. Every
-                published download lists its exact signing status and SHA-256 checksum right beside
-                it so you can verify the file before running it.
+                Beta builds are currently unsigned while code-signing certificates are pending.
+                Every download lists its exact signing state and SHA-256 checksum right beside it so
+                you can verify the file before running it.
               </p>
             </details>
             <details>
-              <summary>What is stored on my computer?</summary>
+              <summary>What stays on my computer?</summary>
               <p>
                 Only your phrase text, shortcut settings, local numerical voice templates (plus up
                 to 12 confirmed soundalike patterns per shortcut) and diagnostic text logs. No raw
@@ -296,19 +425,19 @@
         </div>
       </section>
 
-      <!-- FEEDBACK -->
-      <section id="feedback" class="section wrap feedback-section" aria-labelledby="feedback-heading">
+      <!-- 7. NO-ACCOUNT BETA FEEDBACK -->
+      <section id="feedback" class="section wrap" aria-labelledby="feedback-heading">
         <div class="feedback-layout">
-          <div class="feedback-intro">
-            <p class="section-kicker">Beta testing</p>
+          <div data-reveal style="--i: 0">
+            <p class="kicker">Beta testing</p>
             <h2 id="feedback-heading">Help shape the beta.</h2>
             <p class="section-sub">
-              Did it miss your phrase, or wake up on something else? Share which microphone you used
-              and what happened—no audio recordings or account required.
+              Did it miss your phrase, or wake up on something else? Tell us which mic you used—no
+              recordings or account required.
             </p>
           </div>
 
-          <form id="feedbackForm" class="feedback-form" novalidate>
+          <form id="feedbackForm" class="feedback-form" data-reveal style="--i: 1" novalidate>
             <div class="form-row">
               <label>
                 Operating system
@@ -321,7 +450,7 @@
               </label>
               <label>
                 Build (from About)
-                <input id="fbBuild" type="text" placeholder="e.g. 0.2.1 Beta 1 or phrase-check-2" />
+                <input id="fbBuild" type="text" placeholder="e.g. 0.2.1 Beta 1" />
               </label>
             </div>
             <div class="form-row">
@@ -386,15 +515,16 @@
             >Privacy</a
           >
           <a
-            href="https://github.com/m-sannan/vistle/releases"
+            href="https://github.com/m-sannan/vistle/releases/tag/v0.2.1"
             target="_blank"
             rel="noopener noreferrer"
-            >Releases</a
+            >Release v0.2.1</a
           >
         </div>
       </div>
     </footer>
 
+    <script src="scroll-engine.js" defer></script>
     <script src="app.js" defer></script>
   </body>
 </html>

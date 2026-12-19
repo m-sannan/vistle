@@ -3,42 +3,107 @@
 
   const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
   const isWindows = /Win/i.test(navigator.platform || navigator.userAgent || '');
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Signature Example interaction (purely visual, never touches microphone)
+  // Interactive phrase-to-shortcut stage (browser-only example; zero mic access)
+  const PRESETS = {
+    wispr: {
+      phrase: '“Hey Wispr”',
+      keys: isMac ? ['⌃', '⌥', 'Space'] : ['Ctrl', 'Win', 'Space'],
+      action: 'Dictation shortcut pressed',
+    },
+    snap: {
+      phrase: '“Snap this”',
+      keys: isMac ? ['⌘', '⇧', '5'] : ['Win', 'Shift', 'S'],
+      action: 'Screenshot shortcut pressed',
+    },
+    find: {
+      phrase: '“Find it”',
+      keys: isMac ? ['⌘', 'Space'] : ['Alt', 'Space'],
+      action: 'Launcher shortcut pressed',
+    },
+  };
+
+  const stageEl = document.querySelector('.trigger-stage');
+  const stageStatus = document.getElementById('stageStatus');
   const demoBtn = document.getElementById('replayDemo');
+  const demoText = demoBtn?.querySelector('.trigger-text');
   const demoCaps = document.getElementById('demoKeycaps');
-  const heroShot = document.getElementById('heroShot');
 
-  if (demoCaps && isMac) {
-    demoCaps.innerHTML = '<kbd>⌃</kbd><kbd>⌥</kbd><kbd>Space</kbd>';
+  let activePreset = 'wispr';
+  let timers = [];
+
+  function clearTimers() {
+    timers.forEach(clearTimeout);
+    timers = [];
   }
 
-  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let demoTimer = null;
+  function renderPreset(key) {
+    const p = PRESETS[key] || PRESETS.wispr;
+    activePreset = key;
+    if (demoText) demoText.textContent = p.phrase;
+    if (demoCaps) {
+      demoCaps.replaceChildren();
+      p.keys.forEach((label) => {
+        const kbd = document.createElement('kbd');
+        kbd.className = 'keycap-lg';
+        kbd.textContent = label;
+        demoCaps.appendChild(kbd);
+      });
+    }
+    if (stageEl) stageEl.classList.remove('is-listening', 'is-matched');
+    if (stageStatus) stageStatus.textContent = 'Ready — click to preview';
+    document.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.preset === key));
+    });
+  }
 
   function playExample() {
-    if (!demoBtn || !demoCaps) return;
-    clearTimeout(demoTimer);
-    demoBtn.classList.remove('matched');
-    demoCaps.classList.remove('flash');
+    if (!stageEl || !demoCaps) return;
+    clearTimers();
+    const p = PRESETS[activePreset] || PRESETS.wispr;
+    const caps = Array.from(demoCaps.querySelectorAll('kbd'));
+
+    stageEl.classList.remove('is-listening', 'is-matched');
+    caps.forEach((k) => k.classList.remove('is-pressed'));
+
     if (prefersReduced) {
-      demoBtn.classList.add('matched');
-      demoCaps.classList.add('flash');
+      stageEl.classList.add('is-matched');
+      caps.forEach((k) => k.classList.add('is-pressed'));
+      if (stageStatus) stageStatus.textContent = `Matched · ${p.action}`;
       return;
     }
-    demoBtn.classList.add('listening');
-    demoTimer = setTimeout(() => {
-      demoBtn.classList.remove('listening');
-      demoBtn.classList.add('matched');
-      demoCaps.classList.add('flash');
-    }, 650);
+
+    stageEl.classList.add('is-listening');
+    if (stageStatus) stageStatus.textContent = `Listening for ${p.phrase}…`;
+
+    timers.push(
+      setTimeout(() => {
+        stageEl.classList.remove('is-listening');
+        stageEl.classList.add('is-matched');
+        if (stageStatus) stageStatus.textContent = `Matched · ${p.action}`;
+        caps.forEach((cap, idx) => {
+          timers.push(
+            setTimeout(() => cap.classList.add('is-pressed'), idx * 80),
+          );
+        });
+      }, 620),
+    );
   }
 
-  if (demoBtn) {
-    demoBtn.addEventListener('click', playExample);
-  }
+  renderPreset('wispr');
 
-  // Screenshot state toggle
+  if (demoBtn) demoBtn.addEventListener('click', playExample);
+  document.querySelectorAll('[data-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      clearTimers();
+      renderPreset(btn.dataset.preset);
+      playExample();
+    });
+  });
+
+  // Real screenshot switcher
+  const heroShot = document.getElementById('heroShot');
   document.querySelectorAll('[data-shot]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const mode = btn.dataset.shot;
@@ -93,23 +158,23 @@
   function renderManifest(data) {
     const rel = data.targetRelease;
     if (releaseSummary) {
-      releaseSummary.textContent = `${data.product} · Target ${rel.displayVersion}. Downloads appear here once each build is published and verified with a matching SHA-256 checksum.`;
+      releaseSummary.textContent = `${data.product} · Target ${rel.displayVersion}. Downloads activate only once each build is published with a matching SHA-256 checksum.`;
     }
 
     if (platformList && Array.isArray(rel.platforms)) {
       platformList.replaceChildren();
-      // Suggest platform order gently without ever guessing Mac CPU.
       const ordered = [...rel.platforms];
       if (isMac) {
-        ordered.sort((a, b) => (a.id.startsWith('macos') ? -1 : 1) - (b.id.startsWith('macos') ? -1 : 1));
+        ordered.sort(
+          (a, b) => (a.id.startsWith('macos') ? -1 : 1) - (b.id.startsWith('macos') ? -1 : 1),
+        );
       }
 
       ordered.forEach((p) => {
         const row = el('div', 'dl-row');
         const info = el('div');
 
-        const title = el('div', 'dl-title', p.label);
-        info.appendChild(title);
+        info.appendChild(el('div', 'dl-title', p.label));
         info.appendChild(el('p', 'dl-detail', p.detail));
 
         const metaParts = [p.filename, p.architecture, p.signing];
@@ -118,8 +183,7 @@
         info.appendChild(el('p', 'dl-meta', metaParts.filter(Boolean).join(' · ')));
 
         if (isVerifiedAsset(p)) {
-          const hashLine = el('p', 'dl-meta dl-hash', `SHA-256: ${p.sha256}`);
-          info.appendChild(hashLine);
+          info.appendChild(el('p', 'dl-meta dl-hash', `SHA-256: ${p.sha256}`));
         } else if (p.note) {
           info.appendChild(el('p', 'dl-meta', p.note));
         }
@@ -174,7 +238,7 @@
       dl.rel = 'noopener noreferrer';
       actions.appendChild(dl);
 
-      const relLink = el('a', 'nav-link', 'Release notes');
+      const relLink = el('a', 'nav-link', 'Release notes ↗');
       relLink.href = prev.releasePageUrl;
       relLink.target = '_blank';
       relLink.rel = 'noopener noreferrer';
@@ -198,7 +262,7 @@
       }
     });
 
-  // Copy desktop page link (helpful for mobile visitors)
+  // Copy desktop link (for mobile visitors)
   const copyPageBtn = document.getElementById('copyPageLink');
   const copyPageStatus = document.getElementById('copyPageStatus');
   if (copyPageBtn && copyPageStatus) {
@@ -226,7 +290,7 @@
       const note = document.getElementById('fbNote').value.trim() || 'none';
 
       const text = [
-        `Vistle Beta Feedback`,
+        'Vistle Beta Feedback',
         `OS: ${os}`,
         `Build: ${build}`,
         `Microphone: ${mic}`,

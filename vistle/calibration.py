@@ -33,7 +33,8 @@ import numpy as np
 
 from vistle.config import PhraseConfig, VistleConfig
 from vistle.mfcc import MfccExtractor
-from vistle.spotter import evaluate as spot_phrase
+from vistle.spotter import evaluate as spot_phrase, resembles_ignored
+from functools import partial
 from vistle.template_store import TemplateStore
 from vistle.vad import VoiceActivityDetector
 
@@ -193,7 +194,7 @@ class CalibrationSession:
         self.hits = 0
         self.false_triggers = 0
         self.attempts: List[Attempt] = []
-        self._queries = []          # (phase, mfcc) kept in memory for re-scoring only
+        self._queries = []          # (phase, mfcc) for rescoring or explicit soundalike training
         self.last_event: Optional[str] = None
         self.last_distance: Optional[float] = None
         self._event_seq = 0
@@ -594,9 +595,11 @@ class CalibrationController:
                     "Vistle is paused while your app has the microphone. Finish dictating, then test again.",
                     "Paused for your app")
             try:
+                bank, self._ignored = ((templates, []) if self._draft else TemplateStore.load_bank(phrase.id))
                 session = self._session_factory(
-                    templates if self._draft else TemplateStore.load(phrase.id) or [],
+                    bank or [],
                     phrase.threshold, phrase.phrase or phrase.name,
+                    **({"spot": partial(spot_phrase, ignored=self._ignored)} if self._ignored else {}),
                     **({"target_hits": 1, "target_window_s": 10, "quiet_window_s": 1.5}
                        if self._draft else {}))
             except ValueError as e:
@@ -780,6 +783,37 @@ class CalibrationController:
 
     # ---- results ----
 
+    def update_soundalikes(self, phrase_id, reset=False):
+        """Persist only the false matches from a completed, confirmed dry run."""
+        with self._lock:
+            session, result = self._session, self._result
+            if (self._active or not session or not result or self._draft or
+                    self._phrase.id != phrase_id or result.status in (STATUS_CANCELLED, STATUS_ERROR)):
+                return {"ok": False, "error": "Test the saved trigger first."}
+            bank, previous = TemplateStore.load_bank(phrase_id)
+            if (not bank or len(bank) != len(session.templates) or
+                    any(not np.array_equal(a, b) for a, b in zip(bank, session.templates))):
+                return {"ok": False, "error": "The recordings changed. Test again."}
+            examples = []
+            if not reset:
+                if not result.false_triggers or result.hits < result.target_hits:
+                    return {"ok": False, "error": "Complete all three matches first."}
+                targets = [q for phase, q in session._queries if phase == PHASE_TARGET]
+                for (phase, q), attempt in zip(session._queries, session.attempts):
+                    if phase == PHASE_QUIET and attempt.accepted:
+                        if (not resembles_ignored(q, bank, [q]) or
+                                any(resembles_ignored(t, bank, [q]) for t in targets)):
+                            return {"ok": False, "error": "Too close to your wake phrase. Try a clearer example."}
+                        examples.append(q)
+                if not examples:
+                    return {"ok": False, "error": "No soundalike heard."}
+                examples = (previous + examples)[-12:]
+            TemplateStore.save(phrase_id, bank, ignored=examples)
+            self._result = None
+        if self.on_config_changed:
+            self.on_config_changed()
+        return {"ok": True, "count": len(examples)}
+
     def apply_recommendation(self) -> dict:
         """Save the recommended threshold for the tested trigger and reload the engine."""
         with self._lock:
@@ -814,6 +848,8 @@ class CalibrationController:
             "result": self._result.to_dict() if self._result is not None else None,
             "error": self._error,
         }
+        if out["result"] and not self._draft:
+            out["result"]["ignored_count"] = len(getattr(self, "_ignored", ()))
         if not ok and self._error:
             out["error"] = self._error
         return out

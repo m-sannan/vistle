@@ -1,22 +1,33 @@
 # AGENT HANDOFF & ARCHITECTURAL SPECIFICATION — VISTLE
 
 > **Target Audience:** Principal AI Engineer / Code Reviewer Agent / Systems Auditor  
-> **Date:** November 2026  
-> **Current Version:** v0.3.0  
+> **Current build** 0.2.0, phrase-check-2 (Windows beta candidate)
 > **Repository:** Vistle (formerly Whistle)
 
 ---
 
+## Start here for the Windows beta
+
+- Continue on main, based on 4a256c1. The owner wants to prioritize beta feedback over further tuning. Keep the current sensitivity. The older sections below are historical design notes. Check the build in vistle/__init__.py and verify publication with GitHub Releases.
+- Windows installer VistleSetup-0.2.0-phrase-check-2.exe is unsigned. SHA256 b059c406e4814fca747ec07273064b515b697cef364db0102ca286132e9d973a. The packaged app passed --selftest. Use the tested installer for the Windows preview. A main push runs CI. A v-prefixed tag triggers automatic release publication. Use phrase-check-2-preview for the draft.
+- Owner installed this build. Normal, fast and quiet “Hey Wispr” each worked. “Hey Sister” and “Hey Vista” still activated it. Previous build also confused Winter, Mister and Whisperer. Retest these on real voices. Upgrade persistence and startup after reboot worked in earlier testing. Mac needs hands-on verification.
+- The spotter now checks short sections in both directions after either whole-phrase match, using 40 aligned frames of static features. It checks local similarity drops and timing drift. It does not read the phrase text. A text blacklist cannot fix acoustic confusion.
+- Saved Test collects false matches in the last five seconds after three hits. Ignore soundalike confirms the batch. CalibrationController.update_soundalikes rejects ambiguous batches and keeps the last 12 ignored MFCC examples per trigger. TemplateStore.load_bank supports old saves. Engine and calibration share the veto in spotter.resembles_ignored (similarity at least 0.65 and more than 0.08 above the closest positive). Forget soundalikes or re-record to clear. No passive learning.
+- Synthetic checks kept 144/152 positives, including all previous successes. The eight 5 dB white noise cases still missed. In a separate local six-take synthetic check, false accepts fell from 6 to 1 for Whisperer and 3 to 2 for Winter. Mister stayed at 1. These are development checks, not estimates of real-world accuracy.
+- Next test the two reported confusions together before and after Ignore, then repeat positive tests. Collect counts and conditions, without audio. If recurring across testers, evaluate an optional offline word verifier on candidate matches only. Compare misses, latency and package size before adopting it. Avoid global threshold changes without real-voice evidence.
+- Approved option A uses a white whistle with external sound marks on black. Keep assets/brand/vistle-mark.svg, packaged icons, tray and UI in sync. The header uses the app icon.
+- Run all seven test_*.py scripts with Python 3.12, Edge and eSpeak NG on Windows. Check the matching GitHub Actions run before publishing. See packaging/WINDOWS_BETA.md for tester notes.
+
 ## 1. Executive Summary & Product Thesis
 
-**Vistle** is a 100% on-device, zero-latency desktop voice trigger utility. It enables users to activate desktop productivity tools hands-free using custom spoken wake phrases.
+**Vistle** is a local desktop voice trigger utility. It enables users to activate desktop productivity tools hands-free using custom spoken wake phrases.
 
 - **Primary Flagship Integration:** Wispr Flow (`Ctrl + Win + Space` or custom key chord).
 - **Secondary Multi-App Targets:** ChatGPT Desktop Voice Mode (`Ctrl + Shift + V`), PowerToys Run (`Alt + Space`), Windows Snipping Tool (`Win + Shift + S`), and custom global shell macros.
 - **Privacy Constraints (Non-Negotiable):**
   1. No audio waveforms are ever written to disk or transmitted across network interfaces.
   2. Audio data exists solely as transient floating-point buffers in volatile RAM during sliding window inspection.
-  3. Enrolled voice templates are stored purely as non-invertible numerical Mel-Frequency Cepstral Coefficient (MFCC) matrices.
+  3. Enrolled voice templates are stored purely as numerical Mel-Frequency Cepstral Coefficient (MFCC) matrices.
 
 ---
 
@@ -122,7 +133,7 @@ python test_harness.py
 
 2. **Cadence (do not put the 0.50× length gate back):**
    - People enroll slowly. Refusing anything under half that length is why the phrase only hit when spoken slowly.
-   - `vistle/spotter.py` keeps the saved templates and the saved threshold. Fast and slow takes are compared on the enrollment clock, so the same phrase matches at either speed. A different phrase still misses. The slow raw-match path is unchanged.
+   - `vistle/spotter.py` keeps the saved templates and the saved threshold. Fast and slow takes are compared on the enrollment clock, so the same phrase matches at either speed. Similar phrases can still match. See current safeguards above.
    - Do not replace this with openWakeWord for custom phrases. That trainer writes audio and needs a fixed vocabulary. DTW stays the few-shot path.
 
 3. **macOS Target Porting:**

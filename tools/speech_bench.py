@@ -56,7 +56,8 @@ REF_LEVEL = 0.05
 MIC_FLOOR = 0.0005
 ESPEAK_WPM = 175
 
-NEAR_MISSES = ["hey sister", "pay wiser", "hey Siri", "hey whiskers", "hey vista"]
+NEAR_MISSES = ["hey sister", "pay wiser", "hey Siri", "hey whiskers", "hey vista",
+               "wispr", "okay wispr", "sister", "hey wiser"]
 # espeak-ng says "wispr" and "whisper" with the same phonemes (w'Isp3), and so do
 # most people. It is reported on its own line and not counted as a near miss.
 HOMOPHONES = ["hey whisper"]

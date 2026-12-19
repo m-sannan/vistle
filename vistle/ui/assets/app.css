@@ -83,6 +83,13 @@ button:disabled {
   font-weight: 650;
   letter-spacing: -0.8px;
 }
+#vhome .brand .badge {
+  display: block;
+  width: 34px;
+  height: 34px;
+  border-radius: 0;
+  background: transparent;
+}
 #vhome .badge {
   width: 34px;
   height: 34px;

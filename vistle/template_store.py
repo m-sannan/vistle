@@ -11,7 +11,7 @@ class TemplateStore:
     Strict privacy: only feature matrices are persisted; raw audio is NEVER saved.
     """
     @staticmethod
-    def save(phrase_id: str, sample_mfccs: List[np.ndarray]):
+    def save(phrase_id: str, sample_mfccs: List[np.ndarray], *, ignored=()):
         """
         Saves a list of 2D MFCC arrays (one per enrollment recording) to disk.
         """
@@ -22,6 +22,8 @@ class TemplateStore:
             "phrase_id": phrase_id,
             "samples": [mfcc.tolist() for mfcc in sample_mfccs]
         }
+        if ignored:
+            data["ignored"] = [x.tolist() for x in ignored]
         # Write a temp file in the same folder, flush it to disk, then swap it in.
         # A crash or power cut mid-save leaves the old template intact instead of
         # a half-written file the user would have to record again.
@@ -42,12 +44,16 @@ class TemplateStore:
 
     @staticmethod
     def load(phrase_id: str) -> Optional[List[np.ndarray]]:
+        return TemplateStore.load_bank(phrase_id)[0]
+
+    @staticmethod
+    def load_bank(phrase_id: str):
         """
         Loads 2D MFCC arrays for a given phrase ID.
         """
         path = VistleConfig.template_path(phrase_id)
         if not os.path.exists(path):
-            return None
+            return None, []
         try:
             with open(path, "r", encoding="utf-8") as f:
                 data = json.load(f)
@@ -56,10 +62,19 @@ class TemplateStore:
                 arr = np.array(sample, dtype=np.float32)
                 if arr.ndim == 2 and arr.shape[0] > 0 and arr.shape[1] in (13, 39):
                     valid_templates.append(arr)
-            return valid_templates if valid_templates else None
+            ignored = []
+            for sample in (data.get("ignored") or [])[:12]:
+                try:
+                    arr = np.asarray(sample, dtype=np.float32)
+                    if (arr.ndim == 2 and 20 <= len(arr) <= 340 and
+                            arr.shape[1] == 39 and np.isfinite(arr).all()):
+                        ignored.append(arr)
+                except (TypeError, ValueError):
+                    continue
+            return valid_templates or None, ignored
         except Exception as e:
             print(f"[Vistle TemplateStore] Failed to load template for {phrase_id}: {e}")
-            return None
+            return None, []
 
     @staticmethod
     def delete(phrase_id: str):

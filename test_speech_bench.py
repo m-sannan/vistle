@@ -42,10 +42,8 @@ FLOORS = {
 SENTENCE_FALSE_ACCEPTS_MAX = 0
 # 0 triggers in 90 s at fix8. One trigger in 90 s is 40 per hour.
 CONTINUOUS_TRIGGERS_MAX = 1
-# Not a guard yet: at fix8 every near miss ("hey sister", "pay wiser", "hey
-# Siri", "hey whiskers", "hey vista") is accepted. Lower this as the spotter
-# learns to refuse them.
-NEAR_MISS_FALSE_ACCEPTS_MAX = 20
+# Missing or substituted words must not pass on whole-phrase similarity.
+NEAR_MISS_FALSE_ACCEPTS_MAX = 0
 
 TAKES = 8
 SPEECH_SECONDS = 90
@@ -88,7 +86,7 @@ def main():
     check(co["seconds"] >= 60 and co["triggers"] <= CONTINUOUS_TRIGGERS_MAX,
           f"continuous speech: {co['triggers']} triggers in {co['seconds']:.0f} s <= {CONTINUOUS_TRIGGERS_MAX}")
     nm = res["near_miss"]
-    check(nm["accepted"] <= NEAR_MISS_FALSE_ACCEPTS_MAX,
+    check(nm["clips"] == 4 * len(bench.NEAR_MISSES) and nm["accepted"] <= NEAR_MISS_FALSE_ACCEPTS_MAX,
           f"near misses: {nm['accepted']}/{nm['clips']} false accepts <= {NEAR_MISS_FALSE_ACCEPTS_MAX}")
 
     # Both tests enroll "Hey Wispr". Run the CLI in a fresh process so

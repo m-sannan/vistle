@@ -90,7 +90,7 @@ class TrayApp:
 
     def _create_icon_image(self, active: bool = True) -> Image.Image:
         """Menu bar / tray mark. On Mac this is a black template image; on Windows
-        it is the indigo whistle with a listening-state dot."""
+        it is the white whistle with a listening-state dot."""
         if IS_MAC:
             image = _open_icon("trayTemplate@2x.png", "trayTemplate-64.png", "trayTemplate.png")
             if image is not None:
@@ -112,7 +112,7 @@ class TrayApp:
         # Fallback if the bundled PNGs are missing (dev trees).
         image = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
         draw = ImageDraw.Draw(image)
-        draw.rounded_rectangle([4, 4, 60, 60], radius=16, fill=(75, 63, 245, 255))
+        draw.rounded_rectangle([4, 4, 60, 60], radius=16, fill=(9, 9, 9, 255))
         return image
 
     def _on_wake_detected(self, phrase: PhraseConfig):

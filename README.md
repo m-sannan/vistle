@@ -66,7 +66,7 @@ To try the welcome screen without changing existing shortcuts, quit Vistle first
 
 Phrase matching runs locally. A separate app opened by a shortcut handles audio according to its own settings. Similar phrases may trigger the same action.
 
-1. **Record:** you say the phrase three times. Each take is turned into a small grid of numbers (MFCC features, about 2 KB) in memory. The audio itself is discarded.
+1. **Record:** you say the phrase three times. Each take is turned into a small grid of numbers (MFCC features, one grid per take) in memory. The audio itself is discarded.
 2. **Listen:** a loudness gate, which adapts to your mic's background noise, cuts out each thing you say, and Vistle compares it with your three takes (dynamic time warping). There's no speech-to-text and no AI model.
 3. **Test:** on a saved shortcut, **Test** starts a longer dry run that says whether the trigger works on your mic and in your room: three takes of the phrase, then 5 seconds of quiet or normal talk. It uses the same matching as live listening but presses no keys, and it explains a quiet mic, false triggers or misses, with a one-click sensitivity fix when one would help (`vistle/calibration.py`).
 4. **Press:** on a match, Vistle presses your shortcut (Win32 `SendInput` on Windows, Quartz events on Mac). For a Wispr Flow trigger it then pauses while you dictate (see below). Other triggers start listening again right away.
@@ -102,9 +102,15 @@ If the shortcut can't be pressed at all (for example a permission is missing), V
 - Switched mics (AirPods, a headset)? Vistle follows the system default mic within a few seconds. If you chose a specific mic in settings, it stays on that one.
 - The log's start line (`Vistle 0.2.0 build fix10`) and the tray's About box show which build is installed. Include it when you report a problem.
 
+## If similar words activate a shortcut
+
+Open **Test** on the saved shortcut. Say your wake phrase three times. In the last five seconds, try one or two troublesome phrases with a pause between them. If they trigger, choose **Ignore soundalike** and repeat the test. Vistle can learn several false matches together. If it says an example is too close, try one at a time. You can undo this with **Forget soundalikes** in test results or by re-recording the trigger.
+
+Vistle compares sounds locally. An example can help with similar pronunciations, but it cannot rule out every similar word. For a quick alternative, choose a longer, distinctive phrase such as “Start my dictation”. Use a shortcut you can safely activate by accident.
+
 ## Known issues
 - **Very loud rooms.** The loudness gate adapts to your mic's background noise, but steady noise close to speech level (a loud fan right by the mic, music) can still keep each cut open until its 3.5 second limit.
-- **False triggers and misses haven't been measured with real voices.** Thresholds are hand-tuned. Re-record a trigger if it misbehaves, and please open an issue.
+- **Similar speech can trigger a shortcut.** In Windows testing, “Hey Sister” and “Hey Vista” sometimes matched “Hey Wispr”. We don't yet have reliable error rates across speakers.
 - **Mac is untested on real hardware.** It builds and passes the automated checks on GitHub's macOS runners only.
 - **Unsigned builds.** Expect the SmartScreen and Gatekeeper steps above. Signing is ready in CI but off until a certificate is bought ([packaging/SIGNING.md](packaging/SIGNING.md)). Until then, check your download as shown above.
 - **Sound-alike phrases trigger.** In the speech benchmark, a "Hey Wispr" trigger also fires on "hey sister", "pay wiser", "hey Siri", "hey whiskers" and "hey vista". Ordinary sentences did not trigger it.

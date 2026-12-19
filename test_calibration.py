@@ -355,6 +355,28 @@ def _():
     assert st["result"]["status"] == "pass", st["result"]
 
 
+@case("CAL-SOUND", "Explicit soundalike training protects the three target takes and can be undone")
+def _():
+    clear_triggers()
+    phrase = add_trigger(2.85)
+    rng = np.random.default_rng(4)
+    takes = [say(PHRASE, rng) for _ in range(3)]
+    audio = test_stream(takes, quiet_clips=[say(VARIANT, rng)], rng=rng)
+    rig = Rig()
+    result = rig.run(phrase.id, audio)["result"]
+    assert result["hits"] == 3 and result["false_triggers"] == 1
+    assert not TemplateStore.load_bank(phrase.id)[1]
+    assert not rig.ctl.update_soundalikes("missing")["ok"]
+    assert rig.ctl.update_soundalikes(phrase.id)["count"] == 1
+    assert len(rig.engine.ignored[phrase.id]) == 1
+    result = rig.run(phrase.id, audio)["result"]
+    assert result["hits"] == 3 and result["false_triggers"] == 0, result
+    assert result["ignored_count"] == 1 and result["threshold"] == 2.85
+    assert rig.ctl.update_soundalikes(phrase.id, reset=True)["count"] == 0
+    assert rig.run(phrase.id, audio)["result"]["false_triggers"] == 1
+    assert not rig.fired
+
+
 @case("CAL-05", "Missed takes: diagnosed, looser threshold recommended, saved, retest on the same audio passes")
 def _():
     clear_triggers()

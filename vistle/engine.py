@@ -18,10 +18,8 @@ class WakeWordEngine:
     On-device spotter.
     1. VAD segments an utterance, keeping a short onset so fast phrases are intact.
     2. Clicks and long stretches of speech are refused before matching.
-    3. Clear matches fire at a natural speed. Near misses have to beat the
-       time-reversed enrollment, which is what used to false-trigger.
-    4. A fast take that only looks bad because of timing is retried on the
-       enrollment clock.
+    3. Compare natural and normalized timing, then check local sound coverage.
+    4. Reject a closer match to a soundalike explicitly taught by the user.
     Templates stay numerical. No audio is written.
     """
     def __init__(
@@ -38,6 +36,7 @@ class WakeWordEngine:
 
         self.mfcc_extractor = MfccExtractor()
         self.templates: Dict[str, List[np.ndarray]] = {}  # phrase_id -> list of MFCC templates
+        self.ignored = {}
         self.avg_durations: Dict[str, float] = {}          # phrase_id -> average frame count
         # Adaptive loudness: thresholds follow the mic's noise floor.
         self.vad = VoiceActivityDetector(on_speech_segment=self._on_speech_detected, adaptive=True)
@@ -75,11 +74,12 @@ class WakeWordEngine:
         with self._lock:
             self.config = VistleConfig.load()
             self.templates.clear()
+            self.ignored.clear()
             self.avg_durations.clear()
 
             for phrase in self.config.phrases:
                 if phrase.enabled:
-                    loaded = TemplateStore.load(phrase.id)
+                    loaded, self.ignored[phrase.id] = TemplateStore.load_bank(phrase.id)
                     if loaded:
                         # Auto-upgrade any legacy 13-D templates to 39-D dynamic features
                         upgraded = []
@@ -121,6 +121,7 @@ class WakeWordEngine:
         with self._lock:
             enabled_phrases = [p for p in self.config.phrases if p.enabled and p.id in self.templates]
             templates_snapshot = {p.id: list(self.templates.get(p.id, [])) for p in enabled_phrases}
+            ignored = dict(self.ignored)
             durations_snapshot = dict(self.avg_durations)
 
         if not enabled_phrases:
@@ -130,7 +131,9 @@ class WakeWordEngine:
         for phrase in enabled_phrases:
             phrase_templates = templates_snapshot.get(phrase.id, [])
             avg_duration = durations_snapshot.get(phrase.id, 80.0)
-            result = spot_phrase(query_mfcc, phrase_templates, phrase.threshold, avg_duration)
+            examples = ignored.get(phrase.id)
+            result = spot_phrase(query_mfcc, phrase_templates, phrase.threshold, avg_duration,
+                                 **({"ignored": examples} if examples else {}))
             print(
                 f"[Vistle Engine] Phrase '{phrase.name}' {result.reason} "
                 f"distance {result.distance:.3f} (thresh {phrase.threshold:.2f}, "

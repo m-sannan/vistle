@@ -679,7 +679,7 @@
       title(
         saved ? 'Test your shortcut' : 'Try your shortcut',
         saved
-          ? 'Repeat the phrase three times, then stay quiet for five seconds.'
+          ? 'Say your phrase three times. In the last five seconds, try a soundalike or stay quiet.'
           : 'Say your phrase once more, then pause briefly.',
       ) +
         `<article id="stageTest" class="active">${mapping()}<div class="quote">“${esc(draft.spoken)}”</div>${waveform()}${meter}
@@ -753,7 +753,7 @@
     const s = st.live;
     level(s.level_meter);
     $('testInstr').textContent =
-      (s.phase === 'quiet' ? 'Stay quiet' : `Say “${draft.spoken}” · ${s.hits} of ${s.target_hits} heard`) +
+      (s.phase === 'quiet' ? (savedTest ? 'Say a soundalike or stay quiet' : 'Stay quiet') : `Say “${draft.spoken}” · ${s.hits} of ${s.target_hits} heard`) +
       ` · ${Math.ceil(s.remaining_s)}s`;
     poll = setTimeout(async () => {
       try {
@@ -781,6 +781,18 @@
       (savedTest && r.recommended_threshold != null
         ? button('btnNudge', 'Adjust sensitivity & retest', 'muted')
         : '');
+    if (savedTest && r.false_triggers && r.hits >= r.target_hits) {
+      $('detail').textContent = 'If you said a different phrase in the last five seconds, save its sound pattern on this device to ignore it. No audio is saved.';
+      $('controls').insertAdjacentHTML('afterbegin', button('btnIgnore', 'Ignore soundalike', 'muted'));
+    } else if (savedTest && r.ignored_count) {
+      $('options').insertAdjacentHTML('beforeend', button('btnClearIgnored', 'Forget soundalikes'));
+    }
+    const train = async (reset) => {
+      check(await api.update_soundalikes(savedTest.id, reset));
+      startTest();
+    };
+    bind('btnIgnore', () => train(false));
+    bind('btnClearIgnored', () => train(true));
     bind('btnRetry', () => {
       startTest();
     });

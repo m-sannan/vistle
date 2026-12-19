@@ -19,7 +19,7 @@ In that folder:
 - **`config.json`**: your settings and triggers. For each trigger: its name, the phrase text you typed, the shortcut or app path, the app it watches, its match threshold and whether it is on. Also your chosen microphone's name and a few general settings.
 - **`config.json.bad`**: only if `config.json` was ever damaged. It is a copy kept so your triggers are not lost.
 - **`setup.json`** holds the preset, name, phrase text and keys after the first setup step so you can resume. It is removed when you save the first shortcut or go back to the welcome screen. No recordings or microphone permissions are stored in it.
-- **`templates/<id>.json`**: one file per trigger. It holds the MFCC numbers from your three recordings, about 2 KB per trigger. MFCCs describe how the sound's frequencies change over time. They are not a recording, and Vistle has no way to play them back.
+- **`templates/<id>.json`**: one file per trigger. It holds the MFCC numbers from your three recordings and up to 12 soundalike examples if you choose **Ignore soundalike** after a saved trigger test. **Forget soundalikes** clears those examples. Recording the trigger again also replaces them. MFCCs describe how the sound's frequencies change over time. They are not a recording, and Vistle has no way to play them back.
 - **`vistle.log`** (and `vistle.log.1`, the previous one): a text log, kept to about 1 MB each. It holds the Vistle version and where it is installed, start and stop lines, trigger names, how long each sound was and how closely it matched, why Vistle started listening again, errors, and on Windows the names of other apps that were using the microphone.
 - **`vistle.lock`** (Mac and Linux): an empty file that stops two copies running at once.
 

@@ -260,6 +260,9 @@ class VistleApi:
     def cancel_calibration(self):
         return self._settings.cancel_calibration()
 
+    def update_soundalikes(self, phrase_id, reset=False):
+        return self._settings.calibration.update_soundalikes(phrase_id, reset)
+
     def apply_calibration_nudge(self):
         return self._settings.apply_calibration_nudge()
 

@@ -1,29 +1,19 @@
-"""Few-shot wake spotting for both a fast phrase and a slow one.
-
-Enrollment is careful, so those takes are long. Matching the live audio
-against that clock makes a quicker "hey wispr" look like a different
-phrase. This puts every utterance on the enrollment length first, then
-asks one question: is it the same speech?
-
-A clear raw match is still accepted, so the slow way that already works
-keeps working. Clicks, long stretches of unrelated speech, and phrases
-that only sound similar are refused.
-"""
+"""Match speech at natural or normalized speed, then verify local sound coverage."""
 
 import numpy as np
+from scipy.ndimage import gaussian_filter1d
 
 from vistle.dtw import dtw_distance
 from vistle.mfcc import MfccExtractor
 
-# Tempo-normalized true phrases cluster under this. Similar-but-wrong
-# phrases stay above it, at a loose saved threshold of 2.5–3.0.
+# First pass: whole-phrase distance limits.
 MATCH_CAP = 2.00
 # A match this far under the saved threshold is the phrase, not a near miss.
 CLEAR_FRACTION = 0.78
 CLEAR_CAP = 2.05
-# Near misses must be this much closer to the real takes than to the
-# time-reversed takes, or they are the old "sounds similar" false accept.
-GRAY_REVERSE_MARGIN = 0.65
+# Lowest allowed local cosine similarity, measured on the speech benchmark.
+MIN_COVERAGE = 0.16
+MAX_LOCAL_DROP = 0.41
 MIN_FRAMES = 20
 # Still refuse coughs that are far shorter than the enrolled phrase.
 MIN_FAST_FRACTION = 0.18
@@ -107,7 +97,77 @@ def _normalized_distance(query: np.ndarray, templates) -> float:
     return _robust_distance(q, warped)
 
 
-def evaluate(query_mfcc: np.ndarray, templates, threshold: float, avg_frames: float) -> SpotResult:
+def _speech_shape(features: np.ndarray) -> np.ndarray:
+    """Compare static cepstra on a common clock without VAD padding."""
+    smooth = gaussian_filter1d(features[:, :13], sigma=1.4, axis=0)
+    # C0 tracks log energy in standard deviations after normalization.
+    active = np.flatnonzero(smooth[:, 0] > -0.35)
+    if active.size >= 2:
+        smooth = smooth[active[0]:active[-1] + 1]
+    shape = _resample_frames(smooth, 40).copy()
+    shape -= shape.mean(axis=0)
+    shape /= shape.std(axis=0) + 0.1
+    return shape
+
+
+def _covers_phrase(query: np.ndarray, templates) -> bool:
+    """Check for both missing and extra sounds, even on clear DTW matches.
+
+    Allow a local shift of 1/8 of the phrase. Average across takes and
+    over a tenth of the phrase so a single bad frame cannot veto a match.
+    """
+    live = _speech_shape(query)
+    positions = np.arange(len(live))
+    outside = np.abs(positions[:, None] - positions) > 5
+    norms = np.linalg.norm(live, axis=1)
+    coverage = []
+    aligned = []
+    for template in templates:
+        if template.ndim != 2 or not len(template) or template.shape[1] != query.shape[1]:
+            continue
+        saved = _speech_shape(template)
+        similarity = (live @ saved.T) / (np.outer(norms, np.linalg.norm(saved, axis=1)) + 0.01)
+        similarity[outside] = -1
+        aligned.append(similarity.diagonal().mean())
+        coverage.append([similarity.max(axis=0), similarity.max(axis=1)])
+    if not coverage:
+        return False
+    window = np.full(4, 0.25)
+    # Consistent timbre changes lower similarity everywhere. A missing
+    # sound causes a much sharper local drop than a change of speaker.
+    profile = np.mean(coverage, axis=0)
+    mean = float(profile.mean())
+    # A high local match that relies on large time shifts can conceal an
+    # extra syllable. Allow more drift when noise weakens the whole signal.
+    if mean > 0.87 and mean - np.mean(aligned) > 0.25:
+        return False
+    # In very similar phrases, one substituted consonant can be the only
+    # difference. Require more local agreement as the overall fit improves.
+    allowance = MAX_LOCAL_DROP - 0.6 * max(0.0, mean - 0.80)
+    floor = max(MIN_COVERAGE, mean - allowance)
+    for row in profile:
+        weakest = np.convolve(row, window, mode="valid").min()
+        if weakest < floor:
+            return False
+    return True
+
+
+def resembles_ignored(query, templates, ignored):
+    """Veto only when a taught soundalike clearly beats the closest true take."""
+    if not ignored:
+        return False
+    live = _speech_shape(query)
+
+    def similarity(take):
+        saved = _speech_shape(take)
+        return float(np.sum(live * saved) /
+                     (np.linalg.norm(live) * np.linalg.norm(saved) + 1e-8))
+
+    best = max(map(similarity, ignored))
+    return best >= 0.65 and best > max(map(similarity, templates)) + 0.08
+
+
+def evaluate(query_mfcc: np.ndarray, templates, threshold: float, avg_frames: float, ignored=()) -> SpotResult:
     if query_mfcc is None or getattr(query_mfcc, "ndim", 0) != 2 or query_mfcc.shape[0] == 0:
         return SpotResult(False, float("inf"), "empty")
 
@@ -128,28 +188,18 @@ def evaluate(query_mfcc: np.ndarray, templates, threshold: float, avg_frames: fl
     clear_bar = min(float(threshold) * CLEAR_FRACTION, CLEAR_CAP)
     match_bar = min(float(threshold) * 0.82, MATCH_CAP)
 
-    # 1. Fast path: Direct clear match (e.g. slow/careful speech or exact match)
-    # Bypasses normalized distance computation completely!
     if raw < clear_bar:
-        return SpotResult(True, raw, "clear")
-
-    # 2. Direct reject path: If raw distance is overwhelmingly high (> 1.6x threshold),
-    # it is unrelated noise or a vastly different phrase.
-    if raw > float(threshold) * 1.6:
+        distance, reason = raw, "clear"
+    elif raw > float(threshold) * 1.6:
         return SpotResult(False, raw, "far")
+    else:
+        distance = _normalized_distance(query, bank)
+        if not np.isfinite(distance) or distance >= match_bar:
+            return SpotResult(False, raw, "near-miss" if raw < threshold else "far")
+        reason = "match"
 
-    # 3. Intermediate / fast-speech path: compute normalized distance lazily
-    # Same speech, one clock. A fast take and a slow take of the phrase
-    # land next to each other here. A different phrase does not.
-    norm = _normalized_distance(query, bank)
-    if np.isfinite(norm) and norm < match_bar:
-        return SpotResult(True, norm, "match")
-
-    if raw < float(threshold):
-        reversed_bank = [np.ascontiguousarray(t[::-1]) for t in bank]
-        margin = _robust_distance(query, reversed_bank) - raw
-        if margin > GRAY_REVERSE_MARGIN and np.isfinite(norm) and norm < match_bar:
-            return SpotResult(True, raw, "checked")
-        return SpotResult(False, raw, "near-miss")
-
-    return SpotResult(False, raw, "far")
+    if not _covers_phrase(query, bank):
+        return SpotResult(False, distance, "near-miss")
+    if resembles_ignored(query, bank, ignored):
+        return SpotResult(False, distance, "soundalike")
+    return SpotResult(True, distance, reason)

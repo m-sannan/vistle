@@ -7,14 +7,17 @@
 
 /* Scrolltide house style: warm stone paper, tinted near-black ink, one working accent */
 :root {
-  --paper: #f2eee6;
-  --paper-soft: #f6f3ee;
-  --surface: #ffffff;
-  --ink: #12110f;
-  --ink-soft: #26231f;
-  --muted: #5d574f;
-  --rule: #ddd6ca;
+  /* Single warm hue (~36deg) across every neutral shade */
+  --paper: #f3efe8;
+  --paper-soft: #f7f4ef;
+  --surface: #fdfcfa;
+  --ink: #171411;
+  --ink-soft: #2a241d;
+  --muted: #5b5145;
+  --rule: #e1d9cd;
+  --shadow-tint: 44, 32, 18;
   --accent: #e67435;
+  --accent-highlight: rgba(230, 116, 53, 0.16);
   --green: #227453;
   --green-soft: #e6f2ec;
   --radius-card: 28px;
@@ -85,7 +88,7 @@ a {
 
 :focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 section[id] {
@@ -126,9 +129,13 @@ section[id] {
   left: 0;
   right: 0;
   z-index: 50;
-  background: rgba(242, 238, 230, 0.84);
+  background: linear-gradient(
+    to bottom,
+    rgba(243, 239, 232, 0.94) 0%,
+    rgba(243, 239, 232, 0.86) 52%,
+    rgba(243, 239, 232, 0.72) 100%
+  );
   backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(221, 214, 202, 0.85);
 }
 
 .header-inner {
@@ -187,6 +194,7 @@ section[id] {
   border-radius: 999px;
   background: var(--ink);
   color: var(--surface);
+  white-space: nowrap;
   transition: opacity 0.18s var(--ease-out);
 }
 
@@ -207,6 +215,7 @@ section[id] {
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
   border: 1px solid transparent;
   transition: transform 0.2s var(--ease-out), opacity 0.2s var(--ease-out), background-color 0.2s var(--ease-out);
@@ -251,7 +260,6 @@ section[id] {
 .hero-stage {
   position: relative;
   height: 195svh;
-  border-bottom: 1px solid var(--rule);
 }
 
 .hero-stage__pin {
@@ -303,8 +311,9 @@ section[id] {
   margin-bottom: 22px;
   border-radius: 4px;
   border: 1px solid var(--rule);
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(253, 252, 250, 0.78);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums slashed-zero;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -371,7 +380,7 @@ h2 em {
   overflow: hidden;
   border: 1px solid var(--rule);
   background: var(--surface);
-  box-shadow: 0 36px 90px rgba(18, 17, 15, 0.14);
+  box-shadow: 0 36px 90px rgba(var(--shadow-tint), 0.14);
 }
 
 .window-chrome {
@@ -469,7 +478,7 @@ h2 {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 20px;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums slashed-zero;
   line-height: 1.1;
 }
 
@@ -486,7 +495,7 @@ h2 {
   border: 1px solid var(--rule);
   border-radius: var(--radius-card);
   padding: clamp(20px, 3vw, 36px);
-  box-shadow: 0 20px 56px rgba(18, 17, 15, 0.06);
+  box-shadow: 0 20px 56px rgba(var(--shadow-tint), 0.08);
   display: grid;
   gap: clamp(16px, 2.5svh, 28px);
 }
@@ -533,6 +542,7 @@ h2 {
 
 .caption-index {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums slashed-zero;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -677,13 +687,12 @@ kbd {
   font-size: 20px;
   font-weight: 700;
   color: var(--paper);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums slashed-zero;
 }
 
-/* General sections */
+/* General sections (whitespace separates instead of redundant hairline rules) */
 .section {
   padding-block: clamp(64px, 9vw, 108px);
-  border-bottom: 1px solid var(--rule);
 }
 
 .section-head {
@@ -704,7 +713,7 @@ kbd {
   border: 1px solid var(--rule);
   border-radius: var(--radius-card);
   padding: clamp(22px, 3.5vw, 36px);
-  box-shadow: 0 18px 48px rgba(18, 17, 15, 0.05);
+  box-shadow: 0 18px 48px rgba(var(--shadow-tint), 0.08);
 }
 
 .trigger-top {
@@ -765,6 +774,7 @@ kbd {
   background: var(--paper);
   color: var(--ink);
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.2s var(--ease-out), border-color 0.2s var(--ease-out), transform 0.14s var(--ease-out);
 }
@@ -877,6 +887,7 @@ kbd {
   font: inherit;
   font-size: 13px;
   font-weight: 550;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.15s var(--ease-out), color 0.15s var(--ease-out), border-color 0.15s var(--ease-out);
 }
@@ -922,6 +933,7 @@ kbd {
   font: inherit;
   font-size: 13px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -941,7 +953,7 @@ kbd {
   overflow: hidden;
   border: 1px solid var(--rule);
   background: var(--surface);
-  box-shadow: 0 22px 60px rgba(18, 17, 15, 0.08);
+  box-shadow: 0 22px 60px rgba(var(--shadow-tint), 0.1);
 }
 
 /* 5. FOCUSED DOWNLOADS */
@@ -974,7 +986,7 @@ kbd {
   border-radius: var(--radius-card);
   border: 1px solid var(--rule);
   background: var(--surface);
-  box-shadow: 0 12px 32px rgba(18, 17, 15, 0.04);
+  box-shadow: 0 12px 32px rgba(var(--shadow-tint), 0.06);
 }
 
 .dl-card-os {
@@ -1010,8 +1022,24 @@ kbd {
 
 .dl-hash {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums slashed-zero;
   font-size: 11px;
+  font-weight: 500;
   word-break: break-all;
+}
+
+/* Utilities: hanging quotes & overhanging text highlight */
+.hang-quote {
+  text-indent: -0.45em;
+}
+
+.mark-out {
+  background: var(--accent-highlight);
+  padding: 0.06em 0.28em;
+  margin-inline: -0.14em;
+  border-radius: 6px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 .intel-footnote {

@@ -29,10 +29,8 @@
     const arcs = heroStage.querySelector('[data-layer="arcs"]');
     const copy = heroStage.querySelector('[data-layer="copy"]');
     const win = heroStage.querySelector('[data-layer="window"]');
-    const title = document.getElementById('heroTitle');
 
     S.drive(heroStage, (p) => {
-      const settle = S.easeOutCubic(S.range(p, 0, 0.55));
       const copyOut = S.smoothstep(S.range(p, 0.14, 0.58));
       const winRise = S.easeOutCubic(S.range(p, 0.05, 0.72));
 
@@ -42,9 +40,6 @@
       if (copy) {
         copy.style.transform = `translate3d(0, ${S.lerp(0, -16, copyOut)}svh, 0)`;
         copy.style.opacity = String(1 - S.range(p, 0.22, 0.62));
-      }
-      if (title) {
-        title.style.letterSpacing = `${S.lerp(-0.045, -0.02, settle)}em`;
       }
       if (win) {
         const y = S.lerp(62, 0, winRise);

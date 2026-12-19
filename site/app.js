@@ -68,7 +68,7 @@
 
     if (filmKeycaps && isMac) {
       filmKeycaps.innerHTML =
-        '<kbd class="keycap-md">⌃</kbd><kbd class="keycap-md">⌥</kbd><kbd class="keycap-md">Space</kbd>';
+        '<kbd class="keycap-md" aria-label="Control">⌃</kbd><kbd class="keycap-md" aria-label="Option">⌥</kbd><kbd class="keycap-md">Space</kbd>';
     }
 
     const STEPS = [
@@ -179,6 +179,8 @@
     timers = [];
   }
 
+  const SYMBOL_NAMES = { '⌃': 'Control', '⌥': 'Option', '⌘': 'Command', '⇧': 'Shift' };
+
   function renderPreset(key) {
     const p = PRESETS[key] || PRESETS.wispr;
     activePreset = key;
@@ -189,6 +191,7 @@
         const kbd = document.createElement('kbd');
         kbd.className = 'keycap-lg';
         kbd.textContent = label;
+        if (SYMBOL_NAMES[label]) kbd.setAttribute('aria-label', SYMBOL_NAMES[label]);
         demoCaps.appendChild(kbd);
       });
     }
@@ -375,6 +378,7 @@
       relLink.href = prev.releasePageUrl;
       relLink.target = '_blank';
       relLink.rel = 'noopener noreferrer';
+      relLink.appendChild(el('span', 'sr-only', ' (opens in a new tab)'));
       actions.appendChild(relLink);
       previewBox.appendChild(actions);
       previewBox.appendChild(el('div', 'dl-hash', `SHA-256: ${prev.sha256}`));

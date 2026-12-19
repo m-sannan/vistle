@@ -87,8 +87,12 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid #a64616;
   outline-offset: 3px;
+}
+
+.ink-section :focus-visible {
+  outline-color: var(--accent);
 }
 
 section[id] {
@@ -1266,6 +1270,62 @@ kbd {
 .footer-links a:hover {
   color: var(--ink);
   text-decoration: underline;
+}
+
+/* Legal sub-pages (privacy.html, terms.html) */
+.legal-main {
+  padding-block: clamp(104px, 12vw, 148px) clamp(56px, 8vw, 96px);
+  max-width: 74ch;
+}
+
+.legal-main h1 {
+  font-size: clamp(36px, 5vw, 56px);
+  line-height: 1.05;
+  margin-bottom: 12px;
+}
+
+.legal-main h2 {
+  font-size: clamp(22px, 2.5vw, 28px);
+  margin: 40px 0 12px;
+}
+
+.legal-main p,
+.legal-main li {
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.legal-main ul {
+  padding-left: 20px;
+}
+
+.legal-main code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  padding: 1px 5px;
+  color: var(--ink);
+}
+
+.legal-meta {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 32px;
+}
+
+.footer-legal-note {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  font-size: 12px;
+  color: var(--muted);
 }
 
 /* Reveals (visible without JS; hidden only once .js is on <html>) */

@@ -59,7 +59,7 @@
             href="https://github.com/m-sannan/vistle"
             target="_blank"
             rel="noopener noreferrer"
-            >GitHub ↗</a
+            >GitHub ↗<span class="sr-only"> (opens in a new tab)</span></a
           >
         </nav>
       </div>
@@ -230,7 +230,7 @@
                     </p>
                   </div>
                 </div>
-                <div class="film-keycaps" id="filmKeycaps" aria-label="Resulting shortcut keys">
+                <div class="film-keycaps" id="filmKeycaps" role="group" aria-label="Resulting shortcut keys">
                   <kbd class="keycap-md">Ctrl</kbd>
                   <kbd class="keycap-md">Win</kbd>
                   <kbd class="keycap-md">Space</kbd>
@@ -410,7 +410,7 @@
                 No. Vistle presses the keys that start your dictation app, and that app handles
                 transcription. For “Hey Wispr”, install Wispr Flow separately and match its shortcut
                 in Vistle (on Mac, set Flow’s Hands-free shortcut to
-                <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>Space</kbd>).
+                <kbd><abbr title="Control">⌃</abbr></kbd> <kbd><abbr title="Option">⌥</abbr></kbd> <kbd>Space</kbd>).
               </p>
             </details>
             <details>
@@ -494,7 +494,7 @@
                 href="https://github.com/m-sannan/vistle/issues/new?template=windows-beta.md"
                 target="_blank"
                 rel="noopener noreferrer"
-                >Report a public issue on GitHub</a
+                >Report a public issue on GitHub<span class="sr-only"> (opens in a new tab)</span></a
               >
             </div>
             <p id="feedbackStatus" class="feedback-status" role="status">
@@ -513,22 +513,31 @@
           <span>Vistle Beta</span>
         </div>
         <div class="footer-links">
-          <a href="https://github.com/m-sannan/vistle" target="_blank" rel="noopener noreferrer"
-            >Source</a
-          >
+          <a href="privacy.html">Privacy</a>
+          <a href="terms.html">Terms</a>
           <a
-            href="https://github.com/m-sannan/vistle/blob/main/PRIVACY.md"
+            href="https://github.com/m-sannan/vistle/blob/main/LICENSE"
             target="_blank"
             rel="noopener noreferrer"
-            >Privacy</a
+            >MIT License<span class="sr-only"> (opens in a new tab)</span></a
+          >
+          <a
+            href="https://github.com/m-sannan/vistle"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Source<span class="sr-only"> (opens in a new tab)</span></a
           >
           <a
             href="https://github.com/m-sannan/vistle/releases/tag/v0.2.1"
             target="_blank"
             rel="noopener noreferrer"
-            >Release v0.2.1</a
+            >Release v0.2.1<span class="sr-only"> (opens in a new tab)</span></a
           >
         </div>
+      </div>
+      <div class="footer-legal-note">
+        <span>© 2026 Mohammed Sannan. Free and open source under the MIT License.</span>
+        <span>Wispr Flow, Windows, and Mac are trademarks of their respective owners; Vistle is independent software.</span>
       </div>
     </footer>
 

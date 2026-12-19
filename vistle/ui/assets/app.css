@@ -655,7 +655,7 @@ button:disabled {
   font-weight: 550;
 }
 #vhome #engine[data-state='testing'] #state {
-  color: var(--theme-audio);
+  color: var(--theme-alert);
   font-weight: 550;
 }
 #vhome details.build-details {

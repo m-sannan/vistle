@@ -76,6 +76,16 @@ class VistleApi:
     def get_platform(self):
         return {"ok": True, "platform": sys.platform}
 
+    def get_version(self):
+        from vistle import __build__, __display_version__, __version__
+        return {
+            "ok": True,
+            "version": __version__,
+            "build": __build__,
+            "display_version": __display_version__,
+            "platform": sys.platform,
+        }
+
     def setup_draft(self, data=None):
         """Remember only first-run text and the selected preset, never permission or voice data."""
         from vistle.config import APPDATA_DIR

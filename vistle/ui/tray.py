@@ -7,7 +7,7 @@ from typing import Optional
 from PIL import Image, ImageDraw
 import pystray
 from pystray import MenuItem as item
-from vistle import __version__, __build__
+from vistle import __version__, __build__, __display_version__
 from vistle.audio import AudioCapture
 from vistle.config import VistleConfig, PhraseConfig
 from vistle.engine import WakeWordEngine
@@ -214,11 +214,10 @@ class TrayApp:
 
     def _show_about(self, icon, item):
         msg = (
-            f"Vistle v{__version__} ({__build__})\n\n"
-            "Hands-free voice triggers for Windows and macOS.\n"
-            "Works offline. Audio never leaves this computer.\n"
-            "Audio is never saved.\n\n"
-            "Trigger Wispr Flow or any desktop action with your voice."
+            f"Vistle Beta ({__display_version__})\n"
+            f"Build details: {__version__} · {__build__}\n\n"
+            "Local voice shortcuts for Windows and macOS.\n"
+            "Matching runs on this computer. Raw audio is discarded."
         )
         if self._icon:
             try:

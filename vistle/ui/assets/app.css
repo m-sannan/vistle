@@ -627,3 +627,60 @@ button:disabled {
     transition: none !important;
   }
 }
+#vhome .footer-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#vhome #engine .state-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--vs);
+}
+#vhome #engine[data-state='listening'] .state-dot {
+  background: var(--vg);
+}
+#vhome #engine[data-state='testing'] .state-dot {
+  background: var(--theme-audio);
+}
+#vhome #engine[data-state='error'] .state-dot,
+#vhome #engine[data-state='permission_denied'] .state-dot {
+  background: var(--theme-danger);
+}
+#vhome #engine[data-state='error'] #state,
+#vhome #engine[data-state='permission_denied'] #state {
+  color: var(--theme-danger);
+  font-weight: 550;
+}
+#vhome #engine[data-state='testing'] #state {
+  color: var(--theme-audio);
+  font-weight: 550;
+}
+#vhome details.build-details {
+  text-align: left;
+  border-top: 1px solid var(--vl);
+  padding-top: 12px;
+  font-size: 13px;
+  color: var(--vs);
+}
+#vhome details.build-details summary {
+  cursor: pointer;
+  font-weight: 550;
+  color: var(--vi);
+}
+#vhome details.build-details dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 10px 0 0;
+}
+#vhome details.build-details dt {
+  color: var(--vs);
+}
+#vhome details.build-details dd {
+  margin: 0;
+  color: var(--vi);
+  font-variant-numeric: tabular-nums;
+}

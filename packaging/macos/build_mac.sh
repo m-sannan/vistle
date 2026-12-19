@@ -32,16 +32,12 @@ ln -s /Applications dist/dmg/Applications
 # numpy/scipy ship separate arm64 and x86_64 wheels, so there is no universal2
 # build: one dmg per architecture, built on a runner of that architecture.
 case "$(uname -m)" in
-  arm64) ARCH=arm64 ;;
-  x86_64) ARCH=intel ;;
-  *) ARCH=$(uname -m) ;;
+  arm64) ARCH=arm64; FRIENDLY_ARCH=Apple-Silicon ;;
+  x86_64) ARCH=intel; FRIENDLY_ARCH=Intel ;;
+  *) ARCH=$(uname -m); FRIENDLY_ARCH=$(uname -m) ;;
 esac
-if [ -z "$IDENTITY" ]; then
-  DMG="dist/Vistle-${VERSION}-mac-${ARCH}-beta-unsigned.dmg"
-else
-  DMG="dist/Vistle-${VERSION}-mac-${ARCH}-beta.dmg"
-fi
-hdiutil create -volname "Vistle ${VERSION}" -srcfolder dist/dmg -ov -format UDZO "$DMG"
+DMG="dist/Vistle-${VERSION}-Mac-${FRIENDLY_ARCH}.dmg"
+hdiutil create -volname "Vistle Beta ${VERSION}" -srcfolder dist/dmg -ov -format UDZO "$DMG"
 if [ -n "$IDENTITY" ]; then
   codesign --force --timestamp --sign "$IDENTITY" "$DMG"
 fi

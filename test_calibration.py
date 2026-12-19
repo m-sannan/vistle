@@ -377,6 +377,30 @@ def _():
     assert not rig.fired
 
 
+@case("CAL-BATCH", "Two distinct soundalikes can be confirmed together and retested with fresh takes")
+def _():
+    clear_triggers()
+    phrase = add_trigger(2.85)
+    rng = np.random.default_rng(4)
+    other = [(f1 / 1.18, f2 * 1.18, d) for f1, f2, d in PHRASE]
+    rig = Rig()
+
+    def run():
+        takes = [say(PHRASE, rng) for _ in range(3)]
+        clips = [say(VARIANT, rng), say(other, rng)]
+        return rig.run(phrase.id, test_stream(takes, quiet_clips=clips, rng=rng))["result"]
+
+    before = run()
+    assert (before["hits"], before["false_triggers"]) == (3, 2), before
+    assert not TemplateStore.load_bank(phrase.id)[1]
+    assert rig.ctl.update_soundalikes(phrase.id) == {"ok": True, "count": 2}
+    assert len(TemplateStore.load_bank(phrase.id)[1]) == 2
+    after = run()
+    assert (after["hits"], after["false_triggers"]) == (3, 0), after
+    assert after["threshold"] == before["threshold"] == 2.85
+    assert not rig.fired
+
+
 @case("CAL-05", "Missed takes: diagnosed, looser threshold recommended, saved, retest on the same audio passes")
 def _():
     clear_triggers()

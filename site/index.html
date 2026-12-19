@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vistle Beta — Voice shortcuts for your desktop</title>
+    <meta
+      name="description"
+      content="Teach Vistle a phrase. Say it to trigger a keyboard shortcut. Free, open source and matched locally."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Vistle Beta — Say the shortcut." />
+    <meta
+      property="og:description"
+      content="Teach Vistle a phrase. Say it to trigger a keyboard shortcut. Free, open source and matched locally."
+    />
+    <meta property="og:image" content="assets/og-card.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Vistle Beta — Say the shortcut." />
+    <meta
+      name="twitter:description"
+      content="Teach Vistle a phrase. Say it to trigger a keyboard shortcut. Free, open source and matched locally."
+    />
+    <meta name="twitter:image" content="assets/og-card.png" />
+    <link rel="icon" type="image/png" href="assets/favicon-32.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="#top">
+          <img src="assets/vistle-mark.svg" alt="" width="28" height="28" />
+          <span class="brand-name">Vistle</span>
+          <span class="brand-beta">Beta</span>
+        </a>
+        <nav class="header-nav" aria-label="Primary">
+          <a class="nav-link" href="#how">How it works</a>
+          <a class="nav-link" href="#privacy">Privacy</a>
+          <a class="nav-link" href="#downloads">Downloads</a>
+          <a
+            class="nav-link nav-github"
+            href="https://github.com/m-sannan/vistle"
+            target="_blank"
+            rel="noopener noreferrer"
+            >GitHub ↗</a
+          >
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- HERO: Commanding centered typography + tactile phrase->keycap stage -->
+      <section id="top" class="hero wrap">
+        <p class="eyebrow">Vistle · Local voice shortcuts for Windows &amp; Mac</p>
+        <h1>Say the<br />shortcut.</h1>
+        <p class="lead">
+          Teach Vistle a short phrase and pick the keys it should press. Say
+          <span class="inline-phrase">“Hey Wispr”</span> to start dictation in Wispr Flow, or
+          <span class="inline-phrase">“Snap this”</span> to open your screenshot tool.
+        </p>
+
+        <div class="hero-actions">
+          <a id="heroPrimaryBtn" class="btn btn-primary btn-lg" href="#downloads"
+            >Download for Windows</a
+          >
+          <a id="heroSecondaryBtn" class="btn btn-secondary btn-lg" href="#downloads"
+            >See Mac options</a
+          >
+        </div>
+        <p class="micro">
+          Free and open source · Matched locally on your computer · Wispr Flow is separate software
+        </p>
+
+        <!-- Signature tactile interactive stage -->
+        <div class="trigger-stage" aria-label="Interactive phrase-to-shortcut example">
+          <div class="stage-meta">
+            <span class="stage-label">
+              <span class="stage-dot" id="stageDot" aria-hidden="true"></span>
+              <span id="stageStatus">Ready — click to preview</span>
+            </span>
+            <span class="example-badge">Example · no mic used</span>
+          </div>
+
+          <div class="stage-track">
+            <button
+              type="button"
+              id="replayDemo"
+              class="phrase-trigger"
+              aria-describedby="demoCaption"
+            >
+              <span class="trigger-wave" aria-hidden="true">
+                <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              </span>
+              <span class="trigger-text">“Hey Wispr”</span>
+            </button>
+
+            <div class="signal-wire" aria-hidden="true">
+              <span class="wire-line"></span>
+              <span class="wire-arrow">→</span>
+            </div>
+
+            <div id="demoKeycaps" class="stage-keys" aria-label="Shortcut keys pressed">
+              <kbd class="keycap-lg">Ctrl</kbd>
+              <kbd class="keycap-lg">Win</kbd>
+              <kbd class="keycap-lg">Space</kbd>
+            </div>
+          </div>
+
+          <div class="stage-presets" role="group" aria-label="Switch example phrase">
+            <button type="button" class="preset-chip" data-preset="wispr" aria-pressed="true">
+              “Hey Wispr” → Dictation
+            </button>
+            <button type="button" class="preset-chip" data-preset="snap" aria-pressed="false">
+              “Snap this” → Screenshot
+            </button>
+            <button type="button" class="preset-chip" data-preset="find" aria-pressed="false">
+              “Find it” → Launcher
+            </button>
+          </div>
+          <p id="demoCaption" class="sr-only">
+            Interactive browser-only example showing a spoken phrase pressing a keyboard shortcut.
+            Does not access your microphone.
+          </p>
+        </div>
+
+        <!-- Full-width real product capture showcase -->
+        <figure class="showcase">
+          <div class="showcase-controls">
+            <div class="seg-control" role="group" aria-label="Preview real app screenshot">
+              <button type="button" class="seg-btn" data-shot="pass" aria-pressed="true">
+                Matched (3/3)
+              </button>
+              <button type="button" class="seg-btn" data-shot="soundalike" aria-pressed="false">
+                Ignore soundalike
+              </button>
+            </div>
+            <span class="showcase-note">Real Vistle window · Test mode (no keys pressed)</span>
+          </div>
+
+          <div class="showcase-frame">
+            <div class="showcase-chrome" aria-hidden="true">
+              <span class="chrome-title">Vistle — Dry run</span>
+              <span class="chrome-tag">Example</span>
+            </div>
+            <img
+              id="heroShot"
+              src="assets/sound-pass.png"
+              alt="Vistle desktop window showing a completed dry run for the phrase Hey Wispr with 3 of 3 heard and 0 false triggers."
+              width="980"
+              height="700"
+            />
+          </div>
+        </figure>
+      </section>
+
+      <!-- HOW IT WORKS: Crisp horizontal hairline sequence -->
+      <section id="how" class="section wrap" aria-labelledby="setup-heading">
+        <div class="section-head">
+          <p class="section-kicker">How it works</p>
+          <h2 id="setup-heading">Teach it once.</h2>
+          <p class="section-sub">
+            No accounts, no cloud training, no giant model downloads. Runs quietly in your tray or
+            menu bar.
+          </p>
+        </div>
+
+        <ol class="steps-grid">
+          <li>
+            <span class="step-num" aria-hidden="true">01</span>
+            <h3>Choose the keys.</h3>
+            <p>
+              Pick a preset or enter any shortcut that already works on your computer. On Mac, map
+              Wispr Flow’s Hands-free shortcut to <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>Space</kbd>.
+            </p>
+          </li>
+          <li>
+            <span class="step-num" aria-hidden="true">02</span>
+            <h3>Say your phrase three times.</h3>
+            <p>
+              Vistle learns how you say it and keeps only a small numerical sound pattern on your
+              computer—never the audio clip.
+            </p>
+          </li>
+          <li>
+            <span class="step-num" aria-hidden="true">03</span>
+            <h3>Test without firing keys.</h3>
+            <p>
+              Dry-run your phrase in Test mode. If a similar word wakes it up, teach Vistle to
+              ignore that soundalike locally.
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <!-- DARK EDITORIAL PRIVACY BAND: Bold contrast break -->
+      <section id="privacy" class="ink-band" aria-labelledby="privacy-heading">
+        <div class="wrap ink-inner">
+          <div class="ink-lead">
+            <p class="section-kicker kicker-light">Local by design</p>
+            <h2 id="privacy-heading">Audio stays in memory.<br />Then it’s gone.</h2>
+          </div>
+          <div class="ink-body">
+            <p>
+              While listening is on, Vistle checks sounds directly on your computer. It keeps only
+              the numerical sound patterns you teach it and discards raw microphone audio right
+              after processing.
+            </p>
+            <p>
+              There is no account, no telemetry and no internet connection needed for matching.
+              Pause listening anytime from the tray or menu bar. Apps you trigger—like Wispr
+              Flow—follow their own privacy policies.
+            </p>
+            <ul class="fact-row" aria-label="Privacy facts">
+              <li>Zero telemetry</li>
+              <li>No audio saved to disk</li>
+              <li>No account required</li>
+              <li>Open source (MIT)</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- DOWNLOADS: Release-aware manifest -->
+      <section id="downloads" class="section wrap" aria-labelledby="downloads-heading">
+        <div class="section-head downloads-head">
+          <div>
+            <p class="section-kicker">Beta release</p>
+            <h2 id="downloads-heading">Get Vistle Beta</h2>
+          </div>
+          <p id="releaseSummary" class="section-sub">Checking verified builds…</p>
+        </div>
+
+        <div id="platformList" class="download-table" aria-live="polite"></div>
+
+        <div class="downloads-footnotes">
+          <p class="mac-help">
+            <strong>Which Mac do I have?</strong> Open the Apple menu → <em>About This Mac</em> and
+            check <em>Chip</em> (Apple Silicon) or <em>Processor</em> (Intel).
+          </p>
+          <div class="mobile-share">
+            <span class="muted">On your phone?</span>
+            <button type="button" id="copyPageLink" class="btn btn-secondary btn-sm">
+              Copy desktop link
+            </button>
+            <span id="copyPageStatus" class="status-inline" role="status"></span>
+          </div>
+        </div>
+
+        <div id="existingPreviewBox" class="preview-strip" hidden></div>
+      </section>
+
+      <!-- FAQ -->
+      <section class="section wrap faq-section" aria-labelledby="faq-heading">
+        <div class="faq-layout">
+          <div class="faq-intro">
+            <p class="section-kicker">FAQ</p>
+            <h2 id="faq-heading">Straight answers.</h2>
+          </div>
+          <div class="faq-list">
+            <details>
+              <summary>What if it hears the wrong words?</summary>
+              <p>
+                Similar phrases can sound alike—testers have reported “Hey Sister” and “Hey Vista”
+                occasionally waking “Hey Wispr”. Open <strong>Test</strong> on your saved shortcut
+                and say the troublesome phrase in the last five seconds. If it triggers, choose
+                <strong>Ignore soundalike</strong> to save a local pattern after you confirm.
+              </p>
+            </details>
+            <details>
+              <summary>Does Vistle type what I say?</summary>
+              <p>
+                No. Vistle presses the keys that start your dictation app, and that app handles
+                transcription. For the “Hey Wispr” example, install Wispr Flow separately and match
+                its shortcut in Vistle.
+              </p>
+            </details>
+            <details>
+              <summary>Why do Windows or macOS show a security warning?</summary>
+              <p>
+                Early beta builds are unsigned while code-signing certificates are pending. Every
+                published download lists its exact signing status and SHA-256 checksum right beside
+                it so you can verify the file before running it.
+              </p>
+            </details>
+            <details>
+              <summary>What is stored on my computer?</summary>
+              <p>
+                Only your phrase text, shortcut settings, local numerical voice templates (plus up
+                to 12 confirmed soundalike patterns per shortcut) and diagnostic text logs. No raw
+                microphone audio is ever saved.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- FEEDBACK -->
+      <section id="feedback" class="section wrap feedback-section" aria-labelledby="feedback-heading">
+        <div class="feedback-layout">
+          <div class="feedback-intro">
+            <p class="section-kicker">Beta testing</p>
+            <h2 id="feedback-heading">Help shape the beta.</h2>
+            <p class="section-sub">
+              Did it miss your phrase, or wake up on something else? Share which microphone you used
+              and what happened—no audio recordings or account required.
+            </p>
+          </div>
+
+          <form id="feedbackForm" class="feedback-form" novalidate>
+            <div class="form-row">
+              <label>
+                Operating system
+                <select id="fbOs">
+                  <option value="Windows 11">Windows 11</option>
+                  <option value="Windows 10">Windows 10</option>
+                  <option value="macOS (Apple Silicon)">macOS (Apple Silicon)</option>
+                  <option value="macOS (Intel)">macOS (Intel)</option>
+                </select>
+              </label>
+              <label>
+                Build (from About)
+                <input id="fbBuild" type="text" placeholder="e.g. 0.2.1 Beta 1 or phrase-check-2" />
+              </label>
+            </div>
+            <div class="form-row">
+              <label>
+                Microphone type
+                <input id="fbMic" type="text" placeholder="e.g. Laptop built-in, AirPods, USB mic" />
+              </label>
+              <div class="form-pair">
+                <label>
+                  Intended hits (of 3)
+                  <input id="fbHits" type="number" min="0" max="10" placeholder="3" />
+                </label>
+                <label>
+                  False triggers
+                  <input id="fbFalse" type="number" min="0" max="20" placeholder="0" />
+                </label>
+              </div>
+            </div>
+            <label>
+              Short note
+              <textarea
+                id="fbNote"
+                rows="3"
+                placeholder="What worked, what felt slow or confusing? Do not include recordings or personal info."
+              ></textarea>
+            </label>
+            <div class="feedback-actions">
+              <button type="submit" id="copyFeedbackBtn" class="btn btn-primary">
+                Copy feedback
+              </button>
+              <a
+                class="btn btn-secondary"
+                href="https://github.com/m-sannan/vistle/issues/new?template=windows-beta.md"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Report a public issue on GitHub</a
+              >
+            </div>
+            <p id="feedbackStatus" class="feedback-status" role="status">
+              Nothing is sent from this page. Copy feedback formats your note locally so you can
+              paste it to whoever shared the beta.
+            </p>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer wrap">
+      <div class="footer-inner">
+        <div class="brand-small">
+          <img src="assets/vistle-mark.svg" alt="" width="22" height="22" />
+          <span>Vistle Beta</span>
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/m-sannan/vistle" target="_blank" rel="noopener noreferrer"
+            >Source</a
+          >
+          <a
+            href="https://github.com/m-sannan/vistle/blob/main/PRIVACY.md"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Privacy</a
+          >
+          <a
+            href="https://github.com/m-sannan/vistle/releases"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Releases</a
+          >
+        </div>
+      </div>
+    </footer>
+
+    <script src="app.js" defer></script>
+  </body>
+</html>

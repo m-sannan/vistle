@@ -45,14 +45,15 @@
       </section>
 
       <!-- SIGNATURE EDITORIAL TRANSFORMATION -->
-      <section id="transform" class="col band">
+      <section id="transform" class="col band" aria-labelledby="transformHeading">
+        <h2 id="transformHeading" class="sr-only">Example phrase transformation</h2>
         <div class="transform-meta">
           <span>Example · click any phrase</span>
           <span>No microphone used</span>
         </div>
 
         <div class="transform-stage" id="transformStage">
-          <button type="button" class="giant-toggle" id="giantToggle" aria-live="polite">
+          <button type="button" class="giant-toggle" id="giantToggle" aria-describedby="giantNote" title="Show next example phrase">
             <span class="giant-from" id="giantFrom">“Hey Wispr”</span>
             <span class="giant-arrow" aria-hidden="true">→</span>
             <span class="giant-to" id="giantTo">Ctrl · Win · Space</span>
@@ -60,18 +61,20 @@
           <p class="giant-note" id="giantNote">
             Starts dictation in Wispr Flow (separate app).
           </p>
+          <p class="sr-only" id="transformStatus" aria-live="polite" aria-atomic="true"></p>
         </div>
 
         <div class="phrase-index" role="group" aria-label="Example phrases">
-          <button type="button" class="pi-btn is-on" data-idx="0">01 Hey Wispr</button>
-          <button type="button" class="pi-btn" data-idx="1">02 Capture this</button>
-          <button type="button" class="pi-btn" data-idx="2">03 Find something</button>
-          <button type="button" class="pi-btn" data-idx="3">04 Mute me</button>
+          <button type="button" class="pi-btn is-on" data-idx="0" aria-pressed="true">01 Hey Wispr</button>
+          <button type="button" class="pi-btn" data-idx="1" aria-pressed="false">02 Capture this</button>
+          <button type="button" class="pi-btn" data-idx="2" aria-pressed="false">03 Find something</button>
+          <button type="button" class="pi-btn" data-idx="3" aria-pressed="false">04 Mute me</button>
         </div>
       </section>
 
       <!-- EDITORIAL STORYTELLING -->
-      <section class="col band manifesto">
+      <section class="col band manifesto" aria-labelledby="manifestoHeading">
+        <h2 id="manifestoHeading" class="sr-only">What Vistle does</h2>
         <p class="m-line">Remembering keyboard shortcuts is optional.</p>
         <p class="m-line">Teach it three times.<br />Say it whenever you need it.</p>
         <p class="m-line m-muted">
@@ -105,7 +108,7 @@
           <div class="mob-note" id="mobNote" hidden>
             Vistle is a desktop app for Windows and Mac.
             <button type="button" class="cta-text" id="copyBtn">Copy link</button>
-            <span id="copyState" role="status"></span>
+            <span id="copyState" role="status" aria-live="polite" aria-atomic="true"></span>
           </div>
 
           <div class="dl-list" id="dlList"></div>
@@ -150,15 +153,24 @@
         </div>
         <form class="fb-min" id="fbForm" novalidate>
           <div class="fb-pair">
-            <input id="fbOs" type="text" placeholder="OS (e.g. Windows 11, Mac M2)" aria-label="Operating system" />
-            <input id="fbMic" type="text" placeholder="Microphone" aria-label="Microphone" />
+            <div class="fb-field">
+              <label for="fbOs">Operating system</label>
+              <input id="fbOs" type="text" placeholder="e.g. Windows 11, Mac M2" />
+            </div>
+            <div class="fb-field">
+              <label for="fbMic">Microphone</label>
+              <input id="fbMic" type="text" placeholder="e.g. Built-in mic, AirPods" />
+            </div>
           </div>
-          <input id="fbNote" type="text" placeholder="Missed phrase, accidental trigger, or note" aria-label="Feedback note" />
+          <div class="fb-field">
+            <label for="fbNote">Note</label>
+            <input id="fbNote" type="text" placeholder="Missed phrase, accidental trigger, or note" />
+          </div>
           <div class="fb-btns">
             <button type="submit" class="cta-solid">Copy feedback</button>
             <a class="cta-text" href="https://github.com/m-sannan/vistle/issues/new" target="_blank" rel="noopener noreferrer">Public GitHub issue ↗</a>
           </div>
-          <p class="fb-msg" id="fbMsg" role="status"></p>
+          <p class="fb-msg" id="fbMsg" role="status" aria-live="polite" aria-atomic="true"></p>
         </form>
       </section>
     </main>

@@ -49,14 +49,14 @@
 
         <!-- Interactive Whistle Object -->
         <div class="hero-right">
-          <button type="button" class="whistle-unit" id="whistleUnit" aria-label="Click the Vistle whistle to emit sound waves">
+          <button type="button" class="whistle-unit" id="whistleUnit" aria-label="Blow the Vistle whistle to trigger sound waves">
             <span class="pulse-ring r1" aria-hidden="true"></span>
             <span class="pulse-ring r2" aria-hidden="true"></span>
             <span class="pulse-ring r3" aria-hidden="true"></span>
             <span class="whistle-badge">
-              <img src="../shared/vistle-mark.svg" alt="Vistle whistle mark" width="112" height="112" />
+              <img src="../shared/vistle-mark.svg" alt="" width="112" height="112" />
             </span>
-            <span class="whistle-hint" id="whistleHint">TAP TO BLOW</span>
+            <span class="whistle-hint" id="whistleHint" aria-live="polite" aria-atomic="true">TAP TO BLOW</span>
           </button>
           <div class="hero-sticker">
             <span>NO LLM</span>
@@ -77,7 +77,7 @@
           <!-- LCD Readout Screen -->
           <div class="lcd-screen" id="lcdScreen" data-pad="wispr">
             <div class="lcd-top">
-              <span class="lcd-status" id="lcdStatus">● READY</span>
+              <span class="lcd-status" id="lcdStatus" role="status" aria-live="polite" aria-atomic="true">● READY</span>
               <span class="lcd-tag">EXAMPLE OUTPUT</span>
             </div>
             <div class="lcd-main">
@@ -87,29 +87,29 @@
                 <kbd>Ctrl</kbd><kbd>Win</kbd><kbd>Space</kbd>
               </div>
             </div>
-            <div class="lcd-outcome" id="lcdOutcome">
+            <div class="lcd-outcome" id="lcdOutcome" aria-live="polite" aria-atomic="true">
               Dictation starts → “Pick up coffee beans on the way home.” (Wispr Flow is separate)
             </div>
           </div>
 
           <!-- 4 Tactile Pads -->
           <div class="pad-grid" role="group" aria-label="Interactive shortcut pads">
-            <button type="button" class="pad is-active" data-pad="wispr">
+            <button type="button" class="pad is-active" data-pad="wispr" aria-pressed="true">
               <span class="pad-code">01</span>
               <span class="pad-name">Hey Wispr</span>
               <span class="pad-desc">Start dictation</span>
             </button>
-            <button type="button" class="pad" data-pad="capture">
+            <button type="button" class="pad" data-pad="capture" aria-pressed="false">
               <span class="pad-code">02</span>
               <span class="pad-name">Capture this</span>
               <span class="pad-desc">Screenshot tool</span>
             </button>
-            <button type="button" class="pad" data-pad="find">
+            <button type="button" class="pad" data-pad="find" aria-pressed="false">
               <span class="pad-code">03</span>
               <span class="pad-name">Find something</span>
               <span class="pad-desc">Open launcher</span>
             </button>
-            <button type="button" class="pad" data-pad="mute">
+            <button type="button" class="pad" data-pad="mute" aria-pressed="false">
               <span class="pad-code">04</span>
               <span class="pad-name">Mute me</span>
               <span class="pad-desc">Toggle call mic</span>
@@ -182,7 +182,7 @@
         <div class="mobile-strip" id="mobileStrip" hidden>
           <span><strong>Desktop app:</strong> copy this link to open on Windows or Mac.</span>
           <button type="button" class="btn-black btn-sm" id="copyDeskBtn">Copy link</button>
-          <span id="copyDeskOut" class="copy-out" role="status"></span>
+          <span id="copyDeskOut" class="copy-out" role="status" aria-live="polite"></span>
         </div>
 
         <div class="dl-row-grid" id="dlGrid"></div>
@@ -202,9 +202,9 @@
       </section>
 
       <!-- FAQ -->
-      <section class="section wrap">
+      <section class="section wrap" aria-labelledby="faq-heading">
         <div class="faq-grid">
-          <h2>Tiny FAQ</h2>
+          <h2 id="faq-heading">Tiny FAQ</h2>
           <div class="faq-col">
             <details>
               <summary>Does it transcribe speech?</summary>
@@ -241,7 +241,7 @@
             <button type="submit" class="btn-orange">Copy feedback</button>
             <a class="btn-outline" href="https://github.com/m-sannan/vistle/issues/new" target="_blank" rel="noopener noreferrer">Public issue ↗</a>
           </div>
-          <p class="fb-out" id="fbOut" role="status"></p>
+          <p class="fb-out" id="fbOut" role="status" aria-live="polite"></p>
         </form>
       </section>
     </main>

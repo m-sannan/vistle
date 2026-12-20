@@ -75,10 +75,12 @@
   function renderKeycaps(labels) {
     const deck = document.getElementById('kbDeck');
     if (!deck) return [];
+    deck.setAttribute('aria-label', `Keyboard shortcut: ${labels.join(' + ')}`);
     deck.replaceChildren();
     return labels.map((label) => {
       const k = document.createElement('div');
       k.className = 'keycap' + (label === 'Space' ? ' keycap-wide' : '');
+      k.setAttribute('aria-hidden', 'true');
       const top = document.createElement('span');
       top.className = 'key-top';
       const leg = document.createElement('span');
@@ -131,16 +133,29 @@
     }
   }
 
-  function playScene(name) {
+  function playScene(name, announce = false) {
     clearAll();
     currentScene = name;
     const sc = SCENES[name];
-    document.querySelectorAll('.scene-tab').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.scene === name)));
-    document.querySelectorAll('.outcome-panel').forEach((p) => p.classList.toggle('is-active', p.dataset.panel === name));
+    document.querySelectorAll('.scene-tab').forEach((t) => {
+      const active = t.dataset.scene === name;
+      t.setAttribute('aria-selected', String(active));
+      t.tabIndex = active ? 0 : -1;
+    });
+    document.querySelectorAll('.outcome-panel').forEach((p) => {
+      const active = p.dataset.panel === name;
+      p.classList.toggle('is-active', active);
+      p.hidden = !active;
+    });
     document.getElementById('phraseWord').textContent = sc.word;
     const cue = document.getElementById('phraseCue');
     resetOutcomes();
     const caps = renderKeycaps(sc.keys);
+
+    if (announce) {
+      const live = document.getElementById('stageLiveStatus');
+      if (live) live.textContent = `Showing ${sc.word}, pressing ${sc.keys.join(' + ')}.`;
+    }
 
     if (reduced) {
       cue.textContent = 'Matched locally';
@@ -160,17 +175,30 @@
     }, 680));
   }
 
-  document.querySelectorAll('.scene-tab').forEach((btn) => {
-    btn.addEventListener('click', () => playScene(btn.dataset.scene));
+  const tabs = Array.from(document.querySelectorAll('.scene-tab'));
+  tabs.forEach((btn, idx) => {
+    btn.addEventListener('click', () => playScene(btn.dataset.scene, true));
+    btn.addEventListener('keydown', (e) => {
+      let nextIdx = -1;
+      if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = tabs.length - 1;
+      if (nextIdx >= 0) {
+        e.preventDefault();
+        tabs[nextIdx].focus();
+        playScene(tabs[nextIdx].dataset.scene, true);
+      }
+    });
   });
-  document.getElementById('replayStageBtn').addEventListener('click', () => playScene(currentScene));
+  document.getElementById('replayStageBtn').addEventListener('click', () => playScene(currentScene, true));
   document.getElementById('heroPlayBtn').addEventListener('click', () => {
     document.getElementById('demo').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
-    playScene(currentScene);
+    playScene(currentScene, true);
   });
 
   // Start once on load
-  playScene('wispr');
+  playScene('wispr', false);
 
   // Manifest-driven downloads
   if (isMobile) document.getElementById('mobileBanner').hidden = false;
@@ -195,7 +223,7 @@
 
       ordered.forEach((p) => {
         const mb = p.sizeBytes ? (p.sizeBytes / (1024 * 1024)).toFixed(1) + ' MB' : '';
-        const card = document.createElement('div');
+        const card = document.createElement('article');
         card.className = 'dl-card';
         const top = document.createElement('div');
         const h3 = document.createElement('h3'); h3.textContent = p.label;
@@ -220,6 +248,9 @@
       const win = rel.platforms.find((p) => p.id === 'windows-x64');
       if (!isMac && win) { heroBtn.textContent = 'Download for Windows'; heroBtn.href = win.url; }
       else if (isMac) { heroBtn.textContent = 'Choose Mac build'; heroBtn.href = '#download'; }
+    })
+    .catch(() => {
+      document.getElementById('dlSubtitle').textContent = 'Unable to load release list right now. Check GitHub Releases directly.';
     });
 
   // Feedback copy

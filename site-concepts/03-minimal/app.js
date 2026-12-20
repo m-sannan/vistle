@@ -28,18 +28,25 @@
   ];
 
   let idx = 0;
-  function show(i) {
+  function show(i, announce = false) {
     idx = (i + ITEMS.length) % ITEMS.length;
     const it = ITEMS[idx];
     document.getElementById('giantFrom').textContent = it.from;
     document.getElementById('giantTo').textContent = it.to;
     document.getElementById('giantNote').textContent = it.note;
-    document.querySelectorAll('.pi-btn').forEach((b) => b.classList.toggle('is-on', Number(b.dataset.idx) === idx));
+    document.querySelectorAll('.pi-btn').forEach((b) => {
+      const active = Number(b.dataset.idx) === idx;
+      b.classList.toggle('is-on', active);
+      b.setAttribute('aria-pressed', String(active));
+    });
+    if (announce) {
+      document.getElementById('transformStatus').textContent = `${it.from} maps to ${it.to}. ${it.note}`;
+    }
   }
 
-  document.getElementById('giantToggle').addEventListener('click', () => show(idx + 1));
-  document.querySelectorAll('.pi-btn').forEach((b) => b.addEventListener('click', () => show(Number(b.dataset.idx))));
-  show(0);
+  document.getElementById('giantToggle').addEventListener('click', () => show(idx + 1, true));
+  document.querySelectorAll('.pi-btn').forEach((b) => b.addEventListener('click', () => show(Number(b.dataset.idx), true)));
+  show(0, false);
 
   if (isMobile) document.getElementById('mobNote').hidden = false;
   document.getElementById('copyBtn').addEventListener('click', async () => {
@@ -71,6 +78,14 @@
       });
       const win = rel.platforms.find((p) => p.id === 'windows-x64');
       if (!isMac && win) document.getElementById('heroLink').href = win.url;
+    })
+    .catch(() => {
+      const list = document.getElementById('dlList');
+      const row = document.createElement('div'); row.className = 'dl-item';
+      const msg = document.createElement('span'); msg.textContent = 'Release list unavailable right now.';
+      const a = document.createElement('a'); a.className = 'cta-text'; a.textContent = 'View releases on GitHub ↗';
+      a.href = 'https://github.com/m-sannan/vistle/releases'; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      row.append(msg, a); list.replaceChildren(row);
     });
 
   document.getElementById('fbForm').addEventListener('submit', async (e) => {

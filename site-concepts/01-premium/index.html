@@ -32,9 +32,9 @@
 
     <main id="main">
       <!-- HERO -->
-      <section id="top" class="hero">
+      <section id="top" class="hero" aria-labelledby="heroTitle">
         <div class="wrap hero-inner">
-          <h1 class="hero-title">Your voice is<br />a shortcut.</h1>
+          <h1 id="heroTitle" class="hero-title">Your voice is<br />a shortcut.</h1>
           <p class="hero-sub">
             Give your favourite keyboard shortcuts a name.<br />Then just say it.
           </p>
@@ -46,25 +46,26 @@
         </div>
 
         <!-- SIGNATURE 3D PRODUCT STAGE -->
-        <div id="demo" class="stage-shell wrap" aria-label="Interactive shortcut demonstration">
+        <div id="demo" class="stage-shell wrap" role="region" aria-label="Interactive shortcut demonstration">
           <div class="stage">
             <div class="stage-topbar">
               <div class="scene-tabs" role="tablist" aria-label="Example voice shortcuts">
-                <button type="button" class="scene-tab" role="tab" aria-selected="true" data-scene="wispr">
+                <button type="button" class="scene-tab" id="tab-wispr" role="tab" aria-selected="true" aria-controls="panel-wispr" tabindex="0" data-scene="wispr">
                   “Hey Wispr”
                 </button>
-                <button type="button" class="scene-tab" role="tab" aria-selected="false" data-scene="capture">
+                <button type="button" class="scene-tab" id="tab-capture" role="tab" aria-selected="false" aria-controls="panel-capture" tabindex="-1" data-scene="capture">
                   “Capture this”
                 </button>
-                <button type="button" class="scene-tab" role="tab" aria-selected="false" data-scene="find">
+                <button type="button" class="scene-tab" id="tab-find" role="tab" aria-selected="false" aria-controls="panel-find" tabindex="-1" data-scene="find">
                   “Find something”
                 </button>
-                <button type="button" class="scene-tab" role="tab" aria-selected="false" data-scene="mute">
+                <button type="button" class="scene-tab" id="tab-mute" role="tab" aria-selected="false" aria-controls="panel-mute" tabindex="-1" data-scene="mute">
                   “Mute me”
                 </button>
               </div>
               <span class="stage-tag">Example · no microphone used</span>
             </div>
+            <p class="sr-only" id="stageLiveStatus" aria-live="polite" aria-atomic="true"></p>
 
             <div class="stage-grid">
               <!-- Left: Waveform + 3D Machined Keycap Deck -->
@@ -79,21 +80,21 @@
                 </div>
 
                 <div class="kb-perspective">
-                  <div class="kb-deck" id="kbDeck" aria-label="Physical keyboard shortcut">
-                    <div class="keycap" data-key-slot="0">
+                  <div class="kb-deck" id="kbDeck" role="img" aria-label="Keyboard shortcut: Ctrl + Win + Space">
+                    <div class="keycap" data-key-slot="0" aria-hidden="true">
                       <span class="key-top"><span class="key-legend">Ctrl</span></span>
                     </div>
-                    <div class="keycap" data-key-slot="1">
+                    <div class="keycap" data-key-slot="1" aria-hidden="true">
                       <span class="key-top"><span class="key-legend">Win</span></span>
                     </div>
-                    <div class="keycap keycap-wide" data-key-slot="2">
+                    <div class="keycap keycap-wide" data-key-slot="2" aria-hidden="true">
                       <span class="key-top"><span class="key-legend">Space</span></span>
                     </div>
                   </div>
                 </div>
 
                 <button type="button" id="replayStageBtn" class="replay-btn">
-                  ↻ Replay shortcut
+                  <span aria-hidden="true">↻</span> Replay shortcut
                 </button>
               </div>
 
@@ -101,9 +102,9 @@
               <div class="outcome-side">
                 <div class="outcome-window" id="outcomeWindow" data-outcome="wispr">
                   <!-- Outcome 1: Wispr Flow Dictation -->
-                  <div class="outcome-panel is-active" data-panel="wispr">
+                  <div class="outcome-panel is-active" id="panel-wispr" role="tabpanel" aria-labelledby="tab-wispr" tabindex="0" data-panel="wispr">
                     <div class="mock-titlebar">
-                      <span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-dot"></span>
+                      <span class="mock-dot" aria-hidden="true"></span><span class="mock-dot" aria-hidden="true"></span><span class="mock-dot" aria-hidden="true"></span>
                       <span class="mock-name">Notes — Meeting follow-up</span>
                     </div>
                     <div class="mock-note-body">
@@ -121,16 +122,16 @@
                   </div>
 
                   <!-- Outcome 2: Screenshot Capture -->
-                  <div class="outcome-panel" data-panel="capture">
+                  <div class="outcome-panel" id="panel-capture" role="tabpanel" aria-labelledby="tab-capture" tabindex="0" hidden data-panel="capture">
                     <div class="mock-titlebar">
-                      <span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-dot"></span>
+                      <span class="mock-dot" aria-hidden="true"></span><span class="mock-dot" aria-hidden="true"></span><span class="mock-dot" aria-hidden="true"></span>
                       <span class="mock-name">Desktop — Capture tool</span>
                     </div>
                     <div class="mock-capture-canvas">
-                      <div class="capture-grid"></div>
+                      <div class="capture-grid" aria-hidden="true"></div>
                       <div class="capture-frame" id="captureFrame">
-                        <span class="corner tl"></span><span class="corner tr"></span>
-                        <span class="corner bl"></span><span class="corner br"></span>
+                        <span class="corner tl" aria-hidden="true"></span><span class="corner tr" aria-hidden="true"></span>
+                        <span class="corner bl" aria-hidden="true"></span><span class="corner br" aria-hidden="true"></span>
                         <span class="capture-badge">Area captured</span>
                       </div>
                     </div>
@@ -140,9 +141,9 @@
                   </div>
 
                   <!-- Outcome 3: App Launcher -->
-                  <div class="outcome-panel" data-panel="find">
+                  <div class="outcome-panel" id="panel-find" role="tabpanel" aria-labelledby="tab-find" tabindex="0" hidden data-panel="find">
                     <div class="mock-titlebar">
-                      <span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-dot"></span>
+                      <span class="mock-dot" aria-hidden="true"></span><span class="mock-dot" aria-hidden="true"></span><span class="mock-dot" aria-hidden="true"></span>
                       <span class="mock-name">Launcher</span>
                     </div>
                     <div class="mock-launcher-bg">
@@ -162,9 +163,9 @@
                   </div>
 
                   <!-- Outcome 4: Mute -->
-                  <div class="outcome-panel" data-panel="mute">
+                  <div class="outcome-panel" id="panel-mute" role="tabpanel" aria-labelledby="tab-mute" tabindex="0" hidden data-panel="mute">
                     <div class="mock-titlebar">
-                      <span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-dot"></span>
+                      <span class="mock-dot" aria-hidden="true"></span><span class="mock-dot" aria-hidden="true"></span><span class="mock-dot" aria-hidden="true"></span>
                       <span class="mock-name">Video call</span>
                     </div>
                     <div class="mock-call-body">
@@ -185,9 +186,9 @@
       </section>
 
       <!-- THREE-STEP SETUP -->
-      <section id="setup" class="section wrap">
+      <section id="setup" class="section wrap" aria-labelledby="setupHeading">
         <div class="section-intro">
-          <h2>Set up in a minute.</h2>
+          <h2 id="setupHeading">Set up in a minute.</h2>
           <p>No model downloads or plugins to install.</p>
         </div>
         <ol class="setup-row">
@@ -210,9 +211,9 @@
       </section>
 
       <!-- QUIET PRIVACY -->
-      <section id="privacy" class="section wrap privacy-section">
+      <section id="privacy" class="section wrap privacy-section" aria-labelledby="privacyHeading">
         <div class="privacy-grid">
-          <h2>Your audio stays on your computer.</h2>
+          <h2 id="privacyHeading">Your audio stays on your computer.</h2>
           <div class="privacy-body">
             <p>
               Voice matching runs locally. Vistle converts what you say into numbers in memory, then throws away the raw audio.
@@ -225,19 +226,19 @@
       </section>
 
       <!-- DOWNLOADS -->
-      <section id="download" class="section wrap">
+      <section id="download" class="section wrap" aria-labelledby="downloadHeading">
         <div class="section-intro">
-          <h2>Download Vistle</h2>
-          <p id="dlSubtitle">Free and open source desktop utility.</p>
+          <h2 id="downloadHeading">Download Vistle</h2>
+          <p id="dlSubtitle" aria-live="polite">Free and open source desktop utility.</p>
         </div>
 
         <div class="mobile-banner" id="mobileBanner" hidden>
           <p><strong>Vistle runs on Windows and Mac.</strong> Copy this link to open it on your computer.</p>
           <button type="button" class="btn-primary" id="copyDesktopLink">Copy desktop link</button>
-          <span class="copy-note" id="copyDesktopNote" role="status"></span>
+          <span class="copy-note" id="copyDesktopNote" role="status" aria-live="polite"></span>
         </div>
 
-        <div class="dl-cards" id="dlCards">
+        <div class="dl-cards" id="dlCards" aria-label="Available downloads">
           <!-- populated from ../shared/releases.json -->
         </div>
 
@@ -256,9 +257,9 @@
       </section>
 
       <!-- FAQ -->
-      <section class="section wrap">
+      <section id="faq" class="section wrap" aria-labelledby="faqHeading">
         <div class="faq-wrap">
-          <h2>Questions</h2>
+          <h2 id="faqHeading">Questions</h2>
           <div class="faq-items">
             <details>
               <summary>Does Vistle transcribe what I say?</summary>
@@ -277,34 +278,37 @@
       </section>
 
       <!-- FEEDBACK -->
-      <section id="feedback" class="section wrap">
+      <section id="feedback" class="section wrap" aria-labelledby="feedbackHeading">
         <div class="feedback-shell">
           <div>
-            <h2>Send beta feedback</h2>
+            <h2 id="feedbackHeading">Send beta feedback</h2>
             <p>Let me know if it missed your phrase or fired by accident. No account or recordings needed.</p>
           </div>
           <form class="fb-form" id="fbForm" novalidate>
             <div class="fb-row">
-              <label>OS
+              <div class="fb-field">
+                <label for="fbOs">OS</label>
                 <select id="fbOs">
                   <option>Windows 11</option>
                   <option>Windows 10</option>
                   <option>macOS (Apple Silicon)</option>
                   <option>macOS (Intel)</option>
                 </select>
-              </label>
-              <label>Microphone
+              </div>
+              <div class="fb-field">
+                <label for="fbMic">Microphone</label>
                 <input id="fbMic" type="text" placeholder="Built-in, AirPods, USB…" />
-              </label>
+              </div>
             </div>
-            <label>Notes
+            <div class="fb-field">
+              <label for="fbNote">Notes</label>
               <textarea id="fbNote" rows="2" placeholder="Missed phrases, accidental triggers, or suggestions."></textarea>
-            </label>
+            </div>
             <div class="fb-actions">
               <button type="submit" class="btn-primary">Copy feedback</button>
-              <a class="btn-ghost" href="https://github.com/m-sannan/vistle/issues/new" target="_blank" rel="noopener noreferrer">Open public GitHub issue ↗</a>
+              <a class="btn-ghost" href="https://github.com/m-sannan/vistle/issues/new" target="_blank" rel="noopener noreferrer">Open public GitHub issue <span aria-hidden="true">↗</span></a>
             </div>
-            <p class="fb-status" id="fbStatus" role="status">Nothing is sent from this page.</p>
+            <p class="fb-status" id="fbStatus" role="status" aria-live="polite">Nothing is sent from this page.</p>
           </form>
         </div>
       </section>

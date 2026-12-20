@@ -87,6 +87,8 @@
 
   function resetOutcomes() {
     document.getElementById('captureSelection').classList.remove('is-on');
+    document.getElementById('captureShutter').classList.remove('is-flash');
+    document.getElementById('captureToast').classList.remove('is-on');
     document.getElementById('captureState').textContent = 'Standby';
     document.getElementById('captureState').classList.remove('is-live');
 
@@ -110,7 +112,16 @@
 
   function fireOutcome(name) {
     if (name === 'capture') {
-      document.getElementById('captureSelection').classList.add('is-on');
+      const sel = document.getElementById('captureSelection');
+      const shut = document.getElementById('captureShutter');
+      const toast = document.getElementById('captureToast');
+      sel.classList.add('is-on');
+      if (!reduced) {
+        shut.classList.remove('is-flash');
+        void shut.offsetWidth;
+        shut.classList.add('is-flash');
+      }
+      seqTimers.push(setTimeout(() => toast.classList.add('is-on'), reduced ? 0 : 180));
       const st = document.getElementById('captureState');
       st.textContent = 'Captured'; st.classList.add('is-live');
     } else if (name === 'mute') {
@@ -275,7 +286,8 @@
       if (!isMobile && recommended) {
         const cta = document.getElementById('heroPrimaryCta');
         cta.textContent = isMacUA ? 'Download for Mac' : 'Download for Windows';
-        cta.href = isMacUA ? '#download' : recommended.url;
+        // Always route through #download so visitors see the unsigned beta notice first.
+        cta.href = '#download';
       }
 
       const mb = (n) => (n ? (n / (1024 * 1024)).toFixed(1) + ' MB' : '');

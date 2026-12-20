@@ -388,26 +388,7 @@ h2 { margin: 0; font-size: clamp(30px, 4vw, 46px); line-height: 1.05; letter-spa
 .tech-body p { margin: 0; }
 .checksum-grid { font-family: var(--mono); font-variant-numeric: tabular-nums slashed-zero; font-size: 11px; display: grid; gap: 4px; word-break: break-all; }
 
-/* 6. FEEDBACK */
-.fb-layout { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: clamp(28px, 5vw, 56px); align-items: start; }
-.fb-note-col h2 { font-size: clamp(28px, 3.4vw, 38px); }
-.fb-note-col p { margin: 14px 0 0; font-size: 16px; color: var(--muted); }
-.fb-sig { font-weight: 650; color: var(--ink) !important; }
-.fb-form {
-  display: grid; gap: 14px; padding: clamp(20px, 3vw, 28px);
-  border-radius: 16px; background: var(--paper); border: 1px solid var(--line);
-}
-.fb-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.fb-form label { display: grid; gap: 5px; font-size: 13px; font-weight: 650; }
-.fb-form input, .fb-form select, .fb-form textarea {
-  width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 9px;
-  border: 1px solid var(--line); background: var(--bg); color: var(--ink);
-  font: inherit; font-size: 14px; font-weight: 500;
-}
-.fb-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.fb-status { margin: 0; font-size: 13px; font-weight: 550; color: var(--green); }
-
-/* 7. FAQ */
+/* 6. FAQ */
 .faq-layout { display: grid; grid-template-columns: minmax(0, 0.55fr) minmax(0, 1.45fr); gap: clamp(24px, 5vw, 56px); align-items: start; }
 .faq-list details { border-top: 1px solid var(--line); padding: 14px 0; }
 .faq-list details:last-child { border-bottom: 1px solid var(--line); }

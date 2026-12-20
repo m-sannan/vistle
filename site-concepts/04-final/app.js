@@ -327,14 +327,6 @@
         row.append(info, a);
         altBox.appendChild(row);
       });
-
-      const cs = document.getElementById('checksumGrid');
-      cs.replaceChildren();
-      rel.platforms.forEach((p) => {
-        const d = document.createElement('div');
-        d.textContent = `${p.filename}: ${p.sha256}`;
-        cs.appendChild(d);
-      });
     })
     .catch(() => {
       document.getElementById('dlMeta').textContent = 'Check GitHub Releases for current builds.';

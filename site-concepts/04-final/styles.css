@@ -382,11 +382,6 @@ h2 { margin: 0; font-size: clamp(30px, 4vw, 46px); line-height: 1.05; letter-spa
 .dl-alt span { display: block; font-size: 12px; color: var(--muted); }
 .dl-alt a { font-size: 13px; font-weight: 700; white-space: nowrap; text-underline-offset: 3px; }
 .signing-note { margin: 16px 0 0; font-size: 13px; color: var(--muted); max-width: 72ch; }
-.tech-drawer { margin-top: 14px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); }
-.tech-drawer summary { font-size: 14px; font-weight: 650; cursor: pointer; min-height: 28px; }
-.tech-body { padding-top: 12px; font-size: 13px; color: var(--muted); display: grid; gap: 10px; }
-.tech-body p { margin: 0; }
-.checksum-grid { font-family: var(--mono); font-variant-numeric: tabular-nums slashed-zero; font-size: 11px; display: grid; gap: 4px; word-break: break-all; }
 
 /* 6. FAQ */
 .faq-layout { display: grid; grid-template-columns: minmax(0, 0.55fr) minmax(0, 1.45fr); gap: clamp(24px, 5vw, 56px); align-items: start; }

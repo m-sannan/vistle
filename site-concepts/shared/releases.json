@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "product": "Vistle Beta",
+  "targetRelease": {
+    "displayVersion": "0.2.1 Beta 1",
+    "packageVersion": "0.2.1",
+    "buildId": "beta-1",
+    "notesUrl": "https://github.com/m-sannan/vistle/releases/tag/v0.2.1",
+    "sourceUrl": "https://github.com/m-sannan/vistle",
+    "platforms": [
+      {
+        "id": "windows-x64",
+        "label": "Windows",
+        "detail": "Windows 10 or 11 (x64)",
+        "actionLabel": "Download for Windows",
+        "filename": "Vistle-Setup-0.2.1.exe",
+        "architecture": "x64",
+        "status": "published",
+        "published": true,
+        "url": "https://github.com/m-sannan/vistle/releases/download/v0.2.1/Vistle-Setup-0.2.1.exe",
+        "sizeBytes": 41642170,
+        "sha256": "2780a668d91e32e11da95e7eba6e76af0e4d862aafaa660e49a30290c1e801ad",
+        "signing": "Unsigned beta (no Authenticode certificate yet)",
+        "note": "SmartScreen may show an unknown publisher prompt. Verify SHA-256 before running."
+      },
+      {
+        "id": "macos-arm64",
+        "label": "Mac · Apple Silicon",
+        "detail": "macOS 14 Sonoma or later (M1–M4)",
+        "actionLabel": "Download for Apple Silicon",
+        "filename": "Vistle-0.2.1-Mac-Apple-Silicon.dmg",
+        "architecture": "arm64",
+        "status": "published",
+        "published": true,
+        "url": "https://github.com/m-sannan/vistle/releases/download/v0.2.1/Vistle-0.2.1-Mac-Apple-Silicon.dmg",
+        "sizeBytes": 41563176,
+        "sha256": "c13455930abc4e1afae5bc82f3c85701506bbb7184329a6e6d4c5cb93dd55eb9",
+        "signing": "Ad-hoc signed / not notarized (unsigned beta)",
+        "note": "Needs hands-on check on a physical Apple Silicon Mac."
+      },
+      {
+        "id": "macos-intel",
+        "label": "Mac · Intel",
+        "detail": "macOS 14 Sonoma or later (x86_64)",
+        "actionLabel": "Download for Intel Mac",
+        "filename": "Vistle-0.2.1-Mac-Intel.dmg",
+        "architecture": "x86_64",
+        "status": "published",
+        "published": true,
+        "url": "https://github.com/m-sannan/vistle/releases/download/v0.2.1/Vistle-0.2.1-Mac-Intel.dmg",
+        "sizeBytes": 46988325,
+        "sha256": "308c448fd8fc897a893f93af6dbb7a3c521752ec29748e4aaf67341962ae1646",
+        "signing": "Ad-hoc signed / not notarized (unsigned beta)",
+        "note": "Needs hands-on check on a physical Intel Mac."
+      }
+    ]
+  },
+  "existingPreview": {
+    "label": "Previous Windows preview (existing testers)",
+    "releaseTitle": "Vistle 0.2.0 Windows beta · Phrase check 2",
+    "filename": "VistleSetup-0.2.0-phrase-check-2.exe",
+    "architecture": "x64",
+    "url": "https://github.com/m-sannan/vistle/releases/download/phrase-check-2-preview/VistleSetup-0.2.0-phrase-check-2.exe",
+    "releasePageUrl": "https://github.com/m-sannan/vistle/releases/tag/phrase-check-2-preview",
+    "sha256": "b059c406e4814fca747ec07273064b515b697cef364db0102ca286132e9d973a",
+    "signing": "Unsigned",
+    "note": "Kept available separately for current testers."
+  }
+}

@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vistle — Ctrl + Alt + Speak. (Concept B: Playful Product)</title>
+    <meta name="theme-color" content="#f4f0e4" />
+    <meta name="description" content="A tiny desktop utility that turns your voice into keyboard shortcuts." />
+    <meta property="og:title" content="Vistle — Ctrl + Alt + Speak." />
+    <meta property="og:description" content="A tiny desktop utility that turns your voice into keyboard shortcuts." />
+    <meta property="og:image" content="../shared/og-card.png" />
+    <link rel="icon" type="image/png" href="../shared/favicon-32.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="topbar">
+      <div class="wrap topbar-inner">
+        <a class="wordmark" href="#top">
+          <img src="../shared/vistle-mark.svg" alt="" width="28" height="28" />
+          <span>VISTLE</span>
+        </a>
+        <nav class="topnav" aria-label="Primary">
+          <a href="#soundboard">Try pads</a>
+          <a href="#manual">Manual</a>
+          <a href="#privacy">Privacy</a>
+          <a class="btn-orange-sm" href="#download">GET APP ↓</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- ASYMMETRIC HARDWARE POSTER HERO -->
+      <section id="top" class="hero wrap">
+        <div class="hero-left">
+          <p class="hero-quip">A tiny utility with very little ambition.</p>
+          <h1>Ctrl + Alt +<br /><span class="orange-word">Speak.</span></h1>
+          <p class="hero-copy">
+            A tiny desktop utility that turns your voice into keyboard shortcuts.
+            Some shortcuts are easier said than done.
+          </p>
+          <div class="hero-btns">
+            <a id="heroDl" class="btn-black" href="#download">Download Vistle</a>
+            <a class="btn-outline" href="#soundboard">Play with the pads</a>
+          </div>
+          <p class="hero-meta">OPEN SOURCE (MIT) · WINDOWS &amp; MAC · NO ACCOUNT</p>
+        </div>
+
+        <!-- Interactive Whistle Object -->
+        <div class="hero-right">
+          <button type="button" class="whistle-unit" id="whistleUnit" aria-label="Click the Vistle whistle to emit sound waves">
+            <span class="pulse-ring r1" aria-hidden="true"></span>
+            <span class="pulse-ring r2" aria-hidden="true"></span>
+            <span class="pulse-ring r3" aria-hidden="true"></span>
+            <span class="whistle-badge">
+              <img src="../shared/vistle-mark.svg" alt="Vistle whistle mark" width="112" height="112" />
+            </span>
+            <span class="whistle-hint" id="whistleHint">TAP TO BLOW</span>
+          </button>
+          <div class="hero-sticker">
+            <span>NO LLM</span>
+            <span>NO CLOUD</span>
+            <span>JUST KEYS</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- PLAYABLE HARDWARE SOUNDBOARD -->
+      <section id="soundboard" class="section wrap">
+        <div class="board-head">
+          <h2>Who needs Ctrl + Shift + Whatever?</h2>
+          <p>Press a pad to watch a phrase fire its shortcut. Example preview · no microphone used.</p>
+        </div>
+
+        <div class="hardware-box">
+          <!-- LCD Readout Screen -->
+          <div class="lcd-screen" id="lcdScreen" data-pad="wispr">
+            <div class="lcd-top">
+              <span class="lcd-status" id="lcdStatus">● READY</span>
+              <span class="lcd-tag">EXAMPLE OUTPUT</span>
+            </div>
+            <div class="lcd-main">
+              <div class="lcd-phrase" id="lcdPhrase">“Hey Wispr”</div>
+              <div class="lcd-arrow" aria-hidden="true">↳</div>
+              <div class="lcd-keys" id="lcdKeys">
+                <kbd>Ctrl</kbd><kbd>Win</kbd><kbd>Space</kbd>
+              </div>
+            </div>
+            <div class="lcd-outcome" id="lcdOutcome">
+              Dictation starts → “Pick up coffee beans on the way home.” (Wispr Flow is separate)
+            </div>
+          </div>
+
+          <!-- 4 Tactile Pads -->
+          <div class="pad-grid" role="group" aria-label="Interactive shortcut pads">
+            <button type="button" class="pad is-active" data-pad="wispr">
+              <span class="pad-code">01</span>
+              <span class="pad-name">Hey Wispr</span>
+              <span class="pad-desc">Start dictation</span>
+            </button>
+            <button type="button" class="pad" data-pad="capture">
+              <span class="pad-code">02</span>
+              <span class="pad-name">Capture this</span>
+              <span class="pad-desc">Screenshot tool</span>
+            </button>
+            <button type="button" class="pad" data-pad="find">
+              <span class="pad-code">03</span>
+              <span class="pad-name">Find something</span>
+              <span class="pad-desc">Open launcher</span>
+            </button>
+            <button type="button" class="pad" data-pad="mute">
+              <span class="pad-code">04</span>
+              <span class="pad-name">Mute me</span>
+              <span class="pad-desc">Toggle call mic</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SHORT HARDWARE MANUAL -->
+      <section id="manual" class="section wrap">
+        <div class="manual-grid">
+          <div class="manual-title">
+            <h2>Quick manual</h2>
+            <p>Give your keyboard a break in three moves.</p>
+          </div>
+          <ol class="manual-steps">
+            <li>
+              <span class="m-num">A</span>
+              <div>
+                <strong>Assign a shortcut</strong>
+                <p>Pick a preset or enter any working key combo on your desktop.</p>
+              </div>
+            </li>
+            <li>
+              <span class="m-num">B</span>
+              <div>
+                <strong>Say the phrase 3 times</strong>
+                <p>Record three quick takes so Vistle recognizes how you speak it.</p>
+              </div>
+            </li>
+            <li>
+              <span class="m-num">C</span>
+              <div>
+                <strong>Test it, then forget it</strong>
+                <p>Dry-run without firing keys. Leave Vistle sitting quietly in the tray or menu bar.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- PRIVACY NOTE -->
+      <section id="privacy" class="section wrap">
+        <div class="privacy-slab">
+          <div>
+            <h2>Stays in your room.</h2>
+            <p>
+              Voice matching runs locally on your computer. Raw audio is thrown away right after processing—Vistle only keeps small numerical sound patterns from your three takes.
+            </p>
+          </div>
+          <ul class="privacy-specs">
+            <li>NO ACCOUNT</li>
+            <li>NO TELEMETRY</li>
+            <li>NO SUBSCRIPTION</li>
+            <li>NO AUDIO SAVED</li>
+          </ul>
+          <p class="privacy-fine">
+            Third-party apps you trigger (like Wispr Flow) handle their own data under their own privacy policies.
+          </p>
+        </div>
+      </section>
+
+      <!-- DOWNLOADS -->
+      <section id="download" class="section wrap">
+        <div class="board-head">
+          <h2>Get the beta</h2>
+          <p id="dlSub">Free, open source, local voice shortcuts.</p>
+        </div>
+
+        <div class="mobile-strip" id="mobileStrip" hidden>
+          <span><strong>Desktop app:</strong> copy this link to open on Windows or Mac.</span>
+          <button type="button" class="btn-black btn-sm" id="copyDeskBtn">Copy link</button>
+          <span id="copyDeskOut" class="copy-out" role="status"></span>
+        </div>
+
+        <div class="dl-row-grid" id="dlGrid"></div>
+
+        <details class="tech-drawer">
+          <summary>Signing status, checksums &amp; Mac chip help</summary>
+          <div class="tech-inner">
+            <p>
+              Beta builds are currently unsigned. Windows SmartScreen and macOS Gatekeeper may show an unknown-publisher warning until signing certificates are configured.
+            </p>
+            <p>
+              <strong>Which Mac?</strong> Apple menu → <em>About This Mac</em> → check <em>Chip</em> (Apple Silicon) or <em>Processor</em> (Intel).
+            </p>
+            <div class="hash-box" id="hashBox"></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- FAQ -->
+      <section class="section wrap">
+        <div class="faq-grid">
+          <h2>Tiny FAQ</h2>
+          <div class="faq-col">
+            <details>
+              <summary>Does it transcribe speech?</summary>
+              <p>Nope. It presses the keys that start your dictation app. That app does the typing.</p>
+            </details>
+            <details>
+              <summary>Mac + Wispr Flow setup?</summary>
+              <p>Flow’s default <code>Fn+Space</code> can’t be sent reliably on Mac. Map Hands-free in Flow to <code>Control+Option+Space</code> to match Vistle.</p>
+            </details>
+            <details>
+              <summary>What if a similar word sets it off?</summary>
+              <p>Try it in Test mode and hit Ignore soundalike to block that sound pattern locally after confirmation.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- FEEDBACK -->
+      <section id="feedback" class="section wrap">
+        <form class="fb-box" id="fbForm" novalidate>
+          <div>
+            <h2>Tell me if it misfired.</h2>
+            <p>No account or recordings needed. Formats locally so nothing is sent automatically.</p>
+          </div>
+          <div class="fb-fields">
+            <select id="fbOs" aria-label="OS">
+              <option>Windows 11</option>
+              <option>Windows 10</option>
+              <option>macOS (Apple Silicon)</option>
+              <option>macOS (Intel)</option>
+            </select>
+            <input id="fbMic" type="text" placeholder="Microphone type" aria-label="Microphone" />
+            <input id="fbNote" type="text" placeholder="What happened?" aria-label="Note" />
+            <button type="submit" class="btn-orange">Copy feedback</button>
+            <a class="btn-outline" href="https://github.com/m-sannan/vistle/issues/new" target="_blank" rel="noopener noreferrer">Public issue ↗</a>
+          </div>
+          <p class="fb-out" id="fbOut" role="status"></p>
+        </form>
+      </section>
+    </main>
+
+    <footer class="footer wrap">
+      <span>Vistle · Mohammed Sannan</span>
+      <div class="f-links">
+        <a href="https://github.com/m-sannan/vistle" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="../../site/privacy.html">Privacy</a>
+        <a href="../../site/terms.html">Terms</a>
+        <a href="https://github.com/m-sannan/vistle/releases" target="_blank" rel="noopener noreferrer">Release notes</a>
+      </div>
+    </footer>
+
+    <script src="app.js" defer></script>
+  </body>
+</html>

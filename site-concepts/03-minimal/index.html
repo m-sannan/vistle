@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vistle — It does one thing. (Concept C: Minimal Product)</title>
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="You say something. Your computer presses something. That's Vistle." />
+    <meta property="og:title" content="Vistle — It does one thing." />
+    <meta property="og:description" content="You say something. Your computer presses something. That's Vistle." />
+    <meta property="og:image" content="../shared/og-card.png" />
+    <link rel="icon" type="image/png" href="../shared/favicon-32.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="hdr">
+      <div class="col hdr-inner">
+        <a class="mark" href="#top">
+          <img src="../shared/vistle-mark.svg" alt="" width="22" height="22" />
+          <span>Vistle</span>
+        </a>
+        <nav class="nav" aria-label="Primary">
+          <a href="#download">Download</a>
+          <a href="#privacy">Privacy</a>
+          <a href="https://github.com/m-sannan/vistle" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- HERO -->
+      <section id="top" class="col hero">
+        <h1>It does one thing.</h1>
+        <p class="lead">
+          You say something.<br />
+          Your computer presses something.<br />
+          <strong>That’s Vistle.</strong>
+        </p>
+        <div class="hero-cta">
+          <a id="heroLink" class="cta-solid" href="#download">Download Vistle</a>
+          <a class="cta-text" href="#transform">See an example ↓</a>
+        </div>
+      </section>
+
+      <!-- SIGNATURE EDITORIAL TRANSFORMATION -->
+      <section id="transform" class="col band">
+        <div class="transform-meta">
+          <span>Example · click any phrase</span>
+          <span>No microphone used</span>
+        </div>
+
+        <div class="transform-stage" id="transformStage">
+          <button type="button" class="giant-toggle" id="giantToggle" aria-live="polite">
+            <span class="giant-from" id="giantFrom">“Hey Wispr”</span>
+            <span class="giant-arrow" aria-hidden="true">→</span>
+            <span class="giant-to" id="giantTo">Ctrl · Win · Space</span>
+          </button>
+          <p class="giant-note" id="giantNote">
+            Starts dictation in Wispr Flow (separate app).
+          </p>
+        </div>
+
+        <div class="phrase-index" role="group" aria-label="Example phrases">
+          <button type="button" class="pi-btn is-on" data-idx="0">01 Hey Wispr</button>
+          <button type="button" class="pi-btn" data-idx="1">02 Capture this</button>
+          <button type="button" class="pi-btn" data-idx="2">03 Find something</button>
+          <button type="button" class="pi-btn" data-idx="3">04 Mute me</button>
+        </div>
+      </section>
+
+      <!-- EDITORIAL STORYTELLING -->
+      <section class="col band manifesto">
+        <p class="m-line">Remembering keyboard shortcuts is optional.</p>
+        <p class="m-line">Teach it three times.<br />Say it whenever you need it.</p>
+        <p class="m-line m-muted">
+          No prompts.<br />
+          No language models.<br />
+          No cloud processing.
+        </p>
+        <p class="m-line"><strong>Just a shortcut.</strong></p>
+      </section>
+
+      <!-- PRIVACY -->
+      <section id="privacy" class="col band split">
+        <h2>Privacy</h2>
+        <div class="split-body">
+          <p>
+            Voice matching runs locally on your computer. Vistle keeps small numerical patterns from the three takes you record and discards raw microphone audio right after processing.
+          </p>
+          <p>
+            No account. No telemetry. No subscription. Apps you trigger (like Wispr Flow) follow their own privacy policies.
+          </p>
+        </div>
+      </section>
+
+      <!-- DOWNLOADS -->
+      <section id="download" class="col band split">
+        <div>
+          <h2>Download</h2>
+          <p class="sub" id="dlVersion">Free and open source.</p>
+        </div>
+        <div class="dl-col">
+          <div class="mob-note" id="mobNote" hidden>
+            Vistle is a desktop app for Windows and Mac.
+            <button type="button" class="cta-text" id="copyBtn">Copy link</button>
+            <span id="copyState" role="status"></span>
+          </div>
+
+          <div class="dl-list" id="dlList"></div>
+
+          <details class="details-min">
+            <summary>Signing details, checksums &amp; Mac chip guide</summary>
+            <p>
+              Beta builds are currently unsigned. Windows SmartScreen and macOS Gatekeeper may ask you to confirm before opening.
+            </p>
+            <p>
+              Mac chip: Apple menu → About This Mac → Chip (Apple Silicon) or Processor (Intel).
+            </p>
+            <div class="mono-list" id="monoList"></div>
+          </details>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section class="col band split">
+        <h2>Questions</h2>
+        <div class="faq-min">
+          <details>
+            <summary>Does it type what I say?</summary>
+            <p>No. It presses the shortcut that starts your dictation app.</p>
+          </details>
+          <details>
+            <summary>What about Wispr Flow on Mac?</summary>
+            <p>Map Hands-free in Flow to Control + Option + Space. Flow’s default Fn + Space cannot be sent reliably on Mac.</p>
+          </details>
+          <details>
+            <summary>What if a similar phrase triggers it?</summary>
+            <p>Use Test mode to check your phrase without pressing keys, then ignore confirmed soundalikes locally.</p>
+          </details>
+        </div>
+      </section>
+
+      <!-- FEEDBACK -->
+      <section id="feedback" class="col band split">
+        <div>
+          <h2>Feedback</h2>
+          <p class="sub">Copies locally. Nothing is sent automatically.</p>
+        </div>
+        <form class="fb-min" id="fbForm" novalidate>
+          <div class="fb-pair">
+            <input id="fbOs" type="text" placeholder="OS (e.g. Windows 11, Mac M2)" aria-label="Operating system" />
+            <input id="fbMic" type="text" placeholder="Microphone" aria-label="Microphone" />
+          </div>
+          <input id="fbNote" type="text" placeholder="Missed phrase, accidental trigger, or note" aria-label="Feedback note" />
+          <div class="fb-btns">
+            <button type="submit" class="cta-solid">Copy feedback</button>
+            <a class="cta-text" href="https://github.com/m-sannan/vistle/issues/new" target="_blank" rel="noopener noreferrer">Public GitHub issue ↗</a>
+          </div>
+          <p class="fb-msg" id="fbMsg" role="status"></p>
+        </form>
+      </section>
+    </main>
+
+    <footer class="col ftr">
+      <span>Vistle · Mohammed Sannan</span>
+      <div class="ftr-links">
+        <a href="https://github.com/m-sannan/vistle" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="../../site/privacy.html">Privacy</a>
+        <a href="../../site/terms.html">Terms</a>
+        <a href="https://github.com/m-sannan/vistle/releases" target="_blank" rel="noopener noreferrer">Release notes</a>
+      </div>
+    </footer>
+
+    <script src="app.js" defer></script>
+  </body>
+</html>

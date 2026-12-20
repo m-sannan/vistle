@@ -84,7 +84,7 @@
           <h1 id="hero-heading">
             Some shortcuts<br />
             are easier<br />
-            <button type="button" class="said-word" id="saidTrigger" aria-label="Play voice demonstration">
+            <button type="button" class="said-word" id="saidTrigger" aria-label="said — play voice demonstration">
               <span class="said-text">said</span><span class="said-bars" aria-hidden="true"><i></i><i></i><i></i></span>
             </button>
             than done.
@@ -145,7 +145,7 @@
 
             <div class="mini-screen" id="miniScreen" data-scene="capture">
               <!-- 01: Capture this -->
-              <div class="mini-panel is-active" data-panel="capture">
+              <div class="mini-panel is-active" role="tabpanel" id="panel-capture" aria-labelledby="tab-capture" data-panel="capture">
                 <div class="mini-bar">
                   <span class="mini-title">Desktop screenshot</span>
                   <span class="mini-state" id="captureState">Standby</span>
@@ -169,7 +169,7 @@
               </div>
 
               <!-- 02: Mute me -->
-              <div class="mini-panel" data-panel="mute">
+              <div class="mini-panel" role="tabpanel" id="panel-mute" aria-labelledby="tab-mute" data-panel="mute">
                 <div class="mini-bar">
                   <span class="mini-title">Meeting call</span>
                   <span class="mini-state" id="muteState">Configured shortcut</span>
@@ -183,14 +183,14 @@
               </div>
 
               <!-- 03: Find something -->
-              <div class="mini-panel" data-panel="find">
+              <div class="mini-panel" role="tabpanel" id="panel-find" aria-labelledby="tab-find" data-panel="find">
                 <div class="mini-bar">
                   <span class="mini-title">System search</span>
                   <span class="mini-state" id="findState">Closed</span>
                 </div>
                 <div class="mini-find-stage">
                   <div class="find-bar" id="findBar">
-                    <span class="find-icon" aria-hidden="true">⌕</span>
+                    <svg class="find-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5 14 14" /></svg>
                     <span id="findQuery">Search apps and files…</span>
                   </div>
                   <div class="find-hits" id="findHits">
@@ -200,7 +200,7 @@
               </div>
 
               <!-- 04: Hey Wispr -->
-              <div class="mini-panel" data-panel="wispr">
+              <div class="mini-panel" role="tabpanel" id="panel-wispr" aria-labelledby="tab-wispr" data-panel="wispr">
                 <div class="mini-bar">
                   <span class="mini-title">Notes · Wispr Flow (separate app)</span>
                   <span class="mini-state" id="wisprState">Idle</span>
@@ -213,19 +213,19 @@
             </div>
 
             <div class="pad-grid" role="tablist" aria-label="Example shortcuts">
-              <button type="button" class="pad is-active" role="tab" id="tab-capture" aria-controls="console" aria-selected="true" data-scene="capture">
+              <button type="button" class="pad is-active" role="tab" id="tab-capture" aria-controls="panel-capture" aria-selected="true" data-scene="capture">
                 <span class="pad-idx">01</span>
                 <span class="pad-label">“Capture this”</span>
               </button>
-              <button type="button" class="pad" role="tab" id="tab-mute" aria-controls="console" aria-selected="false" data-scene="mute" tabindex="-1">
+              <button type="button" class="pad" role="tab" id="tab-mute" aria-controls="panel-mute" aria-selected="false" data-scene="mute" tabindex="-1">
                 <span class="pad-idx">02</span>
                 <span class="pad-label">“Mute me”</span>
               </button>
-              <button type="button" class="pad" role="tab" id="tab-find" aria-controls="console" aria-selected="false" data-scene="find" tabindex="-1">
+              <button type="button" class="pad" role="tab" id="tab-find" aria-controls="panel-find" aria-selected="false" data-scene="find" tabindex="-1">
                 <span class="pad-idx">03</span>
                 <span class="pad-label">“Find something”</span>
               </button>
-              <button type="button" class="pad" role="tab" id="tab-wispr" aria-controls="console" aria-selected="false" data-scene="wispr" tabindex="-1">
+              <button type="button" class="pad" role="tab" id="tab-wispr" aria-controls="panel-wispr" aria-selected="false" data-scene="wispr" tabindex="-1">
                 <span class="pad-idx">04</span>
                 <span class="pad-label">“Hey Wispr”</span>
               </button>
@@ -318,7 +318,7 @@
         <div class="dl-alts" id="dlAlts"></div>
 
         <p class="signing-note">
-          <strong>Beta signing notice:</strong> These beta builds are currently unsigned (not notarized on Mac). Windows SmartScreen and macOS Gatekeeper may show an unknown-publisher warning until signed builds are released. Not sure which Mac you have? Open the Apple menu → <em>About This Mac</em> and check <em>Chip</em> (Apple Silicon) or <em>Processor</em> (Intel).
+          <strong>Beta signing notice:</strong> Current beta builds are unsigned on Windows and not notarized on Mac (ad-hoc signed). Windows SmartScreen and macOS Gatekeeper may show an unknown-publisher warning until signed builds are released. Not sure which Mac you have? Open the Apple menu → <em>About This Mac</em> and check <em>Chip</em> (Apple Silicon) or <em>Processor</em> (Intel).
         </p>
       </section>
 

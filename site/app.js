@@ -305,7 +305,6 @@
       const arm = rel.platforms.find((p) => p.id === 'macos-arm64');
       const intel = rel.platforms.find((p) => p.id === 'macos-intel');
       const recommended = isMacUA ? arm : win;
-      const alts = isMacUA ? [intel, win] : [arm, intel];
 
       if (!isMobile && recommended) {
         const cta = document.getElementById('heroPrimaryCta');
@@ -315,9 +314,35 @@
       }
 
       const mb = (n) => (n ? (n / (1024 * 1024)).toFixed(1) + ' MB' : '');
+      const shortSigning = (p) => (p.id.startsWith('macos-') ? 'Ad-hoc signed · not notarized' : 'Unsigned beta');
       const recBox = document.getElementById('dlRecommended');
       recBox.replaceChildren();
-      if (recommended) {
+      if (isMacUA && arm && intel) {
+        // Never guess Apple Silicon vs Intel on Mac; offer both explicitly.
+        const card = document.createElement('div');
+        card.className = 'dl-card-main';
+        const info = document.createElement('div');
+        const h3 = document.createElement('h3');
+        h3.textContent = 'Vistle for Mac';
+        const p = document.createElement('p');
+        p.textContent = `macOS 14 Sonoma or later · Apple Silicon (${mb(arm.sizeBytes)}) or Intel (${mb(intel.sizeBytes)}) · not notarized`;
+        info.append(h3, p);
+        const actions = document.createElement('div');
+        actions.className = 'dl-card-actions';
+        [
+          { build: arm, cls: 'btn btn-primary', label: 'Apple Silicon (M1–M4)' },
+          { build: intel, cls: 'btn btn-secondary', label: 'Intel Mac' },
+        ].forEach(({ build, cls, label }) => {
+          const a = document.createElement('a');
+          a.className = cls;
+          a.href = build.url;
+          a.rel = 'noopener noreferrer';
+          a.textContent = label;
+          actions.appendChild(a);
+        });
+        card.append(info, actions);
+        recBox.appendChild(card);
+      } else if (recommended) {
         const card = document.createElement('div');
         card.className = 'dl-card-main';
         const info = document.createElement('div');
@@ -335,14 +360,15 @@
         recBox.appendChild(card);
       }
 
+      const altList = isMacUA ? [win] : [arm, intel];
       const altBox = document.getElementById('dlAlts');
       altBox.replaceChildren();
-      alts.filter(Boolean).forEach((p) => {
+      altList.filter(Boolean).forEach((p) => {
         const row = document.createElement('div');
         row.className = 'dl-alt';
         const info = document.createElement('div');
         const st = document.createElement('strong'); st.textContent = p.label;
-        const sp = document.createElement('span'); sp.textContent = `${mb(p.sizeBytes)} · unsigned beta`;
+        const sp = document.createElement('span'); sp.textContent = `${mb(p.sizeBytes)} · ${shortSigning(p)}`;
         info.append(st, sp);
         const a = document.createElement('a');
         a.href = p.url;

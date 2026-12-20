@@ -27,6 +27,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+::selection { background: rgba(255, 85, 0, 0.22); color: var(--ink); }
 [hidden] { display: none !important; }
 
 html {
@@ -46,7 +47,7 @@ body {
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
 }
-a { color: inherit; }
+a { color: inherit; text-underline-offset: 3px; }
 img { max-width: 100%; height: auto; display: block; }
 code {
   font-family: var(--mono);
@@ -124,7 +125,7 @@ code {
 }
 h1 {
   margin: 0; font-size: clamp(42px, 5.4vw, 66px); line-height: 1.02;
-  letter-spacing: -0.035em; font-weight: 780;
+  letter-spacing: -0.035em; font-weight: 780; text-wrap: balance;
 }
 .said-word {
   position: relative; display: inline-flex; align-items: center; gap: 4px;
@@ -166,7 +167,7 @@ h1 {
 .console.is-done .led { background: var(--green); }
 .os-switch { display: inline-flex; padding: 2px; border-radius: 7px; background: var(--paper-deep); border: 1px solid var(--line); }
 .os-btn {
-  padding: 4px 10px; border: 0; border-radius: 5px; background: transparent;
+  min-height: 28px; min-width: 40px; padding: 4px 11px; border: 0; border-radius: 5px; background: transparent;
   font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--muted); cursor: pointer;
 }
 .os-btn.is-on { background: var(--ink); color: var(--paper); }
@@ -238,7 +239,7 @@ h1 {
   position: relative; z-index: 2; height: 18px; padding: 0 10px;
   display: flex; align-items: center; justify-content: space-between;
   background: rgba(20, 19, 17, 0.72); border-bottom: 1px solid rgba(255,255,255,0.08);
-  font-family: var(--mono); font-size: 9px; color: #cbc5b8;
+  font-family: var(--mono); font-size: 10px; color: #cbc5b8;
 }
 .mini-desktop-window {
   position: relative; margin: 10px auto 0; width: 72%; height: 68px;
@@ -269,7 +270,7 @@ h1 {
   position: absolute; right: 10px; bottom: 8px; z-index: 5;
   display: inline-flex; align-items: center; gap: 6px;
   padding: 4px 9px; border-radius: 5px; background: var(--orange); color: var(--ink);
-  font-family: var(--mono); font-size: 9px; font-weight: 700;
+  font-family: var(--mono); font-size: 10px; font-weight: 700;
   opacity: 0; transform: translateY(6px); transition: all 0.22s var(--ease);
 }
 .mini-saved-toast.is-on { opacity: 1; transform: translateY(0); }
@@ -290,6 +291,7 @@ h1 {
   background: #242622; border: 1px solid #3c3f39; font-family: var(--mono); font-size: 12px; color: #f4f1ea;
 }
 .find-bar.is-on { border-color: var(--orange); }
+.find-icon { flex-shrink: 0; color: var(--lcd-muted); }
 .find-hits { display: flex; gap: 6px; opacity: 0.35; transition: opacity 0.2s var(--ease); font-family: var(--mono); font-size: 11px; }
 .find-hits.is-on { opacity: 1; }
 .find-hits span { padding: 3px 8px; border-radius: 4px; background: #262824; color: #ddd7ca; }
@@ -325,7 +327,7 @@ h1 {
 /* Sections */
 .section { padding-block: clamp(56px, 8svh, 88px); border-top: 1px solid var(--line); }
 .section-head { margin-bottom: 32px; }
-h2 { margin: 0; font-size: clamp(30px, 4vw, 46px); line-height: 1.05; letter-spacing: -0.032em; font-weight: 760; }
+h2 { margin: 0; font-size: clamp(30px, 4vw, 46px); line-height: 1.05; letter-spacing: -0.032em; font-weight: 760; text-wrap: balance; }
 .section-sub { margin: 10px 0 0; font-size: 16px; color: var(--muted); }
 
 /* 3. HOW IT WORKS */
@@ -357,6 +359,7 @@ h2 { margin: 0; font-size: clamp(30px, 4vw, 46px); line-height: 1.05; letter-spa
 .dl-card-main h3 { margin: 0 0 4px; font-size: 24px; letter-spacing: -0.025em; }
 .dl-card-main p { margin: 0; font-size: 14px; color: var(--muted); }
 .dl-alts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.dl-card-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .dl-alt {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 16px 18px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line);
@@ -404,6 +407,7 @@ h2 { margin: 0; font-size: clamp(30px, 4vw, 46px); line-height: 1.05; letter-spa
 }
 @media (max-width: 640px) {
   .topnav a:not(.nav-cta) { display: none; }
+  .os-btn { min-height: 36px; min-width: 46px; }
   .pad-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .keycap { min-width: 56px; height: 48px; font-size: 13px; }
   .keycap.is-wide { min-width: 92px; }

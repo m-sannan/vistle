@@ -1,9 +1,21 @@
 # Vistle Beta — Site & Release Handoff
 
 > **Updated:** 2026-12-20  
-> **Branch / HEAD:** `main` (`ee064fb` before this handoff commit)  
+> **Active design branch:** `design/vistle-final-concept` (Concept 04 at `site-concepts/04-final/`, preserving `01-premium`, `02-playful`, `03-minimal`, and production `site/`)  
 > **Published release:** [`v0.2.1`](https://github.com/m-sannan/vistle/releases/tag/v0.2.1) (from `74cfd72`, CI Run `50533434754` — all 5 jobs passed)  
-> **Live local preview:** `python -m http.server 4173 --bind 127.0.0.1 --directory site` → `http://127.0.0.1:4173`
+> **Local previews:**
+> - Concept selector (all 4 versions): `http://127.0.0.1:4180/site-concepts/`
+> - **Concept 04 Final Direction:** `http://127.0.0.1:4180/site-concepts/04-final/index.html`
+> - Existing production site (untouched): `http://127.0.0.1:4173/`
+
+## Concept 04 (`site-concepts/04-final/`) — Final Design Direction
+
+Blends **60% Concept B** (warm ivory dot-grid identity, signal orange `#FF5500`, tactile hardware feel), **30% Concept A** (integrated waveform + sculpted 3D keyboard + live outcome console), and **10% Concept C** (restrained editorial philosophy & concise structure).
+
+- **Hero:** `Some shortcuts are easier said than done.` with interactive orange `said` pulse, OS-aware Download CTA (`Copy desktop link` on mobile), and the original **Vistle Hardware Console** (Win/Mac shortcut switch, integrated whistle trigger button, sculpted 3D keys, miniature outcome screen, 4-pad selector — `2×2` on mobile, defaulting to `“Capture this”`).
+- **Sections:** Philosophy (`It does one thing.`), How it works (3 steps + genuine app screenshot `assets/vistle-app-test.png`), Privacy (`Your voice stays with you.`), Downloads (`v0.2.1` manifest-driven, honest unsigned notice before download, checksums in expandable drawer), personal Beta feedback (`— Mohammed Sannan`, local copy with no audio requested), and 7-item FAQ.
+- **Social assets:** `assets/og-final-1200x630.png` (`1200×630`) and `assets/launch-final-1080x1080.png` (`1080×1080`).
+- **Not yet merged or deployed:** Ready for owner review on `design/vistle-final-concept`.
 
 ## Yes — everything for the site is stored in this repo
 

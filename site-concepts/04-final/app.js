@@ -339,20 +339,4 @@
     .catch(() => {
       document.getElementById('dlMeta').textContent = 'Check GitHub Releases for current builds.';
     });
-
-  // Local privacy-friendly feedback formatter
-  document.getElementById('fbForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const os = document.getElementById('fbOs').value;
-    const topic = document.getElementById('fbTopic').value;
-    const note = document.getElementById('fbNote').value.trim() || '(no details added)';
-    const text = `Vistle Beta 0.2.1 Feedback\nOS: ${os}\nTopic: ${topic}\nDetails: ${note}`;
-    const st = document.getElementById('fbStatus');
-    try {
-      await navigator.clipboard.writeText(text);
-      st.textContent = 'Copied to your clipboard. Nothing was sent—paste it back to whoever shared the beta.';
-    } catch {
-      st.textContent = `Nothing was sent. Copy this note: ${text}`;
-    }
-  });
 })();

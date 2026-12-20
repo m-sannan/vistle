@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Replace example host after confirming the public Cloudflare Pages domain (see HOSTING.md). -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>/</loc></url>
-  <url><loc>/privacy.html</loc></url>
-  <url><loc>/terms.html</loc></url>
+  <url><loc>https://vistle.pages.dev/</loc></url>
+  <url><loc>https://vistle.pages.dev/privacy.html</loc></url>
+  <url><loc>https://vistle.pages.dev/terms.html</loc></url>
 </urlset>

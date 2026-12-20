@@ -3,124 +3,63 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Privacy Policy — Vistle Beta</title>
-    <meta name="theme-color" content="#f2eee6" />
+    <title>Privacy — Vistle</title>
+    <meta name="description" content="How Vistle handles voice matching, local data, and external links." />
     <link rel="icon" type="image/png" href="assets/favicon-32.png" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-
-    <header class="site-header">
-      <div class="wrap header-inner">
+    <header class="topbar">
+      <div class="wrap topbar-inner">
         <a class="brand" href="index.html">
-          <img src="assets/vistle-mark.svg" alt="" width="28" height="28" />
+          <img src="assets/vistle-mark.svg" alt="" width="26" height="26" />
           <span class="brand-name">Vistle</span>
           <span class="brand-beta">Beta</span>
         </a>
-        <nav class="header-nav" aria-label="Primary">
-          <a class="nav-link" href="index.html">Home</a>
-          <a class="nav-link" href="terms.html">Terms</a>
-          <a class="nav-pill" href="index.html#downloads">Download</a>
+        <nav class="topnav" aria-label="Primary">
+          <a class="nav-cta" href="index.html">Back home</a>
         </nav>
       </div>
     </header>
-
-    <main id="main" class="wrap legal-main">
-      <p class="kicker">Privacy Policy</p>
-      <h1>Privacy &amp; permissions.</h1>
-      <p class="legal-meta">Last updated: December 20, 2026 · Operator: Mohammed Sannan</p>
-
-      <p>
-        Vistle runs locally on your computer. There is no account, no cloud service, no analytics,
-        no cookies, and no telemetry in either the desktop app or this website.
+    <main class="wrap" style="padding-block: clamp(48px, 8svh, 88px); max-width: 760px;">
+      <p class="eyebrow">PRIVACY POLICY</p>
+      <h1 style="font-size: clamp(34px, 5vw, 52px); margin-bottom: 24px;">Your voice stays with you.</h1>
+      <p class="hero-sub" style="margin-bottom: 32px; max-width: 62ch;">
+        Vistle runs locally on your computer. There is no account, no cloud matching, no analytics, and no telemetry.
       </p>
 
-      <h2>What the desktop app stores locally</h2>
-      <p>
-        Everything stays in one folder on your device (<code>%LOCALAPPDATA%\Vistle</code> on
-        Windows or <code>~/Library/Application Support/Vistle</code> on Mac):
+      <h2>The desktop app</h2>
+      <p style="color: var(--muted);">
+        While listening is on, Vistle converts microphone input into numerical sound patterns in memory and discards the raw audio right after processing. No audio recordings are saved to disk or transmitted over the network.
       </p>
-      <ul>
-        <li>
-          <strong><code>config.json</code>:</strong> your trigger names, phrase text, chosen
-          shortcuts, match thresholds, and microphone preference.
-        </li>
-        <li>
-          <strong><code>setup.json</code>:</strong> temporary first-run preset and text fields,
-          removed when setup finishes. No audio is stored in it.
-        </li>
-        <li>
-          <strong><code>templates/&lt;id&gt;.json</code>:</strong> numerical MFCC feature patterns
-          from your three training takes (plus up to 12 soundalike patterns if you confirm
-          <strong>Ignore soundalike</strong>). These cannot be played back as audio.
-        </li>
-        <li>
-          <strong><code>vistle.log</code>:</strong> capped diagnostic text log (~1 MB) containing
-          version info, match scores, resume reasons, errors, and on Windows the names of other apps
-          using the microphone.
-        </li>
-      </ul>
-
-      <h2>What Vistle never collects or sends</h2>
-      <ul>
-        <li>Raw microphone audio is processed in memory and discarded immediately.</li>
-        <li>Vistle’s own source code contains zero network modules.</li>
-        <li>There is no speech-to-text; Vistle does not transcribe what you say.</li>
-      </ul>
-
-      <h2>This website &amp; third-party services</h2>
-      <ul>
-        <li>
-          This website sets <strong>no cookies</strong>, uses <strong>no analytics</strong>, and
-          never requests microphone access. The feedback form copies text to your clipboard locally
-          and sends nothing.
-        </li>
-        <li>
-          Your web host (e.g., GitHub Pages or another static host) may keep standard server access
-          logs such as IP addresses under its own privacy policy.
-        </li>
-        <li>
-          Downloads are hosted on GitHub Releases, and triggered apps (such as Wispr Flow) handle
-          their own audio and data under their own privacy policies.
-        </li>
-      </ul>
-
-      <h2>Permissions</h2>
-      <ul>
-        <li>
-          <strong>Windows:</strong> Microphone access to listen for your taught phrase.
-        </li>
-        <li>
-          <strong>Mac:</strong> Microphone access to listen, Accessibility access to press your
-          chosen shortcut, and optionally Input Monitoring to detect stop keys (Enter, Esc, Fn, or
-          your shortcut) after dictation.
-        </li>
-      </ul>
-
-      <h2>How to remove all data</h2>
-      <p>
-        Quit Vistle, uninstall the app (Settings → Apps on Windows, or drag to Trash on Mac), and
-        delete the data folder listed above. On Mac, you can also revoke Vistle under System
-        Settings → Privacy &amp; Security.
+      <p style="color: var(--muted);">
+        Vistle stores your phrase text, shortcut settings, local numerical sound patterns (plus up to 12 soundalike examples if you choose to ignore one in Test mode), and a size-capped diagnostic text log on your device in <code>%LOCALAPPDATA%\Vistle</code> (Windows) or <code>~/Library/Application Support/Vistle</code> (Mac).
       </p>
 
-      <h2>Questions</h2>
-      <p>
-        For privacy questions, open an issue on
-        <a
-          href="https://github.com/m-sannan/vistle/issues"
-          target="_blank"
-          rel="noopener noreferrer"
-          >GitHub Issues<span class="sr-only"> (opens in a new tab)</span></a
-        >. Do not attach recordings, templates, or personal information.
+      <h2>This website</h2>
+      <p style="color: var(--muted);">
+        This website does not request microphone access, does not use analytics or advertising scripts, and sets no tracking cookies. Fonts, scripts, and images are served locally with the site.
+      </p>
+
+      <h2>External websites and apps</h2>
+      <p style="color: var(--muted);">
+        Installers are downloaded from GitHub Releases. Contact links open LinkedIn. Bug reports open GitHub Issues. Any third-party application you trigger with Vistle (such as Wispr Flow or meeting software) handles its own audio and follows its own privacy policy. External websites operate under their own privacy policies and terms.
+      </p>
+
+      <p style="margin-top: 32px; font-size: 14px; color: var(--muted);">
+        Full technical breakdown: <a href="https://github.com/m-sannan/vistle/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">PRIVACY.md on GitHub</a>.
       </p>
     </main>
-
-    <footer class="site-footer wrap">
-      <div class="footer-legal-note">
-        <span>© 2026 Mohammed Sannan · MIT License</span>
-        <a href="index.html">Back to Vistle Beta</a>
+    <footer class="footer wrap">
+      <div class="footer-brand">
+        <img src="assets/vistle-mark.svg" alt="" width="22" height="22" />
+        <span>Vistle</span>
+      </div>
+      <div class="footer-links">
+        <a href="index.html">Home</a>
+        <a href="terms.html">Terms</a>
+        <a href="https://github.com/m-sannan/vistle" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="footer-author" href="https://www.linkedin.com/in/mohammedsannan/" target="_blank" rel="noopener noreferrer">Mohammed Sannan</a>
       </div>
     </footer>
   </body>

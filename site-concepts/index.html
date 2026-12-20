@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vistle — Website Concept Selector</title>
+    <link rel="icon" type="image/png" href="shared/favicon-32.png" />
+    <style>
+      @font-face { font-family: Inter; src: url("shared/fonts/Inter-var-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+      :root { --bg: #f5f2ec; --card: #fff; --ink: #141312; --muted: #5b554e; --line: #e2dbd0; --accent: #e67435; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+      .wrap { max-width: 1120px; margin: 0 auto; padding: clamp(32px, 6vw, 72px) 24px; }
+      header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 40px; }
+      .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+      .tag { font-size: 12px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); padding: 4px 10px; border-radius: 999px; background: var(--card); }
+      h1 { margin: 0 0 10px; font-size: clamp(34px, 5vw, 56px); line-height: 1.02; letter-spacing: -0.04em; }
+      .sub { margin: 0 0 40px; font-size: 17px; color: var(--muted); max-width: 58ch; }
+      .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+      .card {
+        display: flex; flex-direction: column; justify-content: space-between; gap: 22px;
+        background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 26px;
+        text-decoration: none; color: inherit; transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+      }
+      .card:hover { transform: translateY(-3px); border-color: var(--ink); box-shadow: 0 18px 40px rgba(20,19,18,0.08); }
+      .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+      .card h2 { margin: 0 0 8px; font-size: 24px; letter-spacing: -0.025em; }
+      .card p { margin: 0 0 14px; font-size: 14px; color: var(--muted); }
+      .traits { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; color: var(--ink); font-weight: 500; }
+      .open { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 18px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; }
+      .note { margin-top: 32px; font-size: 13px; color: var(--muted); }
+      .note a { color: var(--ink); font-weight: 600; }
+      @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="brand">
+          <img src="shared/vistle-mark.svg" alt="" width="28" height="28" />
+          <span>Vistle — Concept Lab</span>
+        </div>
+        <span class="tag">Branch: design/vistle-final-concept</span>
+      </header>
+
+      <h1>Four versions.</h1>
+      <p class="sub">
+        All three original concepts are preserved intact alongside the new <strong>Concept 04 Final Direction</strong> (60% Playful, 30% Premium, 10% Minimal).
+      </p>
+
+      <div class="grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+        <a class="card" href="04-final/index.html" style="border: 2px solid #141312; background: #fcfbf7;">
+          <div>
+            <div class="kicker">Concept 04 · Selected Final Direction</div>
+            <h2>Vistle Final</h2>
+            <p>Refined warm ivory dot-grid identity with an integrated hardware demonstration console, 3D sculpted keys, Win/Mac toggle, real app screenshot, and mobile-first UX.</p>
+            <ul class="traits">
+              <li>Headline: “Some shortcuts are easier said than done.”</li>
+              <li>Demo: Integrated whistle + waveform + 3D keys + 4 live outcomes</li>
+              <li>Feel: Tactile, calm, trustworthy, slightly witty</li>
+            </ul>
+          </div>
+          <span class="open" style="background: #ff5500; color: #141311;">Open Final Concept →</span>
+        </a>
+
+        <a class="card" href="01-premium/index.html">
+          <div>
+            <div class="kicker">Concept A</div>
+            <h2>The Premium Utility</h2>
+            <p>Warm light canvas with a 3D keyboard deck, live waveform, and four working outcome previews.</p>
+            <ul class="traits">
+              <li>Headline: “Your voice is a shortcut.”</li>
+              <li>Demo: 3D keys + Wispr, Capture, Find, and Mute</li>
+              <li>Feel: Calm, direct, trustworthy</li>
+            </ul>
+          </div>
+          <span class="open">Open Concept A →</span>
+        </a>
+
+        <a class="card" href="02-playful/index.html">
+          <div>
+            <div class="kicker">Concept B</div>
+            <h2>The Playful Product</h2>
+            <p>Dot-grid ivory canvas, thick black borders, orange accent, interactive whistle dial, and four LCD shortcut pads.</p>
+            <ul class="traits">
+              <li>Headline: “Ctrl + Alt + Speak.”</li>
+              <li>Demo: Tap whistle + hardware soundboard</li>
+              <li>Feel: Playful, distinctive, shareable</li>
+            </ul>
+          </div>
+          <span class="open">Open Concept B →</span>
+        </a>
+
+        <a class="card" href="03-minimal/index.html">
+          <div>
+            <div class="kicker">Concept C</div>
+            <h2>The Intentionally Simple</h2>
+            <p>Monochrome white and black layout with hairline rules, no shadows, and a giant phrase-to-shortcut switcher.</p>
+            <ul class="traits">
+              <li>Headline: “It does one thing.”</li>
+              <li>Demo: Typographic transformation</li>
+              <li>Feel: Quiet, plain, restrained</li>
+            </ul>
+          </div>
+          <span class="open">Open Concept C →</span>
+        </a>
+      </div>
+
+      <p class="note">
+        Existing production site remains untouched at <a href="../site/index.html"><code>site/index.html</code></a>.
+      </p>
+    </div>
+  </body>
+</html>

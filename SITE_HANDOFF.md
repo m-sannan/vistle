@@ -1,23 +1,32 @@
 # Vistle Beta — Site & Release Handoff
 
 > **Updated:** 2026-12-20  
-> **Branch / HEAD:** `main` (`ee064fb` before this handoff commit)  
+> **Active PR branch:** `design/vistle-final-concept` (Concept 04 promoted into production `site/`, ready for review via Draft PR into `main`)  
 > **Published release:** [`v0.2.1`](https://github.com/m-sannan/vistle/releases/tag/v0.2.1) (from `74cfd72`, CI Run `50533434754` — all 5 jobs passed)  
-> **Live local preview:** `python -m http.server 4173 --bind 127.0.0.1 --directory site` → `http://127.0.0.1:4173`
+> **Hosting guide:** [HOSTING.md](HOSTING.md) (Cloudflare Pages, `site/` output directory, `exit 0` build command)
 
-## Yes — everything for the site is stored in this repo
+## Production `site/` directory (self-contained)
 
-All 15 files of the standalone product page live under `site/` and are committed and pushed to `origin/main`:
+All runtime dependencies live directly inside `site/` — zero references to `../shared/`, `../../site/`, `site-concepts/`, or localhost URLs:
 
-- `site/index.html` — page structure (header, parallax hero, pinned 4-stage SVG signal path, dark privacy manifesto, interactive playground + screenshot toggle, focused Downloads, FAQ, local Copy feedback form, footer)
-- `site/styles.css` — Scrolltide-inspired house style (warm stone `#F2EEE6`, tinted ink `#12110F`, orange `#E67435` live accent, green `#227453` match state, `28px` cards, pill CTAs, `overflow-x: clip`, `svh` stage heights, `scroll-margin-top: 72px`)
-- `site/scroll-engine.js` — single `requestAnimationFrame` scroll loop (`clamp`, `lerp`, `range`, `smoothstep`, `easeOutCubic`, `pinProgress`, `drive`, `watchReveals`) with zero external dependencies
-- `site/app.js` — hero parallax, self-drawing SVG pipeline + moving rider dot + MFCC counter + apron lift, interactive phrase/keycap playground, screenshot switcher, manifest-driven downloads, mobile copy-link, local Copy feedback formatter
-- `site/releases.json` — single source of truth for `v0.2.1` published URLs, byte sizes, SHA-256 hashes, signing status, and the preserved `phrase-check-2-preview` link for existing Windows testers
+- `site/index.html` — approved Concept 04 website + personal Founder note (`Mohammed Sannan`, LinkedIn) + `SoftwareApplication` JSON-LD + Open Graph / Twitter metadata
+- `site/styles.css` — warm ivory dot-grid design system, `#FF5500` orange accent (`#B83D00` accessible text/focus), `[hidden] { display: none !important; }`, full responsive rules
+- `site/app.js` — interactive Hardware Console (`Capture this` miniature desktop with shutter flash + clipboard toast, `Mute me`, `Find something`, `Hey Wispr`), `Win`/`Mac` toggle, manifest-driven downloads routing hero CTA through `#download`, mobile copy/share controls, configurable `LINKEDIN_URL` and hidden `SUPPORT_URL`
+- `site/releases.json` — verified `v0.2.1` release metadata (GitHub Releases URLs, byte sizes, SHA-256 hashes, unsigned beta status)
+- `site/privacy.html` & `site/terms.html` — legal pages covering local matching, external GitHub/LinkedIn links, and zero tracking
+- `site/404.html` — styled custom 404 matching Vistle's visual identity
+- `site/_headers` — security headers (`Permissions-Policy: microphone=()`, CSP, frame/MIME protection) and cache rules (`releases.json` revalidates after 60 s)
+- `site/robots.txt` & `site/sitemap.xml` — crawler config (update `<loc>` once public domain is confirmed)
+- `site/assets/` — `vistle-mark.svg`, `favicon-32.png`, `favicon.ico`, `vistle-app-icon-1024.png`, `og-final-1200x630.png`, `launch-final-1080x1080.png`
 - `site/fonts/` — local `Inter-var-latin.woff2` + `LICENSE-Inter.txt`
-- `site/assets/` — `vistle-mark.svg`, `vistle-app-icon-1024.png`, `favicon-32.png`, `favicon.ico`, `sound-pass.png`, `sound-test.png`, `og-card.png` (1200×630), `launch-square.png` (1080×1080)
 
-**Not in the repo (local-only / ignored):** `dist/`, `build/`, `__pycache__/`, and scratch files (cloned `scrolltide/ai-studio-skill`, extracted `VistleLaunchKit.zip`, downloaded `Vistle-Setup-0.2.1.exe` verification copy). None of those are needed to edit or deploy `site/`.
+All earlier experimental concepts (`site-concepts/01-premium`, `02-playful`, `03-minimal`, `04-final`) remain preserved for reference.
+
+## Configurable URLs
+
+- **`LINKEDIN_URL`:** `https://www.linkedin.com/in/mohammedsannan/` (live in Founder section, footer LinkedIn link, and clickable author name)
+- **`SUPPORT_URL`:** `""` (empty — Razorpay support button and helper text are completely hidden until configured)
+- **Public domain (canonical + absolute OG URLs + sitemap):** Not yet assigned; see [HOSTING.md](HOSTING.md).
 
 ## Published `v0.2.1` assets (verified HTTP 200 signed-out + matching `SHA256SUMS.txt`)
 
@@ -29,18 +38,10 @@ All 15 files of the standalone product page live under `site/` and are committed
 | `Vistle-0.2.1-windows-portable.zip` | 62,675,965 B | `93fef1c1ecf00ed4d5fa31aee0dc2a3b2aa89488796e2a21a6a9a9f89c68e49c` | Unsigned |
 | `SHA256SUMS.txt` | 383 B | `25184c764eaa4ab9db423aa64cb15eb00cdecc4cb042dcdc450a0e103ace0326` | Verified |
 
-## Site audit (current state)
+## Remaining before public launch
 
-**Working well**
-- Zero external runtime requests, zero microphone access, zero telemetry, zero console errors, zero horizontal overflow.
-- Scrolltide-style single rAF loop drives both the `#hero` parallax rise and the `#pipeline` 4-leg self-drawing SVG path + `#pathRider` dot + `0 → 39` MFCC counter + green keycaps + dark `#filmApron` transition.
-- Downloads focus on **Windows** and **Mac · Apple Silicon** as the two primary cards, with **Intel Mac** tucked cleanly below as a secondary text link.
-- `prefers-reduced-motion`, `js`-class reveal fallback (2.2 s), semantic headings, skip link, and `scroll-margin-top: 72px` are in place.
-
-**Known items to polish when we resume**
-1. **Tighten `#pipeline` + `#hero` pacing on short/narrow screens:** verify 375 px phone and 1440 px desktop viewports side by side after user visual comments (current browser audit was ~634 px wide).
-2. **Real screenshots:** `sound-pass.png` / `sound-test.png` are older reference stills from `VistleLaunchKit`; swap for fresh `0.2.1 Beta 1` captures (including the hub/tray/dark mode if desired) and add a real 15-second demo clip if recorded.
-3. **Typography polish:** italic accent word uses system Georgia fallback; optionally bundle a local serif webfont (e.g., Instrument Serif subset) if keeping the editorial serif contrast.
-4. **Hosting not yet connected:** GitHub Pages returned `404` (not enabled) and no Vercel project is linked here. Add `.github/workflows/pages.yml` or connect Vercel/Cloudflare Pages pointing at `site/`.
-5. **Physical hardware tests still pending:** interactive Windows install/upgrade preserving triggers, mic switching, dictation pause/resume, physical Apple Silicon/Intel Mac Gatekeeper + permissions checks, and paired real-voice `"Hey Wispr"` vs `"Hey Sister"` / `"Hey Vista"` test.
-6. **Code signing (optional for wider public launch):** no signing secrets are currently configured on GitHub (`gh secret list` is empty).
+1. Review and merge the draft PR from `design/vistle-final-concept` into `main`.
+2. Connect `m-sannan/vistle` to Cloudflare Pages using [HOSTING.md](HOSTING.md).
+3. Add the confirmed public HTTPS domain to canonical / `og:image` / `twitter:image` / `sitemap.xml`, then verify previews on WhatsApp, LinkedIn, Reddit, X, and Discord.
+4. Optional: configure code-signing secrets, add `SUPPORT_URL` (Razorpay Payment Page), and record a 10–15 s launch demo video.
+5. Complete physical hands-on Windows/Mac hardware checks and paired real-voice `"Hey Wispr"` vs `"Hey Sister"` / `"Hey Vista"` test.

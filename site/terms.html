@@ -3,81 +3,56 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Terms &amp; Beta Disclaimer — Vistle Beta</title>
-    <meta name="theme-color" content="#f2eee6" />
+    <title>Terms — Vistle</title>
+    <meta name="description" content="Terms and beta disclaimer for Vistle." />
     <link rel="icon" type="image/png" href="assets/favicon-32.png" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-
-    <header class="site-header">
-      <div class="wrap header-inner">
+    <header class="topbar">
+      <div class="wrap topbar-inner">
         <a class="brand" href="index.html">
-          <img src="assets/vistle-mark.svg" alt="" width="28" height="28" />
+          <img src="assets/vistle-mark.svg" alt="" width="26" height="26" />
           <span class="brand-name">Vistle</span>
           <span class="brand-beta">Beta</span>
         </a>
-        <nav class="header-nav" aria-label="Primary">
-          <a class="nav-link" href="index.html">Home</a>
-          <a class="nav-link" href="privacy.html">Privacy</a>
-          <a class="nav-pill" href="index.html#downloads">Download</a>
+        <nav class="topnav" aria-label="Primary">
+          <a class="nav-cta" href="index.html">Back home</a>
         </nav>
       </div>
     </header>
-
-    <main id="main" class="wrap legal-main">
-      <p class="kicker">Terms &amp; Disclaimer</p>
-      <h1>Simple beta terms.</h1>
-      <p class="legal-meta">Last updated: December 20, 2026 · Operator: Mohammed Sannan</p>
-
-      <p>
-        Vistle is free, open-source software released under the
-        <a
-          href="https://github.com/m-sannan/vistle/blob/main/LICENSE"
-          target="_blank"
-          rel="noopener noreferrer"
-          >MIT License<span class="sr-only"> (opens in a new tab)</span></a
-        >. There are no accounts, subscriptions, or payments.
+    <main class="wrap" style="padding-block: clamp(48px, 8svh, 88px); max-width: 760px;">
+      <p class="eyebrow">TERMS &amp; LICENSE</p>
+      <h1 style="font-size: clamp(34px, 5vw, 52px); margin-bottom: 24px;">Simple, open-source terms.</h1>
+      <p style="color: var(--muted);">
+        Vistle is free, open-source software released under the <a href="https://github.com/m-sannan/vistle/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>.
       </p>
 
-      <h2>Beta software &amp; “as is” disclaimer</h2>
-      <p>
-        As set out in the MIT License, Vistle is provided “as is”, without warranty of any kind,
-        express or implied. Beta builds may miss phrases or trigger on similar-sounding words. For
-        beta testing, choose keyboard shortcuts that are safe to trigger accidentally.
+      <h2>Beta software notice</h2>
+      <p style="color: var(--muted);">
+        Vistle Beta is provided “as is” without warranty of any kind. Voice matching can occasionally miss a phrase or trigger on similar-sounding speech. During the beta, assign shortcuts you can safely trigger by accident.
       </p>
 
-      <h2>Unsigned builds &amp; checksum verification</h2>
-      <p>
-        Current beta installers are unsigned (Windows) or ad-hoc signed and not notarized (Mac).
-        Verify each file’s SHA-256 checksum against the published <code>SHA256SUMS.txt</code> before
-        running it.
+      <h2>Unsigned builds</h2>
+      <p style="color: var(--muted);">
+        Current beta installers are unsigned (and not notarized on Mac). You can verify every download against <code>SHA256SUMS.txt</code> on the <a href="https://github.com/m-sannan/vistle/releases/tag/v0.2.1" target="_blank" rel="noopener noreferrer">GitHub release page</a> before running it.
       </p>
 
-      <h2>Third-party software &amp; trademarks</h2>
-      <p>
-        Vistle is an independent project and is not affiliated with, endorsed by, or sponsored by
-        Wispr Flow, Microsoft, or Apple. All third-party product names and trademarks belong to
-        their respective owners. Triggered apps operate under their own terms and privacy policies.
-      </p>
-
-      <h2>Contact</h2>
-      <p>
-        Questions or bug reports can be submitted publicly on
-        <a
-          href="https://github.com/m-sannan/vistle/issues"
-          target="_blank"
-          rel="noopener noreferrer"
-          >GitHub Issues<span class="sr-only"> (opens in a new tab)</span></a
-        >.
+      <h2>Third-party software</h2>
+      <p style="color: var(--muted);">
+        Vistle is independent software and is not affiliated with or endorsed by Wispr Flow or any other third-party application you choose to trigger. Third-party apps and external links (GitHub, LinkedIn) are governed by their own terms and policies.
       </p>
     </main>
-
-    <footer class="site-footer wrap">
-      <div class="footer-legal-note">
-        <span>© 2026 Mohammed Sannan · MIT License</span>
-        <a href="index.html">Back to Vistle Beta</a>
+    <footer class="footer wrap">
+      <div class="footer-brand">
+        <img src="assets/vistle-mark.svg" alt="" width="22" height="22" />
+        <span>Vistle</span>
+      </div>
+      <div class="footer-links">
+        <a href="index.html">Home</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="https://github.com/m-sannan/vistle" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="footer-author" href="https://www.linkedin.com/in/mohammedsannan/" target="_blank" rel="noopener noreferrer">Mohammed Sannan</a>
       </div>
     </footer>
   </body>

@@ -2,6 +2,7 @@
   'use strict';
 
   // Production configuration (set SUPPORT_URL only once an approved Razorpay Payment Page exists).
+  const PUBLIC_URL = 'https://vistle.pages.dev/';
   const LINKEDIN_URL = 'https://www.linkedin.com/in/mohammedsannan/';
   const SUPPORT_URL = '';
 
@@ -282,7 +283,7 @@
 
   async function copyDesktopUrl(targetEl) {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(PUBLIC_URL);
       targetEl.textContent = 'Link copied.';
     } catch {
       targetEl.textContent = 'Copy URL from address bar.';
@@ -291,7 +292,7 @@
   document.getElementById('heroCopyLink').addEventListener('click', () => copyDesktopUrl(document.getElementById('heroCopyStatus')));
   document.getElementById('mobileCopyBtn').addEventListener('click', () => copyDesktopUrl(document.getElementById('mobileCopyStatus')));
   document.getElementById('mobileShareBtn').addEventListener('click', () => {
-    navigator.share?.({ title: 'Vistle', text: 'Some shortcuts are easier said than done.', url: window.location.href }).catch(() => {});
+    navigator.share?.({ title: 'Vistle', text: 'Some shortcuts are easier said than done.', url: PUBLIC_URL }).catch(() => {});
   });
 
   // Production release metadata

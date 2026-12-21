@@ -236,7 +236,7 @@
   document.getElementById('heroCopyLink').addEventListener('click', () => copyDesktopUrl(document.getElementById('heroCopyStatus')));
   document.getElementById('copyDesktopLink').addEventListener('click', () => copyDesktopUrl(document.getElementById('copyDesktopNote')));
   document.getElementById('mobileShareBtn').addEventListener('click', () => {
-    navigator.share?.({ title: 'Vistle', text: 'Some shortcuts are easier said than done.', url: PUBLIC_URL }).catch(() => {});
+    navigator.share?.({ title: 'Vistle', text: 'Trigger Wispr Flow or any desktop shortcut with your voice — runs locally on Mac & Windows, no AI or cloud:', url: PUBLIC_URL }).catch(() => {});
   });
 
   fetch('releases.json', { cache: 'no-cache' })

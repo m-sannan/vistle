@@ -4,62 +4,74 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Privacy — Vistle</title>
-    <meta name="description" content="How Vistle handles voice matching, local data, and external links." />
+    <meta name="description" content="How Vistle handles local voice matching, stored data, hosting, and optional external links." />
     <link rel="icon" type="image/png" href="assets/favicon-32.png" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <header class="topbar">
-      <div class="wrap topbar-inner">
+    <header class="nav">
+      <div class="nav-inner">
         <a class="brand" href="index.html">
-          <img src="assets/vistle-mark.svg" alt="" width="26" height="26" />
-          <span class="brand-name">Vistle</span>
-          <span class="brand-beta">Beta</span>
+          <img src="assets/vistle-mark.svg" alt="" width="24" height="24" />
+          <span>Vistle</span>
+          <span class="badge-tilt">Beta</span>
         </a>
-        <nav class="topnav" aria-label="Primary">
+        <nav class="nav-links" aria-label="Primary">
           <a class="nav-cta" href="index.html">Back home</a>
         </nav>
       </div>
     </header>
-    <main class="wrap" style="padding-block: clamp(48px, 8svh, 88px); max-width: 760px;">
-      <p class="eyebrow">PRIVACY POLICY</p>
-      <h1 style="font-size: clamp(34px, 5vw, 52px); margin-bottom: 24px;">Your voice stays with you.</h1>
-      <p class="hero-sub" style="margin-bottom: 32px; max-width: 62ch;">
+    <main class="wrap" style="padding-block: clamp(44px, 7svh, 80px); max-width: 760px;">
+      <h1>Your audio stays on your machine.</h1>
+      <p style="color: var(--muted); font-size: 14px; margin: 10px 0 28px;">Last updated: December 21, 2026 · Maintained by Mohammed Sannan</p>
+
+      <p style="font-size: 17px; color: var(--muted);">
         Vistle runs locally on your computer. There is no account, no cloud matching, no analytics, and no telemetry.
       </p>
 
-      <h2>The desktop app</h2>
+      <h2 style="font-size: 28px; margin-top: 32px;">The desktop app</h2>
       <p style="color: var(--muted);">
-        While listening is on, Vistle converts microphone input into numerical sound patterns in memory and discards the raw audio right after processing. No audio recordings are saved to disk or transmitted over the network.
+        While listening is on, Vistle converts microphone input into numerical sound patterns in memory and discards raw audio right after processing. No audio recordings are saved to disk or transmitted over the network.
       </p>
       <p style="color: var(--muted);">
-        Vistle stores your phrase text, shortcut settings, local numerical sound patterns (plus up to 12 soundalike examples if you choose to ignore one in Test mode), and a size-capped diagnostic text log on your device in <code>%LOCALAPPDATA%\Vistle</code> (Windows) or <code>~/Library/Application Support/Vistle</code> (Mac).
-      </p>
-
-      <h2>This website</h2>
-      <p style="color: var(--muted);">
-        This website does not request microphone access, does not use analytics or advertising scripts, and sets no tracking cookies. Fonts, scripts, and images are served locally with the site.
+        Vistle stores your phrase text, shortcut settings, local numerical sound patterns (plus up to 12 soundalike examples if you choose Ignore soundalike in Test mode), and a size-capped diagnostic text log (<code>vistle.log</code>, which on Windows may note the names of other apps using the microphone) in <code>%LOCALAPPDATA%\Vistle</code> on Windows or <code>~/Library/Application Support/Vistle</code> on Mac.
       </p>
 
-      <h2>External websites and apps</h2>
+      <h2 style="font-size: 28px; margin-top: 32px;">How to delete your data</h2>
       <p style="color: var(--muted);">
-        Installers are downloaded from GitHub Releases. Contact links open LinkedIn. Bug reports open GitHub Issues. Any third-party application you trigger with Vistle (such as Wispr Flow or meeting software) handles its own audio and follows its own privacy policy. External websites operate under their own privacy policies and terms.
+        Quit Vistle, uninstall the app (Settings → Apps on Windows, or drag to Trash on Mac), and delete the data folder listed above. Because nothing is stored on a server, removing that folder deletes all local Vistle data permanently.
       </p>
 
-      <p style="margin-top: 32px; font-size: 14px; color: var(--muted);">
-        Full technical breakdown: <a href="https://github.com/m-sannan/vistle/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">PRIVACY.md on GitHub</a>.
+      <h2 style="font-size: 28px; margin-top: 32px;">This website</h2>
+      <p style="color: var(--muted);">
+        This website does not request microphone access, does not use analytics or advertising scripts, and sets zero cookies. Fonts, scripts, and images are served locally from the site. Hosting is provided by Cloudflare Pages, which processes standard HTTP request metadata (such as IP address and browser user agent) to deliver and protect the site.
+      </p>
+
+      <h2 style="font-size: 28px; margin-top: 32px;">External websites and optional support</h2>
+      <p style="color: var(--muted);">
+        Installers are downloaded from GitHub Releases. Bug reports open GitHub Issues. Contact links open LinkedIn. Any third-party app you trigger with Vistle (such as Wispr Flow) handles its own audio under its own privacy policy.
+      </p>
+      <p style="color: var(--muted);">
+        If you choose to support Vistle via the optional <strong>Buy me a vistle</strong> link, payment is processed externally by Razorpay under Razorpay’s own privacy policy and terms. Vistle does not receive or store your card, bank, or UPI credentials.
+      </p>
+
+      <h2 style="font-size: 28px; margin-top: 32px;">Contact</h2>
+      <p style="color: var(--muted);">
+        Questions about privacy? Reach out to Mohammed Sannan on <a href="https://www.linkedin.com/in/mohammedsannan/" target="_blank" rel="noopener noreferrer">LinkedIn<span class="sr-only"> (opens in new tab)</span></a> or open an issue on <a href="https://github.com/m-sannan/vistle/issues" target="_blank" rel="noopener noreferrer">GitHub<span class="sr-only"> (opens in new tab)</span></a>. Technical breakdown: <a href="https://github.com/m-sannan/vistle/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">PRIVACY.md<span class="sr-only"> (opens in new tab)</span></a>.
       </p>
     </main>
     <footer class="footer wrap">
-      <div class="footer-brand">
-        <img src="assets/vistle-mark.svg" alt="" width="22" height="22" />
-        <span>Vistle</span>
-      </div>
-      <div class="footer-links">
-        <a href="index.html">Home</a>
-        <a href="terms.html">Terms</a>
-        <a href="https://github.com/m-sannan/vistle" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a class="footer-author" href="https://www.linkedin.com/in/mohammedsannan/" target="_blank" rel="noopener noreferrer">Mohammed Sannan</a>
+      <div class="footer-row">
+        <div class="footer-brand">
+          <img src="assets/vistle-mark.svg" alt="" width="20" height="20" />
+          <span>Vistle</span>
+        </div>
+        <div class="footer-links">
+          <a href="index.html">Home</a>
+          <a href="terms.html">Terms</a>
+          <a href="https://github.com/m-sannan/vistle" target="_blank" rel="noopener noreferrer">GitHub<span class="sr-only"> (opens in new tab)</span></a>
+          <a class="footer-author" href="https://www.linkedin.com/in/mohammedsannan/" target="_blank" rel="noopener noreferrer">Mohammed Sannan<span class="sr-only"> (LinkedIn, opens in new tab)</span></a>
+        </div>
       </div>
     </footer>
   </body>

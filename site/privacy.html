@@ -26,33 +26,42 @@
       <p style="color: var(--muted); font-size: 14px; margin: 10px 0 28px;">Last updated: December 21, 2026 · Maintained by Mohammed Sannan</p>
 
       <p style="font-size: 17px; color: var(--muted);">
-        Vistle runs locally on your computer. There is no account, no cloud matching, no analytics, and no telemetry.
+        Vistle’s desktop application runs locally on your computer and does not send us usage analytics, voice recordings, or microphone data. On this website, we collect aggregate page-view, download-request, and interaction counts without advertising cookies or personal visitor profiles.
       </p>
 
-      <h2 style="font-size: 28px; margin-top: 32px;">The desktop app</h2>
+      <h2 style="font-size: 28px; margin-top: 32px;">A. The desktop app</h2>
       <p style="color: var(--muted);">
-        While listening is on, Vistle converts microphone input into numerical sound patterns in memory and discards raw audio right after processing. No audio recordings are saved to disk or transmitted over the network.
+        While listening is on, Vistle converts microphone input into numerical sound patterns in memory and discards raw audio right after processing. No audio recordings are saved to disk or transmitted over the network, and the desktop app includes no telemetry or update checks.
       </p>
       <p style="color: var(--muted);">
         Vistle stores your phrase text, shortcut settings, local numerical sound patterns (plus up to 12 soundalike examples if you choose Ignore soundalike in Test mode), and a size-capped diagnostic text log (<code>vistle.log</code>, which on Windows may note the names of other apps using the microphone) in <code>%LOCALAPPDATA%\Vistle</code> on Windows or <code>~/Library/Application Support/Vistle</code> on Mac.
       </p>
 
-      <h2 style="font-size: 28px; margin-top: 32px;">How to delete your data</h2>
+      <h2 style="font-size: 28px; margin-top: 32px;">How to delete your desktop app data</h2>
       <p style="color: var(--muted);">
         Quit Vistle, uninstall the app (Settings → Apps on Windows, or drag to Trash on Mac), and delete the data folder listed above. Because nothing is stored on a server, removing that folder deletes all local Vistle data permanently.
       </p>
 
-      <h2 style="font-size: 28px; margin-top: 32px;">This website</h2>
+      <h2 style="font-size: 28px; margin-top: 32px;">B. This website</h2>
       <p style="color: var(--muted);">
-        This website does not request microphone access, does not use advertising or cross-site tracking scripts, and sets zero cookies. Fonts, app scripts, and images are served locally from the site. Hosting and cookieless page-view counts are provided by Cloudflare Pages and Cloudflare Web Analytics, which process standard HTTP request metadata (such as IP address and browser user agent) to deliver, protect, and measure aggregate traffic to the site.
+        This website does not request microphone access, does not use advertising cookies, does not create personal visitor profiles, and does not store your IP address in our analytics database. Fonts, scripts, and images are served locally from the site.
+      </p>
+      <p style="color: var(--muted);">
+        We count aggregate page views, intentional download requests (by platform and release version), demo interactions, and approved referral or campaign tags (such as <code>?ref=</code> and <code>utm_campaign</code>) to understand how people discover Vistle and improve the website. Detailed hourly aggregate buckets are retained for up to 90 days and rolled up into daily aggregate totals for up to 24 months.
+      </p>
+      <p style="color: var(--muted);">
+        If your browser sends a Global Privacy Control (<code>Sec-GPC</code>) or Do Not Track (<code>DNT</code>) signal, optional first-party website event counting is suppressed automatically while leaving all downloads and site features working normally.
       </p>
 
-      <h2 style="font-size: 28px; margin-top: 32px;">External websites and optional support</h2>
+      <h2 style="font-size: 28px; margin-top: 32px;">C. Hosting, installers, and third-party services</h2>
       <p style="color: var(--muted);">
-        Installers are downloaded from GitHub Releases. Bug reports open GitHub Issues. Contact links open LinkedIn. Any third-party app you trigger with Vistle (such as Wispr Flow) handles its own audio under its own privacy policy.
+        <strong>Cloudflare infrastructure:</strong> Hosting and cookieless Cloudflare Web Analytics are provided by Cloudflare, which processes standard HTTP request metadata (such as IP address and browser user agent) at the edge to deliver, protect, and measure aggregate traffic to the site.
       </p>
       <p style="color: var(--muted);">
-        If you choose to support Vistle via the optional <strong>Buy me a vistle</strong> link, payment is processed externally by Razorpay under Razorpay’s own privacy policy and terms. Vistle does not receive or store your card, bank, or UPI credentials.
+        <strong>GitHub installer hosting:</strong> Installers are downloaded from GitHub Releases, and bug reports open GitHub Issues under GitHub’s own privacy policy. Website download requests record intentional button clicks and do not measure completed installations.
+      </p>
+      <p style="color: var(--muted);">
+        <strong>Third-party apps &amp; optional support:</strong> Any third-party app you trigger with Vistle (such as Wispr Flow) handles its own audio under its own privacy policy. If you choose to support Vistle via the optional <strong>Buy me a vistle</strong> link, payment is processed externally by Razorpay under Razorpay’s own privacy policy and terms; Vistle does not receive or store your card, bank, or UPI credentials.
       </p>
 
       <h2 style="font-size: 28px; margin-top: 32px;">Contact</h2>
@@ -76,5 +85,6 @@
         Built by <a class="footer-author" href="https://www.linkedin.com/in/mohammedsannan/" target="_blank" rel="noopener noreferrer">Mohammed Sannan<span class="sr-only"> (LinkedIn, opens in new tab)</span></a> · Independent open-source software.
       </p>
     </footer>
+    <script src="analytics.js" defer></script>
   </body>
 </html>

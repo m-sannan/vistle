@@ -1,0 +1,40 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vistle-insights",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false
+  },
+  "triggers": {
+    "crons": ["0 */6 * * *"]
+  },
+  "vars": {
+    "ENVIRONMENT": "production",
+    "GITHUB_REPO": "m-sannan/vistle"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "vistle-analytics",
+      "database_id": "REPLACE_WITH_PROD_D1_ID"
+    }
+  ],
+  "env": {
+    "dev": {
+      "vars": {
+        "ENVIRONMENT": "development",
+        "GITHUB_REPO": "m-sannan/vistle"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "vistle-analytics-dev",
+          "database_id": "REPLACE_WITH_DEV_D1_ID"
+        }
+      ]
+    }
+  }
+}

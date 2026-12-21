@@ -5,7 +5,8 @@
 > **Repository:** https://github.com/m-sannan/vistle (`main` after PR #8, commit `b58bb3b`)  
 > **Published release:** [`v0.2.1`](https://github.com/m-sannan/vistle/releases/tag/v0.2.1) (signed-out HTTP 200 verified)  
 > **Hosting config:** [HOSTING.md](HOSTING.md)  
-> **Desktop privacy spec:** [PRIVACY.md](PRIVACY.md)
+> **Desktop privacy spec:** [PRIVACY.md](PRIVACY.md)  
+> **Analytics handoff:** [ANALYTICS_HANDOFF.md](ANALYTICS_HANDOFF.md)
 
 Read this file at the start of any new chat to pick up with full context.
 

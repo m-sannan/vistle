@@ -184,6 +184,7 @@
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-pressed', String(on));
     });
+    window.VistleAnalytics?.track('demo_interaction', { demo_example: currentScene });
     playScene(currentScene, true);
   }
   document.querySelectorAll('.os-btn').forEach((b) => b.addEventListener('click', () => setDemoOS(b.dataset.os)));
@@ -195,7 +196,10 @@
 
   const tabs = Array.from(document.querySelectorAll('.scene-tab'));
   tabs.forEach((btn, idx) => {
-    btn.addEventListener('click', () => playScene(btn.dataset.scene, true));
+    btn.addEventListener('click', () => {
+      window.VistleAnalytics?.track('demo_phrase_selection', { demo_example: btn.dataset.scene });
+      playScene(btn.dataset.scene, true);
+    });
     btn.addEventListener('keydown', (e) => {
       let nextIdx = -1;
       if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
@@ -205,17 +209,23 @@
       if (nextIdx >= 0) {
         e.preventDefault();
         tabs[nextIdx].focus();
+        window.VistleAnalytics?.track('demo_phrase_selection', { demo_example: tabs[nextIdx].dataset.scene });
         playScene(tabs[nextIdx].dataset.scene, true);
       }
     });
   });
 
-  document.getElementById('replayStageBtn').addEventListener('click', () => playScene(currentScene, true));
+  document.getElementById('replayStageBtn').addEventListener('click', () => {
+    window.VistleAnalytics?.track('demo_replay', { demo_example: currentScene });
+    playScene(currentScene, true);
+  });
   document.getElementById('saidTrigger').addEventListener('click', () => {
+    window.VistleAnalytics?.track('demo_interaction', { demo_example: currentScene });
     document.getElementById('demo').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
     playScene(currentScene, true);
   });
   document.getElementById('heroPlayBtn').addEventListener('click', () => {
+    window.VistleAnalytics?.track('demo_interaction', { demo_example: currentScene });
     document.getElementById('demo').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
     playScene(currentScene, true);
   });
@@ -230,14 +240,33 @@
   }
 
   async function copyDesktopUrl(el) {
-    try { await navigator.clipboard.writeText(PUBLIC_URL); el.textContent = 'Link copied.'; }
+    const shareUrl = window.VistleAnalytics?.getPublicShareUrl() || PUBLIC_URL;
+    window.VistleAnalytics?.track('desktop_link_copy');
+    try { await navigator.clipboard.writeText(shareUrl); el.textContent = 'Link copied.'; }
     catch { el.textContent = 'Copy URL from address bar.'; }
   }
   document.getElementById('heroCopyLink').addEventListener('click', () => copyDesktopUrl(document.getElementById('heroCopyStatus')));
   document.getElementById('copyDesktopLink').addEventListener('click', () => copyDesktopUrl(document.getElementById('copyDesktopNote')));
   document.getElementById('mobileShareBtn').addEventListener('click', () => {
-    navigator.share?.({ title: 'Vistle', text: 'Trigger Wispr Flow or any desktop shortcut with your voice — runs locally on Mac & Windows, no AI or cloud:', url: PUBLIC_URL }).catch(() => {});
+    const shareUrl = window.VistleAnalytics?.getPublicShareUrl() || PUBLIC_URL;
+    window.VistleAnalytics?.track('native_share');
+    navigator.share?.({ title: 'Vistle', text: 'Trigger Wispr Flow or any desktop shortcut with your voice — runs locally on Mac & Windows, no AI or cloud:', url: shareUrl }).catch(() => {});
   });
+
+  const PLATFORM_MAP = {
+    'windows-x64': 'windows-installer',
+    'windows-portable': 'windows-portable',
+    'macos-arm64': 'mac-arm64',
+    'macos-intel': 'mac-intel',
+  };
+
+  function bindDownloadTracking(anchor, platformId) {
+    const analyticsPlatform = PLATFORM_MAP[platformId];
+    if (!anchor || !analyticsPlatform) return;
+    anchor.addEventListener('click', () => {
+      window.VistleAnalytics?.track('download_request', { platform: analyticsPlatform });
+    });
+  }
 
   const ASSIST_COPY = {
     mac: {
@@ -320,6 +349,7 @@
     .then((r) => (r.ok ? r.json() : Promise.reject()))
     .then((data) => {
       const rel = data.targetRelease;
+      window.VistleAnalytics?.setReleaseVersion(rel.packageVersion);
       document.getElementById('dlSubtitle').textContent = `Vistle ${rel.displayVersion} · Free and open source (MIT License).`;
 
       const win = rel.platforms.find((p) => p.id === 'windows-x64');
@@ -353,6 +383,7 @@
         ].forEach(({ build, cls, label }) => {
           const a = document.createElement('a');
           a.className = cls; a.href = build.url; a.rel = 'noopener noreferrer'; a.textContent = label;
+          bindDownloadTracking(a, build.id);
           a.addEventListener('click', () => showAssistPanel('mac'));
           actions.appendChild(a);
         });
@@ -368,6 +399,7 @@
         info.append(h3, p, makeHelpLink('windows', false));
         const a = document.createElement('a');
         a.className = 'btn-primary'; a.href = recommended.url; a.rel = 'noopener noreferrer'; a.textContent = recommended.actionLabel;
+        bindDownloadTracking(a, recommended.id);
         a.addEventListener('click', () => showAssistPanel('windows'));
         card.append(info, a);
         recBox.appendChild(card);
@@ -387,6 +419,7 @@
         info.append(st, sp, makeHelpLink(kind, true));
         const a = document.createElement('a');
         a.href = p.url; a.rel = 'noopener noreferrer'; a.textContent = 'Download';
+        bindDownloadTracking(a, p.id);
         a.addEventListener('click', () => showAssistPanel(kind));
         row.append(info, a);
         altBox.appendChild(row);

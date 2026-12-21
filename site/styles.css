@@ -378,6 +378,173 @@ h2 {
 .dl-alt span { display: block; font-size: 12px; color: var(--muted); }
 .dl-alt a { font-size: 13px; font-weight: 700; color: var(--spruce); white-space: nowrap; }
 .signing-note { margin: 16px 0 0; font-size: 13px; color: var(--muted); }
+.dl-help-link {
+  display: inline-block; margin-top: 8px;
+  font-size: 13px; font-weight: 600; color: var(--spruce);
+  text-decoration: none;
+}
+.dl-help-link:hover { text-decoration: underline; }
+.dl-alt-stack { display: flex; flex-direction: column; gap: 2px; }
+.dl-alt-stack .dl-help-link { margin-top: 4px; font-size: 12.5px; }
+
+@keyframes assistReveal {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.dl-assist {
+  margin-top: 16px;
+  padding: 20px 22px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1.5px solid var(--spruce);
+  animation: assistReveal 0.22s var(--ease) both;
+}
+.dl-assist-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-bottom: 14px;
+}
+.dl-assist-head h3 { margin: 0; font-size: 17px; font-weight: 700; }
+.dl-assist-dismiss {
+  background: transparent; border: 1px solid var(--border); border-radius: 8px;
+  min-width: 34px; min-height: 34px; padding: 0 10px;
+  font-family: inherit; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer;
+}
+.dl-assist-dismiss:hover { color: var(--ink); border-color: var(--border-strong); }
+.dl-assist-steps {
+  list-style: none; margin: 0 0 16px; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px;
+}
+.dl-assist-steps li {
+  display: flex; align-items: baseline; gap: 10px;
+  padding: 10px 12px; border-radius: 10px; background: var(--canvas-soft);
+  font-size: 14px; font-weight: 500;
+}
+.dl-assist-num {
+  font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--spruce);
+}
+
+/* Installation guides (shared with /install, /install/mac, /install/windows) */
+.guide-main { padding-block: clamp(32px, 5svh, 56px) clamp(56px, 8svh, 88px); max-width: 860px; width: 100%; }
+.guide-main code { overflow-wrap: anywhere; }
+.guide-top-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  margin-bottom: 24px;
+}
+.guide-switcher {
+  display: inline-flex; padding: 4px; border-radius: 999px;
+  background: var(--canvas-soft); border: 1px solid var(--border-ui); gap: 4px;
+}
+.guide-switcher a {
+  padding: 8px 16px; border-radius: 999px; text-decoration: none;
+  font-size: 13.5px; font-weight: 600; color: var(--muted);
+  min-height: 38px; display: inline-flex; align-items: center;
+}
+.guide-switcher a[aria-current="page"] {
+  background: var(--spruce); color: var(--canvas);
+}
+.guide-pdf-link {
+  font-size: 13.5px; font-weight: 600; color: var(--spruce);
+  text-decoration: none; padding: 8px 12px; border-radius: 8px;
+  border: 1px solid var(--border-ui); background: var(--surface);
+}
+.guide-pdf-link:hover { border-color: var(--spruce); }
+.guide-hero h1 {
+  font-family: var(--serif); font-weight: 500;
+  font-size: clamp(34px, 4.8vw, 52px); line-height: 1.08;
+  letter-spacing: -0.02em; margin: 0 0 12px;
+}
+.guide-hero p { margin: 0 0 28px; font-size: 18px; color: var(--muted); max-width: 56ch; }
+.guide-chooser {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;
+  margin-top: 20px;
+}
+.chooser-card {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+  padding: 24px; border-radius: 16px; background: var(--surface);
+  border: 1.5px solid var(--border-ui); text-decoration: none;
+  transition: border-color 0.14s var(--ease), transform 0.14s var(--ease);
+}
+.chooser-card:hover { border-color: var(--spruce); transform: translateY(-2px); }
+.chooser-card h2 { margin: 0 0 6px; font-size: 24px; font-family: var(--serif); font-weight: 500; }
+.chooser-card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+.chooser-cta { font-weight: 700; color: var(--spruce); font-size: 14px; }
+.guide-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; margin-bottom: 40px; }
+.step-card {
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 16px; padding: clamp(18px, 3vw, 28px);
+  min-width: 0;
+}
+.step-card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 14px; margin-bottom: 10px; }
+.step-badge {
+  font-family: var(--mono); font-size: 13px; font-weight: 600;
+  color: var(--spruce); background: var(--canvas-soft);
+  padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+}
+.step-card h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.015em; }
+.step-copy { margin: 0 0 16px; font-size: 15.5px; color: var(--muted); max-width: 62ch; }
+.diagram-frame {
+  background: var(--canvas); border: 1px solid var(--border);
+  border-radius: 12px; padding: 16px; margin-bottom: 14px;
+}
+.diagram-label {
+  display: inline-block; font-family: var(--mono); font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+  margin-bottom: 10px;
+}
+.diagram-box {
+  background: var(--surface); border: 1.5px solid var(--border-ui);
+  border-radius: 12px; padding: 18px; max-width: 460px; margin: 0 auto;
+}
+.diagram-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+.diag-btn {
+  padding: 6px 14px; border-radius: 8px; font-size: 13px; font-weight: 600;
+  border: 1px solid var(--border); background: var(--canvas-soft); color: var(--ink);
+}
+.diag-btn.focus-ring {
+  background: var(--spruce); color: var(--canvas); border-color: var(--spruce);
+  box-shadow: 0 0 0 3px rgba(255, 169, 70, 0.55);
+}
+.nav-path {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  font-size: 13.5px; font-weight: 600; margin: 12px 0;
+}
+.nav-path span {
+  padding: 5px 10px; border-radius: 8px; background: var(--canvas-soft); border: 1px solid var(--border);
+}
+.nav-path span.hl { background: var(--spruce); color: var(--canvas); border-color: var(--spruce); }
+.guide-details {
+  margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px;
+}
+.guide-details summary { font-weight: 600; font-size: 14px; cursor: pointer; color: var(--spruce); }
+.guide-details p, .guide-details ul { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+.warn-note {
+  margin-top: 12px; padding: 12px 14px; border-radius: 10px;
+  background: #fff3e0; border: 1px solid rgba(58, 35, 4, 0.25);
+  font-size: 13.5px; color: var(--amber-ink);
+}
+.perm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+.perm-card {
+  padding: 16px; border-radius: 12px; background: var(--canvas-soft); border: 1px solid var(--border);
+}
+.perm-card h3 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+.perm-card p { margin: 0; font-size: 14px; color: var(--muted); }
+.try-section {
+  border-top: 1px solid var(--border); padding-top: 32px; margin-bottom: 40px;
+}
+.try-section h2 { font-family: var(--serif); font-weight: 500; font-size: 32px; margin: 0 0 8px; }
+.try-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 16px 0 20px; }
+.try-card {
+  padding: 18px; border-radius: 14px; background: var(--surface); border: 1.5px solid var(--border-ui);
+}
+.try-card h3 { margin: 0 0 6px; font-size: 17px; }
+.try-card p { margin: 0; font-size: 14px; color: var(--muted); }
+.try-steps { margin: 0 0 18px; padding-left: 20px; color: var(--muted); font-size: 15px; }
+.try-steps li { margin-bottom: 6px; }
+.help-box {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 16px 20px; border-radius: 12px; background: var(--canvas-soft); border: 1px solid var(--border);
+}
+.faq-group-title { font-size: 13px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 22px 0 8px; }
 
 /* 6. FAQ */
 .faq-section { border-top: 1px solid var(--border); }

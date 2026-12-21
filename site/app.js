@@ -239,6 +239,83 @@
     navigator.share?.({ title: 'Vistle', text: 'Trigger Wispr Flow or any desktop shortcut with your voice — runs locally on Mac & Windows, no AI or cloud:', url: PUBLIC_URL }).catch(() => {});
   });
 
+  const ASSIST_COPY = {
+    mac: {
+      title: 'Downloaded Vistle?',
+      steps: ['Open the .dmg', 'Drag Vistle into Applications', 'Allow the required permissions'],
+      href: 'install/mac/',
+    },
+    windows: {
+      title: 'Downloaded Vistle?',
+      steps: ['Open the installer', 'Review the Windows security prompt', 'Allow microphone access'],
+      href: 'install/windows/',
+    },
+  };
+
+  let assistDismissed = false;
+  let assistShown = false;
+
+  function showAssistPanel(kind) {
+    const panel = document.getElementById('dlAssistPanel');
+    const cfg = ASSIST_COPY[kind];
+    if (!panel || !cfg || assistDismissed || assistShown) return;
+    assistShown = true;
+
+    const head = document.createElement('div');
+    head.className = 'dl-assist-head';
+    const h3 = document.createElement('h3');
+    h3.textContent = cfg.title;
+    const dismissBtn = document.createElement('button');
+    dismissBtn.type = 'button';
+    dismissBtn.className = 'dl-assist-dismiss';
+    dismissBtn.setAttribute('aria-label', 'Dismiss installation steps');
+    dismissBtn.textContent = 'Dismiss';
+    dismissBtn.addEventListener('click', () => {
+      assistDismissed = true;
+      panel.hidden = true;
+    });
+    head.append(h3, dismissBtn);
+
+    const ol = document.createElement('ol');
+    ol.className = 'dl-assist-steps';
+    cfg.steps.forEach((txt, idx) => {
+      const li = document.createElement('li');
+      const num = document.createElement('span');
+      num.className = 'dl-assist-num';
+      num.textContent = `0${idx + 1}`;
+      const span = document.createElement('span');
+      span.textContent = txt;
+      li.append(num, span);
+      ol.appendChild(li);
+    });
+
+    const link = document.createElement('a');
+    link.className = 'btn-ghost';
+    link.href = cfg.href;
+    link.textContent = 'View installation guide →';
+    link.addEventListener('click', () => {
+      window.VistleAnalytics?.track('installation_guide_open', { platform: kind });
+    });
+
+    panel.replaceChildren(head, ol, link);
+    panel.hidden = false;
+  }
+
+  function makeHelpLink(kind, shortText) {
+    const a = document.createElement('a');
+    a.className = 'dl-help-link';
+    a.href = kind === 'mac' ? 'install/mac/' : 'install/windows/';
+    a.textContent = shortText
+      ? 'Having trouble installing? View guide →'
+      : kind === 'mac'
+        ? 'Seeing ‘Vistle Not Opened’? Here’s how to open it →'
+        : 'Seeing ‘Windows protected your PC’? Here’s what to do →';
+    a.addEventListener('click', () => {
+      window.VistleAnalytics?.track('installation_guide_open', { platform: kind });
+    });
+    return a;
+  }
+
   fetch('releases.json', { cache: 'no-cache' })
     .then((r) => (r.ok ? r.json() : Promise.reject()))
     .then((data) => {
@@ -267,7 +344,7 @@
         const h3 = document.createElement('h3'); h3.textContent = 'Vistle for Mac';
         const p = document.createElement('p');
         p.textContent = `macOS 14+ · Apple Silicon (${mb(arm.sizeBytes)}) or Intel (${mb(intel.sizeBytes)})`;
-        info.append(h3, p);
+        info.append(h3, p, makeHelpLink('mac', false));
         const actions = document.createElement('div');
         actions.className = 'dl-card-actions';
         [
@@ -276,6 +353,7 @@
         ].forEach(({ build, cls, label }) => {
           const a = document.createElement('a');
           a.className = cls; a.href = build.url; a.rel = 'noopener noreferrer'; a.textContent = label;
+          a.addEventListener('click', () => showAssistPanel('mac'));
           actions.appendChild(a);
         });
         card.append(info, actions);
@@ -287,9 +365,10 @@
         const h3 = document.createElement('h3'); h3.textContent = recommended.label;
         const p = document.createElement('p');
         p.textContent = `${recommended.detail} · ${mb(recommended.sizeBytes)} · ${shortSigning(recommended)}`;
-        info.append(h3, p);
+        info.append(h3, p, makeHelpLink('windows', false));
         const a = document.createElement('a');
         a.className = 'btn-primary'; a.href = recommended.url; a.rel = 'noopener noreferrer'; a.textContent = recommended.actionLabel;
+        a.addEventListener('click', () => showAssistPanel('windows'));
         card.append(info, a);
         recBox.appendChild(card);
       }
@@ -298,14 +377,17 @@
       const altBox = document.getElementById('dlAlts');
       altBox.replaceChildren();
       altList.filter(Boolean).forEach((p) => {
+        const kind = p.id.startsWith('macos-') ? 'mac' : 'windows';
         const row = document.createElement('div');
         row.className = 'dl-alt';
         const info = document.createElement('div');
+        info.className = 'dl-alt-stack';
         const st = document.createElement('strong'); st.textContent = p.label;
         const sp = document.createElement('span'); sp.textContent = `${mb(p.sizeBytes)} · ${shortSigning(p)}`;
-        info.append(st, sp);
+        info.append(st, sp, makeHelpLink(kind, true));
         const a = document.createElement('a');
         a.href = p.url; a.rel = 'noopener noreferrer'; a.textContent = 'Download';
+        a.addEventListener('click', () => showAssistPanel(kind));
         row.append(info, a);
         altBox.appendChild(row);
       });

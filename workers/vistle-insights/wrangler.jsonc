@@ -19,7 +19,7 @@
     {
       "binding": "DB",
       "database_name": "vistle-analytics",
-      "database_id": "REPLACE_WITH_PROD_D1_ID"
+      "database_id": "0921a928-c8fd-442a-9290-f690fe55cd1d"
     }
   ],
   "env": {
@@ -32,7 +32,7 @@
         {
           "binding": "DB",
           "database_name": "vistle-analytics-dev",
-          "database_id": "REPLACE_WITH_DEV_D1_ID"
+          "database_id": "a101f19c-a489-4672-a884-85fbe97306f5"
         }
       ]
     }

@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Install Vistle on Windows — Setup Guide</title>
+    <meta name="theme-color" content="#ffffeb" />
+    <meta name="description" content="How to install Vistle on Windows 10 and 11, review Windows SmartScreen for the unsigned beta, and check microphone privacy settings." />
+    <link rel="canonical" href="https://vistle.pages.dev/install/windows/" />
+    <link rel="icon" type="image/png" href="../../assets/favicon-32.png" />
+    <link rel="stylesheet" href="../../styles.css" />
+  </head>
+  <body data-guide-platform="windows" data-manifest-path="../../releases.json">
+    <header class="nav">
+      <div class="nav-inner">
+        <a class="brand" href="../../index.html" data-preserve-qs>
+          <img src="../../assets/vistle-mark.svg" alt="" width="24" height="24" />
+          <span>Vistle</span>
+          <span class="badge-tilt">Beta</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary">
+          <a href="../../index.html#download" data-preserve-qs>Downloads</a>
+          <a href="../mac/" data-preserve-qs>Mac guide</a>
+          <a class="nav-cta" href="../../index.html" data-preserve-qs>Back home</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap guide-main">
+      <div class="guide-top-row">
+        <nav class="guide-switcher" aria-label="Platform guide">
+          <a href="../mac/" data-platform-target="mac" data-preserve-qs>Mac</a>
+          <a href="./" aria-current="page" data-platform-target="windows" data-preserve-qs>Windows</a>
+        </nav>
+        <a class="guide-pdf-link" href="../../guides/Vistle-Windows-Setup.pdf" data-pdf-platform="windows">Download PDF</a>
+      </div>
+
+      <div class="guide-hero">
+        <h1>Let’s get Vistle running on Windows.</h1>
+        <p>A few quick steps to get started.</p>
+      </div>
+
+      <div class="guide-steps">
+        <!-- STEP 01 -->
+        <section class="step-card" aria-labelledby="winStep1">
+          <div class="step-card-head">
+            <span class="step-badge">STEP 01</span>
+            <h2 id="winStep1">Open the installer</h2>
+          </div>
+          <p class="step-copy">
+            Open the downloaded Vistle Setup file (<code data-win-filename>Vistle-Setup-0.2.1.exe</code>) from your <strong>Downloads</strong> folder.
+          </p>
+
+          <details class="guide-details">
+            <summary>Using the portable ZIP instead?</summary>
+            <p>
+              If you downloaded <code data-win-portable>Vistle-0.2.1-windows-portable.zip</code>, right-click the ZIP → <strong>Extract All…</strong> and extract the entire folder before opening <code>Vistle.exe</code>. Running it directly from inside an unextracted ZIP will fail.
+            </p>
+          </details>
+        </section>
+
+        <!-- STEP 02 -->
+        <section class="step-card" aria-labelledby="winStep2">
+          <div class="step-card-head">
+            <span class="step-badge">STEP 02</span>
+            <h2 id="winStep2">Review Windows SmartScreen</h2>
+          </div>
+          <p class="step-copy">
+            Vistle is currently an unsigned beta. Windows may display a reputation warning because it cannot verify the publisher.
+          </p>
+
+          <div class="nav-path" aria-label="Windows SmartScreen flow">
+            <span>More info</span>
+            <span>→</span>
+            <span>Review application details</span>
+            <span>→</span>
+            <span class="hl">Run anyway</span>
+          </div>
+
+          <div class="diagram-frame">
+            <span class="diagram-label">Diagram — Windows SmartScreen prompt (illustrative)</span>
+            <div class="diagram-box">
+              <p style="margin:0 0 8px;font-weight:700;font-size:15px;">Windows protected your PC</p>
+              <p style="margin:0 0 8px;font-size:13.5px;color:var(--muted);">
+                Microsoft Defender SmartScreen prevented an unrecognized app from starting.
+              </p>
+              <p style="margin:0 0 6px;font-size:13px;font-weight:700;color:var(--spruce);text-decoration:underline;">More info</p>
+              <p style="margin:0;font-size:12.5px;color:var(--muted);font-family:var(--mono);">
+                App: <span data-win-filename>Vistle-Setup-0.2.1.exe</span> · Publisher: Unknown publisher
+              </p>
+              <div class="diagram-actions">
+                <span class="diag-btn focus-ring">Run anyway</span>
+                <span class="diag-btn">Don’t run</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="step-copy" style="margin-bottom:10px;">
+            Only click <strong>Run anyway</strong> if you downloaded Vistle from the <a href="https://github.com/m-sannan/vistle/releases/tag/v0.2.1" target="_blank" rel="noopener noreferrer" data-release-notes>official GitHub release<span class="sr-only"> (opens in new tab)</span></a>, trust the developer, and accept the risk.
+          </p>
+
+          <details class="guide-details">
+            <summary>Verify your download checksum (optional)</summary>
+            <p>Run <code>certutil -hashfile &lt;file&gt; SHA256</code> in Command Prompt and compare with <code>SHA256SUMS.txt</code>:</p>
+            <ul>
+              <li>Installer: <code data-win-sha>2780a668d91e32e11da95e7eba6e76af0e4d862aafaa660e49a30290c1e801ad</code></li>
+            </ul>
+          </details>
+
+          <div class="warn-note">
+            If Windows Defender reports an actual threat, quarantines the file, or your organization’s policy blocks installation, <strong>stop</strong> and <a href="https://github.com/m-sannan/vistle/issues" target="_blank" rel="noopener noreferrer" data-support-link>seek assistance<span class="sr-only"> (opens in new tab)</span></a>.
+          </div>
+        </section>
+
+        <!-- STEP 03 -->
+        <section class="step-card" aria-labelledby="winStep3">
+          <div class="step-card-head">
+            <span class="step-badge">STEP 03</span>
+            <h2 id="winStep3">Complete installation</h2>
+          </div>
+          <p class="step-copy">Follow the Vistle Setup wizard (installs per-user without admin rights):</p>
+          <ol class="try-steps" style="margin-bottom:0;">
+            <li>Accept the MIT license agreement and click <strong>Next</strong>.</li>
+            <li>Choose optional tasks: <strong>Start Vistle when I sign in to Windows</strong> and <strong>Create a desktop shortcut</strong>.</li>
+            <li>Click <strong>Install</strong>, then keep <strong>Open Vistle now</strong> checked and click <strong>Finish</strong>. Vistle runs in your system tray.</li>
+          </ol>
+        </section>
+
+        <!-- STEP 04 -->
+        <section class="step-card" aria-labelledby="winStep4">
+          <div class="step-card-head">
+            <span class="step-badge">STEP 04</span>
+            <h2 id="winStep4">Check microphone access</h2>
+          </div>
+          <p class="step-copy">If Vistle cannot hear your microphone, check Windows microphone privacy settings:</p>
+
+          <div class="perm-grid">
+            <div class="perm-card">
+              <h3>Windows 11</h3>
+              <p><strong>Settings → Privacy &amp; security → Microphone</strong>: ensure <strong>Microphone access</strong>, <strong>Let apps access your microphone</strong>, and <strong>Let desktop apps access your microphone</strong> are <strong>On</strong>.</p>
+            </div>
+            <div class="perm-card">
+              <h3>Windows 10</h3>
+              <p><strong>Settings → Privacy → Microphone</strong>: ensure <strong>Allow apps to access your microphone</strong> and <strong>Allow desktop apps to access your microphone</strong> are <strong>On</strong>.</p>
+            </div>
+          </div>
+
+          <p class="note" style="margin-top:12px;font-size:13.5px;color:var(--muted);">
+            Note: Traditional desktop apps like Vistle share the master desktop apps switch and do not appear as individual per-app toggles.
+          </p>
+        </section>
+      </div>
+
+      <!-- FIRST VOICE COMMAND -->
+      <section class="try-section" aria-labelledby="tryHeading">
+        <h2 id="tryHeading">Give it a try.</h2>
+        <p class="step-copy">Pick one of the built-in examples inside Vistle to test your setup.</p>
+
+        <div class="try-grid">
+          <div class="try-card">
+            <h3>OPTION A — Hey Wispr</h3>
+            <p>For existing Wispr Flow users. Uses Flow’s default Windows hands-free shortcut <code>Ctrl + Win + Space</code>.</p>
+          </div>
+          <div class="try-card">
+            <h3>OPTION B — Capture this</h3>
+            <p>For everyone else. Uses <code>Win + Shift + S</code> to open the Windows screenshot interface.</p>
+          </div>
+        </div>
+
+        <ol class="try-steps">
+          <li><strong>Choose your phrase</strong> (or pick the Wispr / Screenshot preset).</li>
+          <li><strong>Record it three times</strong> using the Record button.</li>
+          <li><strong>Assign the corresponding shortcut</strong> and confirm it matches your target app.</li>
+          <li><strong>Test it</strong> with <strong>Continue to test → Start test</strong>, then save.</li>
+        </ol>
+
+        <p style="font-weight:700;font-size:17px;margin:0 0 18px;">You’re all set.</p>
+
+        <div class="help-box">
+          <span><strong>Something not working?</strong> Share your Windows version and mic details.</span>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a class="btn-ghost" href="https://github.com/m-sannan/vistle/issues" target="_blank" rel="noopener noreferrer" data-support-link>Get help on GitHub →<span class="sr-only"> (opens in new tab)</span></a>
+            <a class="btn-ghost" href="https://www.linkedin.com/in/mohammedsannan/" target="_blank" rel="noopener noreferrer" data-support-link>LinkedIn →<span class="sr-only"> (opens in new tab)</span></a>
+          </div>
+        </div>
+      </section>
+
+      <!-- TROUBLESHOOTING -->
+      <section aria-labelledby="faqWinHeading">
+        <h2 id="faqWinHeading" style="font-family:var(--serif);font-weight:500;font-size:30px;margin:0 0 8px;">Troubleshooting</h2>
+
+        <div class="faq-group-title">Windows</div>
+        <div class="faq-items">
+          <details>
+            <summary>I can’t see Run anyway.</summary>
+            <p>Click <strong>More info</strong> under the SmartScreen message first—<strong>Run anyway</strong> only appears after expanding More info (unless blocked by Smart App Control or organizational policy).</p>
+          </details>
+          <details>
+            <summary>Windows Defender reported a threat.</summary>
+            <p>Do not override an actual threat detection. Verify the file’s SHA-256 against <code>SHA256SUMS.txt</code> on GitHub and report the detection on <a href="https://github.com/m-sannan/vistle/issues" target="_blank" rel="noopener noreferrer" data-support-link>GitHub Issues<span class="sr-only"> (opens in new tab)</span></a>.</p>
+          </details>
+          <details>
+            <summary>Windows cannot verify the publisher.</summary>
+            <p>Expected during beta: the installer is not signed with an Authenticode certificate yet. Check the SHA-256 hash on GitHub before proceeding.</p>
+          </details>
+          <details>
+            <summary>The portable version won’t open.</summary>
+            <p>Extract the entire <code>.zip</code> folder first (right-click → Extract All) so <code>Vistle.exe</code> sits beside its <code>_internal</code> folder.</p>
+          </details>
+          <details>
+            <summary>My microphone isn’t working.</summary>
+            <p>Turn on <strong>Let desktop apps access your microphone</strong> under Windows Microphone privacy settings and check your default recording device.</p>
+          </details>
+          <details>
+            <summary>The shortcut isn’t triggering.</summary>
+            <p>Confirm the target app uses the exact shortcut assigned in Vistle (for Wispr Flow on Windows, <code>Ctrl + Win + Space</code>) and run <strong>Test</strong> in Vistle.</p>
+          </details>
+        </div>
+
+        <div class="faq-group-title">General</div>
+        <div class="faq-items">
+          <details>
+            <summary>Does Vistle need an internet connection?</summary>
+            <p>No. Phrase matching runs locally on your CPU without an internet connection.</p>
+          </details>
+          <details>
+            <summary>Is my voice uploaded anywhere?</summary>
+            <p>No. Audio is turned into numerical sound patterns (MFCCs) in memory and discarded immediately.</p>
+          </details>
+          <details>
+            <summary>Why does Vistle need microphone access?</summary>
+            <p>To listen for your enrolled phrase and notice when a dictation app releases the microphone.</p>
+          </details>
+          <details>
+            <summary>Why does the beta show security warnings?</summary>
+            <p>The beta is open source and hasn’t been signed with a paid code-signing certificate yet.</p>
+          </details>
+          <details>
+            <summary>How do I uninstall Vistle?</summary>
+            <p>Quit Vistle from the system tray, uninstall via <strong>Settings → Apps → Vistle</strong> (or delete the extracted portable folder), and optionally delete <code>%LOCALAPPDATA%\Vistle</code>.</p>
+          </details>
+          <details>
+            <summary>How do I report an issue?</summary>
+            <p>Open an issue on <a href="https://github.com/m-sannan/vistle/issues" target="_blank" rel="noopener noreferrer" data-support-link>GitHub<span class="sr-only"> (opens in new tab)</span></a> or message <a href="https://www.linkedin.com/in/mohammedsannan/" target="_blank" rel="noopener noreferrer" data-support-link>Mohammed Sannan on LinkedIn<span class="sr-only"> (opens in new tab)</span></a>.</p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer wrap">
+      <div class="footer-row">
+        <div class="footer-brand">
+          <img src="../../assets/vistle-mark.svg" alt="" width="20" height="20" />
+          <span>Vistle</span>
+        </div>
+        <div class="footer-links">
+          <a href="../../index.html" data-preserve-qs>Home</a>
+          <a href="../" data-preserve-qs>All install guides</a>
+          <a href="../../privacy.html" data-preserve-qs>Privacy</a>
+          <a href="../../terms.html" data-preserve-qs>Terms</a>
+        </div>
+      </div>
+      <p class="footer-disclaimer">
+        Built by <a class="footer-author" href="https://www.linkedin.com/in/mohammedsannan/" target="_blank" rel="noopener noreferrer">Mohammed Sannan<span class="sr-only"> (LinkedIn, opens in new tab)</span></a> · Independent open-source software. Not affiliated with Wispr Flow, Apple, or Microsoft.
+      </p>
+    </footer>
+
+    <script src="../../analytics.js" defer></script>
+    <script src="../install.js" defer></script>
+  </body>
+</html>

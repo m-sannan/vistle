@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Install Vistle on Mac — Setup Guide</title>
+    <meta name="theme-color" content="#ffffeb" />
+    <meta name="description" content="How to install Vistle on macOS 14+, handle the un-notarized beta prompt with Open Anyway, and allow Microphone and Accessibility permissions." />
+    <link rel="canonical" href="https://vistle.pages.dev/install/mac/" />
+    <link rel="icon" type="image/png" href="../../assets/favicon-32.png" />
+    <link rel="stylesheet" href="../../styles.css" />
+  </head>
+  <body data-guide-platform="mac" data-manifest-path="../../releases.json">
+    <header class="nav">
+      <div class="nav-inner">
+        <a class="brand" href="../../index.html" data-preserve-qs>
+          <img src="../../assets/vistle-mark.svg" alt="" width="24" height="24" />
+          <span>Vistle</span>
+          <span class="badge-tilt">Beta</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary">
+          <a href="../../index.html#download" data-preserve-qs>Downloads</a>
+          <a href="../windows/" data-preserve-qs>Windows guide</a>
+          <a class="nav-cta" href="../../index.html" data-preserve-qs>Back home</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap guide-main">
+      <div class="guide-top-row">
+        <nav class="guide-switcher" aria-label="Platform guide">
+          <a href="./" aria-current="page" data-platform-target="mac" data-preserve-qs>Mac</a>
+          <a href="../windows/" data-platform-target="windows" data-preserve-qs>Windows</a>
+        </nav>
+        <a class="guide-pdf-link" href="../../guides/Vistle-Mac-Setup.pdf" data-pdf-platform="mac">Download PDF</a>
+      </div>
+
+      <div class="guide-hero">
+        <h1>Let’s get Vistle running on your Mac.</h1>
+        <p>Everything you need to get started, without opening Terminal.</p>
+      </div>
+
+      <div class="guide-steps">
+        <!-- STEP 01 -->
+        <section class="step-card" aria-labelledby="macStep1">
+          <div class="step-card-head">
+            <span class="step-badge">STEP 01</span>
+            <h2 id="macStep1">Download and install</h2>
+          </div>
+          <p class="step-copy">Open the downloaded <code>.dmg</code> and drag Vistle into <strong>Applications</strong>.</p>
+
+          <div class="diagram-frame">
+            <span class="diagram-label">Diagram — Disk image window</span>
+            <div class="diagram-box" style="display:flex;align-items:center;justify-content:center;gap:24px;padding:24px 18px;">
+              <div style="text-align:center;">
+                <img src="../../assets/vistle-mark.svg" alt="Vistle app icon" width="48" height="48" style="margin:0 auto 6px;" />
+                <span style="font-size:13px;font-weight:700;">Vistle.app</span>
+              </div>
+              <span aria-hidden="true" style="font-size:24px;font-weight:700;color:var(--spruce);">→</span>
+              <div style="text-align:center;">
+                <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true" style="margin:0 auto 6px;display:block;">
+                  <rect x="4" y="10" width="40" height="30" rx="6" fill="#eae8dc" stroke="#1a1a1a" stroke-width="2" />
+                  <path d="M4 16h40" stroke="#1a1a1a" stroke-width="2" />
+                </svg>
+                <span style="font-size:13px;font-weight:700;">Applications</span>
+              </div>
+            </div>
+          </div>
+
+          <details class="guide-details">
+            <summary>Which Mac do I have?</summary>
+            <p>Click the <strong>Apple menu () → About This Mac</strong>:</p>
+            <ul>
+              <li><strong>Apple M1 / M2 / M3 / M4 chip</strong> → download <code data-mac-arm-filename>Vistle-0.2.1-Mac-Apple-Silicon.dmg</code></li>
+              <li><strong>Intel processor</strong> → download <code data-mac-intel-filename>Vistle-0.2.1-Mac-Intel.dmg</code></li>
+            </ul>
+          </details>
+        </section>
+
+        <!-- STEP 02 -->
+        <section class="step-card" aria-labelledby="macStep2">
+          <div class="step-card-head">
+            <span class="step-badge">STEP 02</span>
+            <h2 id="macStep2">Review the security message</h2>
+          </div>
+          <p class="step-copy">Double-click Vistle in Applications. Click <strong>Done</strong> to keep the app while you review the warning.</p>
+
+          <div class="diagram-frame">
+            <span class="diagram-label">Diagram — macOS security prompt (illustrative)</span>
+            <div class="diagram-box">
+              <p style="margin:0 0 8px;font-weight:700;font-size:15px;">“Vistle” Not Opened</p>
+              <p style="margin:0;font-size:13.5px;color:var(--muted);">
+                Apple could not verify “Vistle” is free of malware that may harm your Mac or compromise your privacy.
+              </p>
+              <div class="diagram-actions">
+                <span class="diag-btn">Move to Bin</span>
+                <span class="diag-btn focus-ring">Done</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="step-copy" style="margin-bottom:10px;">
+            This beta hasn’t been notarized by Apple, so macOS cannot verify that it is free of malware. Only continue if you downloaded Vistle from the <a href="https://github.com/m-sannan/vistle/releases/tag/v0.2.1" target="_blank" rel="noopener noreferrer" data-release-notes>official GitHub release<span class="sr-only"> (opens in new tab)</span></a>, trust the developer, and accept the risk.
+          </p>
+
+          <details class="guide-details">
+            <summary>Verify your download checksum (optional)</summary>
+            <p>Check your file against <code>SHA256SUMS.txt</code> on GitHub (or run <code>shasum -a 256 &lt;file&gt;</code> in Terminal):</p>
+            <ul>
+              <li>Apple Silicon: <code data-mac-arm-sha>c13455930abc4e1afae5bc82f3c85701506bbb7184329a6e6d4c5cb93dd55eb9</code></li>
+              <li>Intel Mac: <code data-mac-intel-sha>308c448fd8fc897a893f93af6dbb7a3c521752ec29748e4aaf67341962ae1646</code></li>
+            </ul>
+          </details>
+
+          <div class="warn-note">
+            If macOS reports known malware, says the app is damaged, or warns that it will harm your computer, <strong>stop</strong> and <a href="https://github.com/m-sannan/vistle/issues" target="_blank" rel="noopener noreferrer" data-support-link>contact support<span class="sr-only"> (opens in new tab)</span></a>.
+          </div>
+        </section>
+
+        <!-- STEP 03 -->
+        <section class="step-card" aria-labelledby="macStep3">
+          <div class="step-card-head">
+            <span class="step-badge">STEP 03</span>
+            <h2 id="macStep3">Open Vistle</h2>
+          </div>
+          <p class="step-copy">After trying to open Vistle from Applications, open <strong>Privacy &amp; Security</strong> and click <strong>Open Anyway</strong>.</p>
+
+          <div class="nav-path" aria-label="macOS settings path">
+            <span>Apple menu ()</span>
+            <span>→</span>
+            <span>System Settings</span>
+            <span>→</span>
+            <span>Privacy &amp; Security</span>
+            <span>→</span>
+            <span>Security</span>
+            <span>→</span>
+            <span class="hl">Open Anyway</span>
+          </div>
+
+          <div class="diagram-frame">
+            <span class="diagram-label">Diagram — System Settings → Privacy &amp; Security (illustrative)</span>
+            <div class="diagram-box" style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+              <span style="font-size:13.5px;color:var(--muted);flex:1 1 220px;">“Vistle” was blocked to protect your Mac.</span>
+              <span class="diag-btn focus-ring">Open Anyway</span>
+            </div>
+          </div>
+
+          <p class="step-copy" style="margin-bottom:0;">
+            Enter your Mac password or Touch ID when prompted, then confirm <strong>Open Anyway</strong>. Per <a href="https://support.apple.com/en-us/102445" target="_blank" rel="noopener noreferrer">Apple’s guide<span class="sr-only"> (opens in new tab)</span></a>, the button stays visible for about an hour after you try opening the app.
+          </p>
+        </section>
+
+        <!-- STEP 04 -->
+        <section class="step-card" aria-labelledby="macStep4">
+          <div class="step-card-head">
+            <span class="step-badge">STEP 04</span>
+            <h2 id="macStep4">Enable permissions</h2>
+          </div>
+          <p class="step-copy">Allow both permissions under <strong>System Settings → Privacy &amp; Security</strong>. Reopen Vistle if prompted.</p>
+
+          <div class="perm-grid">
+            <div class="perm-card">
+              <h3>Microphone</h3>
+              <p>Allows Vistle to recognise your chosen phrase.</p>
+            </div>
+            <div class="perm-card">
+              <h3>Accessibility</h3>
+              <p>Allows Vistle to press your assigned keyboard shortcut.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- FIRST VOICE COMMAND -->
+      <section class="try-section" aria-labelledby="tryHeading">
+        <h2 id="tryHeading">Give it a try.</h2>
+        <p class="step-copy">Pick one of the built-in examples inside Vistle to test your setup.</p>
+
+        <div class="try-grid">
+          <div class="try-card">
+            <h3>OPTION A — Hey Wispr</h3>
+            <p>For existing Wispr Flow users. In <strong>Flow → Settings → Shortcuts</strong>, set Hands-free to <code>Control + Option + Space</code> so it matches Vistle’s Mac preset.</p>
+          </div>
+          <div class="try-card">
+            <h3>OPTION B — Capture this</h3>
+            <p>For everyone else. Uses <code>Command + Shift + 5</code> to open the macOS screenshot interface.</p>
+          </div>
+        </div>
+
+        <ol class="try-steps">
+          <li><strong>Choose your phrase</strong> (or pick the Wispr / Screenshot preset).</li>
+          <li><strong>Record it three times</strong> using the Record button.</li>
+          <li><strong>Assign the corresponding shortcut</strong> and confirm it matches your target app.</li>
+          <li><strong>Test it</strong> with <strong>Continue to test → Start test</strong>, then save.</li>
+        </ol>
+
+        <p style="font-weight:700;font-size:17px;margin:0 0 18px;">You’re all set.</p>
+
+        <div class="help-box">
+          <span><strong>Something not working?</strong> Share your macOS version and mic details.</span>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a class="btn-ghost" href="https://github.com/m-sannan/vistle/issues" target="_blank" rel="noopener noreferrer" data-support-link>Get help on GitHub →<span class="sr-only"> (opens in new tab)</span></a>
+            <a class="btn-ghost" href="https://www.linkedin.com/in/mohammedsannan/" target="_blank" rel="noopener noreferrer" data-support-link>LinkedIn →<span class="sr-only"> (opens in new tab)</span></a>
+          </div>
+        </div>
+      </section>
+
+      <!-- TROUBLESHOOTING -->
+      <section aria-labelledby="faqMacHeading">
+        <h2 id="faqMacHeading" style="font-family:var(--serif);font-weight:500;font-size:30px;margin:0 0 8px;">Troubleshooting</h2>
+
+        <div class="faq-group-title">Mac</div>
+        <div class="faq-items">
+          <details>
+            <summary>I can’t find Open Anyway.</summary>
+            <p>Open Vistle from <strong>Applications</strong> again, click <strong>Done</strong>, and immediately open <strong>System Settings → Privacy &amp; Security → Security</strong>. Apple only shows the button for about an hour after an attempted launch.</p>
+          </details>
+          <details>
+            <summary>I downloaded the wrong Mac version.</summary>
+            <p>Check <strong>Apple menu → About This Mac</strong>. Apple M-series chips need the Apple Silicon <code>.dmg</code>; Intel Macs need the Intel <code>.dmg</code>.</p>
+          </details>
+          <details>
+            <summary>Vistle isn’t appearing under Accessibility.</summary>
+            <p>Open Vistle once, or click the <strong>+</strong> button at the bottom of <strong>Privacy &amp; Security → Accessibility</strong> and select Vistle from <strong>Applications</strong>.</p>
+          </details>
+          <details>
+            <summary>My microphone isn’t detecting anything.</summary>
+            <p>Confirm Vistle is enabled under <strong>Privacy &amp; Security → Microphone</strong>, then check the selected input device in Vistle’s settings.</p>
+          </details>
+          <details>
+            <summary>Vistle recognises my phrase but the shortcut doesn’t run.</summary>
+            <p>macOS silently drops key presses without Accessibility permission. Enable Vistle in <strong>Privacy &amp; Security → Accessibility</strong>, quit Vistle, and reopen it. For Wispr Flow, confirm Flow’s Hands-free shortcut is <code>Control + Option + Space</code>.</p>
+          </details>
+          <details>
+            <summary>I’m using a work or school Mac.</summary>
+            <p>Managed devices may block un-notarized apps or Accessibility permissions via MDM policy. Contact your IT administrator if Open Anyway is disabled.</p>
+          </details>
+        </div>
+
+        <div class="faq-group-title">General</div>
+        <div class="faq-items">
+          <details>
+            <summary>Does Vistle need an internet connection?</summary>
+            <p>No. Phrase matching runs locally on your CPU without an internet connection.</p>
+          </details>
+          <details>
+            <summary>Is my voice uploaded anywhere?</summary>
+            <p>No. Audio is turned into numerical sound patterns (MFCCs) in memory and discarded immediately.</p>
+          </details>
+          <details>
+            <summary>Why does Vistle need microphone access?</summary>
+            <p>To listen for your enrolled phrase and notice when a dictation app releases the microphone.</p>
+          </details>
+          <details>
+            <summary>Why does the beta show security warnings?</summary>
+            <p>The beta is open source and hasn’t been notarized with a paid Apple Developer certificate yet.</p>
+          </details>
+          <details>
+            <summary>How do I uninstall Vistle?</summary>
+            <p>Quit Vistle from the menu bar, drag Vistle from Applications to the Trash, and optionally delete <code>~/Library/Application Support/Vistle</code>.</p>
+          </details>
+          <details>
+            <summary>How do I report an issue?</summary>
+            <p>Open an issue on <a href="https://github.com/m-sannan/vistle/issues" target="_blank" rel="noopener noreferrer" data-support-link>GitHub<span class="sr-only"> (opens in new tab)</span></a> or message <a href="https://www.linkedin.com/in/mohammedsannan/" target="_blank" rel="noopener noreferrer" data-support-link>Mohammed Sannan on LinkedIn<span class="sr-only"> (opens in new tab)</span></a>.</p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer wrap">
+      <div class="footer-row">
+        <div class="footer-brand">
+          <img src="../../assets/vistle-mark.svg" alt="" width="20" height="20" />
+          <span>Vistle</span>
+        </div>
+        <div class="footer-links">
+          <a href="../../index.html" data-preserve-qs>Home</a>
+          <a href="../" data-preserve-qs>All install guides</a>
+          <a href="../../privacy.html" data-preserve-qs>Privacy</a>
+          <a href="../../terms.html" data-preserve-qs>Terms</a>
+        </div>
+      </div>
+      <p class="footer-disclaimer">
+        Built by <a class="footer-author" href="https://www.linkedin.com/in/mohammedsannan/" target="_blank" rel="noopener noreferrer">Mohammed Sannan<span class="sr-only"> (LinkedIn, opens in new tab)</span></a> · Independent open-source software. Not affiliated with Wispr Flow, Apple, or Microsoft.
+      </p>
+    </footer>
+
+    <script src="../../analytics.js" defer></script>
+    <script src="../install.js" defer></script>
+  </body>
+</html>

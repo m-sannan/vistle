@@ -21,6 +21,7 @@ Read this file at the start of any new chat to pick up with full context.
   - [#7](https://github.com/m-sannan/vistle/pull/7) (`1805480`) — Promoted `06-editorial` design into `site/`, self-hosted 5 variable WOFF2 fonts, tightened CSP (`script-src 'self'`), added `Buy me a vistle ↗`, updated legal pages, pruned 4 unused legacy images
   - [#8](https://github.com/m-sannan/vistle/pull/8) (`b58bb3b`) — Moved `Mohammed Sannan` out of footer nav list into bottom attribution line across `index.html`, `privacy.html`, and `terms.html`
 - **All old local preview servers stopped** (ports `4173`, `4180`, `4190` are closed; test directly on https://vistle.pages.dev/).
+- **Installation guides & onboarding (`feature/installation-guides`):** Added `/install/`, `/install/mac/`, `/install/windows/`, 1-page printable PDFs (`/guides/Vistle-Mac-Setup.pdf`, `/guides/Vistle-Windows-Setup.pdf`), per-platform homepage help links, and a dismissible post-download assistance panel.
 - **Desktop app & release binaries** were **not** modified by the website PRs.
 - **Earlier design explorations** remain archived under `site-concepts/` (`01-premium` through `06-editorial`) for reference.
 

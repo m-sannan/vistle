@@ -148,6 +148,10 @@ export const SECONDARY_EVENTS = new Set([
   'donation_click',
   'checksum_expand',
   'installation_guide_open',
+  'installation_pdf_download',
+  'installation_platform_select',
+  'installation_troubleshooting_open',
+  'installation_support_click',
   'privacy_page_view',
   'terms_page_view',
 ]);

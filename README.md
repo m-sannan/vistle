@@ -6,7 +6,7 @@
 
 Teach Vistle a short phrase and choose a keyboard shortcut. Say “Hey Wispr” to start dictation in Wispr Flow, or use a phrase of your own to open a launcher or take a screenshot.
 
-**[Download Vistle v0.2.0](https://github.com/m-sannan/vistle/releases/tag/v0.2.0)** · [All builds, including previews](https://github.com/m-sannan/vistle/releases)
+**[Website & demo](https://vistle.pages.dev/)** · **[Download Vistle v0.2.1](https://github.com/m-sannan/vistle/releases/tag/v0.2.1)** · [All builds, including previews](https://github.com/m-sannan/vistle/releases)
 
 ## Download
 
@@ -14,9 +14,9 @@ The table below describes builds from this branch. Check the release tag before 
 
 | | |
 |---|---|
-| Windows 10/11 | `VistleSetup-<version>.exe` (installer) or the portable `.zip` |
-| Mac, Apple Silicon | `Vistle-<version>-mac-arm64-beta-unsigned.dmg`, **unsigned beta** |
-| Mac, Intel | `Vistle-<version>-mac-intel-beta-unsigned.dmg`, **unsigned beta** |
+| Windows 10/11 | `Vistle-Setup-<version>.exe` (installer) or `Vistle-<version>-windows-portable.zip` |
+| Mac, Apple Silicon | `Vistle-<version>-Mac-Apple-Silicon.dmg`, **unsigned beta** |
+| Mac, Intel | `Vistle-<version>-Mac-Intel.dmg`, **unsigned beta** |
 
 Mac builds need macOS 14 Sonoma or later.
 
@@ -36,7 +36,7 @@ For releases that include a `SHA256SUMS.txt` file or a GitHub build attestation,
   The two values must match exactly (upper or lower case doesn't matter). If they don't, delete the file and download it again from the releases page.
 
 ### Install on Windows
-1. Run `VistleSetup-<version>.exe`.
+1. Run `Vistle-Setup-<version>.exe`.
 2. The build isn't code-signed yet. If SmartScreen says "Windows protected your PC", click **More info → Run anyway**.
 3. Optionally tick "Start Vistle when I sign in". Vistle lives in the system tray.
 4. Select **Set up my first shortcut** and follow the steps below.

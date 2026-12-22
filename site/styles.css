@@ -573,6 +573,9 @@ h2 {
 /* Footer */
 .footer { padding-block: 24px 48px; border-top: 1px solid var(--border); display: grid; gap: 12px; font-size: 13px; color: var(--muted); }
 .footer-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.footer-grid { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px 24px; }
+.footer-col-left { display: grid; gap: 6px; }
+.footer-col-right { display: grid; gap: 6px; justify-items: end; text-align: right; }
 .footer-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ink); }
 .footer-links { display: flex; flex-wrap: wrap; gap: 20px; }
 .footer-links a { text-decoration: none; }
@@ -589,6 +592,7 @@ h2 {
   .os-btn { min-height: 44px; min-width: 48px; }
   .scene-tab, .replay-btn { min-height: 44px; }
   .dl-alt a, .footer-links a { min-height: 44px; display: inline-flex; align-items: center; }
+  .footer-col-right { justify-items: start; text-align: left; }
   .kb-deck { padding: 12px 12px 18px; gap: 8px; }
   .keycap { min-width: 58px; height: 58px; }
   .keycap-wide { min-width: 98px; }

@@ -4,7 +4,13 @@ on:
   push:
     branches: [main, release-installers]
     tags: ["v*"]
+    paths-ignore:
+      - 'site/**'
+      - 'README.md'
   pull_request:
+    paths-ignore:
+      - 'site/**'
+      - 'README.md'
   workflow_dispatch:
     inputs:
       apple_silicon_only:

@@ -6,7 +6,7 @@
 
 Teach Vistle a short phrase and choose a keyboard shortcut. Say “Hey Wispr” to start dictation in Wispr Flow, or use a phrase of your own to open a launcher or take a screenshot.
 
-**[Website & demo](https://vistle.pages.dev/)** · **[Download Vistle v0.2.1](https://github.com/m-sannan/vistle/releases/tag/v0.2.1)** · [All builds, including previews](https://github.com/m-sannan/vistle/releases)
+**[Website & demo](https://vistle.pages.dev/)** · **[Download Vistle v0.2.2](https://github.com/m-sannan/vistle/releases/tag/v0.2.2)** · [All builds, including previews](https://github.com/m-sannan/vistle/releases)
 
 ## Download
 

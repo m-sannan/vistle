@@ -193,9 +193,7 @@
       .join('');
   }
 
-  function captureKeys(e) {
-    if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) return;
-    e.preventDefault();
+  function shortcutSpec(e) {
     const parts = [];
     if (e.ctrlKey) parts.push('ctrl');
     if (e.altKey) parts.push('alt');
@@ -209,15 +207,7 @@
     else if (CODE_MAP[c]) key = CODE_MAP[c];
     else if (/^(Control|Alt|Shift|Meta|OS)/.test(c) || ['Control', 'Alt', 'Shift', 'Meta'].includes(e.key))
       key = '';
-    if (key === null) {
-      toast('Vistle can’t press that key yet.');
-      return;
-    }
-    if (key) parts.push(key);
-    if (key) {
-      e.target.value = parts.join('+');
-      e.target.dispatchEvent(new Event('input'));
-    }
+    return key ? [...parts, key].join('+') : key;
   }
 
   const $ = (id) => document.getElementById(id);
@@ -470,7 +460,7 @@
        ? 'Flow’s default Fn+Space cannot be sent reliably on Mac. In Wispr Flow → Settings → Shortcuts, map Hands-free to Control + Option + Space to match this shortcut. '
        : 'In Wispr Flow, set Hands-free to the same shortcut. '
      : ''
- }Use a shortcut that already works. Type keys joined by + or press a key combination.</small></article>`,
+ }Use a shortcut that already works. You can also type keys joined by +.</small></article>`,
       1,
       '<div class="line">' +
         button('back', first ? 'Back' : 'Cancel') +
@@ -518,10 +508,7 @@
     });
   }
   function attachKeys() {
-    $('hotkey').onkeydown = (e) => {
-      if ((e.ctrlKey || e.altKey || e.metaKey) && !['Control', 'Alt', 'Shift', 'Meta'].includes(e.key))
-        captureKeys(e);
-    };
+    window.attachShortcutRecorder($('hotkey'), { api, check, keys, shortcutSpec, message });
   }
   function permissions() {
     const row = (id, key, h, p, done) =>
@@ -932,7 +919,7 @@
       `<div class="line"><h2>Edit shortcut</h2>${button('back', 'Cancel')}</div>
  <form><label>Name<input id="name" maxlength="60" value="${esc(p.name)}"></label>
  <div class="line"><div class="quote">“${esc(p.phrase)}”</div>${button('retrain', 'Record again', 'muted')}</div>
- ${p.action_type === 'hotkey' ? '<label>Keys Vistle presses<input id="hotkey" maxlength="80" value="' + esc(p.hotkey_spec) + '"></label><small>Type keys joined by + or press a key combination.</small>' : ''}
+ ${p.action_type === 'hotkey' ? '<label>Keys Vistle presses<input id="hotkey" maxlength="80" value="' + esc(p.hotkey_spec) + '"></label><small>You can also type keys joined by +.</small>' : ''}
  <div class="line">${button('delete', 'Delete shortcut', 'danger')}${primary('saveKeys', 'Save changes')}</div></form>`,
     );
     if ($('hotkey')) attachKeys();

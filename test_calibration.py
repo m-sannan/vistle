@@ -1128,6 +1128,72 @@ def _():
 
 # ---------------------------------------------------------------- runner
 
+@case("CAL-23", "Record and confirm keys in setup and editing without firing voice triggers")
+def _():
+    rig, api, settings = _ui_rig()
+    from playwright.sync_api import sync_playwright
+    api.setup_draft(dict(key="custom", name="Search", spoken="Look here", hotkey="ctrl+space"))
+    with sync_playwright() as pw:
+        browser, page, errors = _open_page(pw, api)
+        try:
+            def start():
+                page.click("#recordShortcut")
+                page.wait_for_function("document.querySelector('#shortcutHint')?.textContent.includes('together')")
+                assert rig.engine.is_calibrating
+                assert not api.start_enrollment()["ok"]
+
+            def stopped():
+                page.wait_for_selector("#recordShortcut:enabled")
+                assert not rig.engine.is_calibrating
+
+            page.set_viewport_size({"width": 860, "height": 590})
+            start()
+            page.keyboard.press("Shift+p")
+            assert page.input_value("#hotkey") == "ctrl+space"
+            assert page.locator("#shortcutKeys kbd").count() == 2
+            page.click("#retryShortcut")
+            page.keyboard.press("Control+Shift+k")
+            page.keyboard.press("Escape")
+            stopped()
+            assert page.input_value("#hotkey") == "ctrl+space"
+            start()
+            page.keyboard.press("Shift+p")
+            page.click("#useShortcut")
+            stopped()
+            assert page.input_value("#hotkey") == "shift+p"
+            assert page.locator("#keyPreview kbd").count() == 2
+            start()
+            page.evaluate("window.dispatchEvent(new Event('blur'))")
+            stopped()
+            page.click("#back")
+            page.wait_for_selector("#begin")
+            add_trigger(name="Search", spoken="Find it")
+            rig._reload()
+            page.reload()
+            page.click(".edit")
+            page.set_viewport_size({"width": 380, "height": 600})
+            page.emulate_media(color_scheme="dark")
+            start()
+            page.keyboard.press("Control+Shift+Space")
+            assert page.locator("dialog").evaluate("d => d.scrollWidth <= d.clientWidth")
+            page.click("#useShortcut")
+            stopped()
+            assert page.input_value("#hotkey") == "ctrl+shift+space"
+            page.fill("#hotkey", "alt+k")
+            page.click("#saveKeys")
+            page.wait_for_selector(".tile")
+            assert VistleConfig.load().phrases[0].hotkey_spec == "alt+k"
+            assert not errors, errors
+            token = api.begin_shortcut()["token"]
+            api.end_shortcut(token - 1)
+            assert rig.engine.is_calibrating
+            api._hide()
+            assert not rig.engine.is_calibrating
+        finally:
+            browser.close()
+            rig.engine.stop()
+
+
 def main():
     passed = failed = skipped = 0
     print("=" * 70)

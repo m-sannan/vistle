@@ -237,6 +237,7 @@ export function classifyReleaseAssetPlatform(assetName) {
     if (n.includes('apple-silicon') || n.includes('arm64')) return 'mac-arm64';
     if (n.includes('intel') || n.includes('x64') || n.includes('x86_64')) return 'mac-intel';
   }
+  if (n === 'vistle-windows-x64.exe') return 'windows-installer';
   if (n.endsWith('.exe') && (n.includes('setup') || n.includes('installer'))) {
     return 'windows-installer';
   }

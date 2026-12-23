@@ -48,6 +48,34 @@ class VistleApi:
         self._hidden = self._taking = False
         self._timeout = None
         self._generation = 0
+        self._shortcut_timer = None
+        self._shortcut_generation = 0
+
+    def begin_shortcut(self):
+        """Suspend voice matching only. Keyboard events stay in the focused dialog."""
+        with self._lock:
+            engine = self._settings.engine
+            if (self._hidden or self._taking or self._shortcut_timer or self._settings.calibration.active
+                    or (engine and engine.is_calibrating)):
+                return {"ok": False, "error": "Finish the current recording or test first."}
+            if engine:
+                engine.suspend_for_calibration()
+            self._shortcut_generation += 1
+            token = self._shortcut_generation
+            # Recover even if the webview stops responding.
+            self._shortcut_timer = threading.Timer(60, self.end_shortcut, args=(token,))
+            self._shortcut_timer.daemon = True
+            self._shortcut_timer.start()
+            return {"ok": True, "token": token}
+
+    def end_shortcut(self, token):
+        with self._lock:
+            if self._shortcut_timer and token == self._shortcut_generation:
+                self._shortcut_timer.cancel()
+                self._shortcut_timer = None
+                if self._settings.engine:
+                    self._settings.engine.resume_after_calibration()
+            return {"ok": True}
 
     def list_phrases(self):
         return self._settings.list_phrases()
@@ -66,7 +94,7 @@ class VistleApi:
 
     def set_listening(self, on):
         with self._lock:
-            if self._taking or self._settings.calibration.active:
+            if self._shortcut_timer or self._taking or self._settings.calibration.active:
                 return {"ok": False, "error": "Finish the recording or test first."}
             return self._settings.set_listening(bool(on))
 
@@ -137,7 +165,7 @@ class VistleApi:
 
     def start_enrollment(self):
         with self._lock:
-            if self._settings.calibration.active or self._hidden:
+            if self._shortcut_timer or self._settings.calibration.active or self._hidden:
                 return {"ok": False, "error": "Finish the current test first."}
             if self._enrollment.session.is_recording:
                 return self._enrollment.start_enrollment()
@@ -221,7 +249,7 @@ class VistleApi:
         from vistle.config import PhraseConfig, VistleConfig
         with self._lock:
             session = self._enrollment.session
-            if self._hidden or self._taking or not session.is_complete:
+            if self._shortcut_timer or self._hidden or self._taking or not session.is_complete:
                 return {"ok": False, "error": "Finish all three recordings before testing."}
             draft = PhraseConfig(name="New shortcut", phrase=spoken,
                                  threshold=self._enrollment._calibrated_threshold or 2.85)
@@ -234,6 +262,7 @@ class VistleApi:
     def _hide(self):
         with self._lock:
             self._hidden = True
+            self.end_shortcut(self._shortcut_generation)
             self.cancel_sample()
             self.cancel_calibration()
 
@@ -260,7 +289,7 @@ class VistleApi:
     # Test my trigger. A dry run: the engine is suspended and no keys are pressed.
     def start_calibration(self, phrase_id):
         with self._lock:
-            if self._hidden or self._taking:
+            if self._shortcut_timer or self._hidden or self._taking:
                 return {"ok": False, "error": "Finish recording first."}
             return self._settings.start_calibration(phrase_id)
 

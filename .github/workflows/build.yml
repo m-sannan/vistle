@@ -7,10 +7,6 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
-      publish_022:
-        description: Publish v0.2.2 from main after all platform checks
-        type: boolean
-        default: false
       apple_silicon_only:
         description: Skip the Intel Mac build
         type: boolean
@@ -314,14 +310,8 @@ jobs:
 
   release:
     name: Publish GitHub Release
-    if: >-
-      startsWith(github.ref, 'refs/tags/v') ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
-       github.repository == 'm-sannan/vistle' && github.actor == 'm-sannan' &&
-       inputs.publish_022 && !inputs.retry_arm64 && !inputs.apple_silicon_only)
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: [harness-linux, windows, macos]
-    env:
-      VISTLE_RELEASE_EVENT: ${{ github.event_name }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -332,7 +322,6 @@ jobs:
       - name: Check tag matches version
         run: |
           version="$(python3 -c "import vistle; print(vistle.__version__)")"
-          if [ "${VISTLE_RELEASE_EVENT:-}" = workflow_dispatch ]; then GITHUB_REF_NAME=v0.2.2; fi
           echo "Tag: $GITHUB_REF_NAME  vistle.__version__: $version"
           if [ "$GITHUB_REF_NAME" != "v$version" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match vistle.__version__ ($version). Expected v$version."
@@ -351,7 +340,6 @@ jobs:
           (cd release && sha256sum -- *) > SHA256SUMS.txt
           mv SHA256SUMS.txt release/
           cat release/SHA256SUMS.txt
-          stat --format='%n %s bytes' release/*
           (cd release && sha256sum --check --strict SHA256SUMS.txt)
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v2
@@ -361,8 +349,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ "$VISTLE_RELEASE_EVENT" = workflow_dispatch ]; then GITHUB_REF_NAME=v0.2.2; fi
-          gh release create "$GITHUB_REF_NAME" --target "$GITHUB_SHA" \
+          gh release create "$GITHUB_REF_NAME" \
             --title "Vistle $GITHUB_REF_NAME" \
             --notes-file packaging/RELEASE_NOTES.md \
             --latest \

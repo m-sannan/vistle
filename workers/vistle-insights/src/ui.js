@@ -457,9 +457,10 @@ export function renderDashboardHtml() {
             '<p><strong>' + h.source_system + ' (' + h.observed_date + '):</strong> ' + h.notes + '</p>'
           ).join('');
           el('healthBox').innerHTML =
-            '<p>Last sync error: <strong>' + (r.meta.last_github_error ? r.meta.last_github_error.message : 'None') + '</strong></p>' +
+            '<p>GitHub sync: <strong id="syncHealth"></strong></p>' +
             '<p class="note">Limitations: GPC/DNT users and ad blockers are not counted; origin checks do not guarantee human-only counts; free-tier D1 limits apply.</p>' +
             histHtml;
+          el('syncHealth').textContent = r.meta.last_github_error ? r.meta.last_github_error.message : (r.meta.last_github_sync_utc ? 'Successful' : 'Pending');
         }
 
         async function load() {
@@ -493,9 +494,16 @@ export function renderDashboardHtml() {
         el('csvBtn').addEventListener('click', () => { window.location.href = '/api/export.csv?' + queryString(); });
         el('syncBtn').addEventListener('click', async () => {
           el('syncBtn').disabled = true;
-          await fetch('/api/sync', { method: 'POST', credentials: 'same-origin' });
-          el('syncBtn').disabled = false;
-          load();
+          try {
+            const response = await fetch('/api/sync', { method: 'POST', credentials: 'same-origin' });
+            const result = await response.json();
+            await load();
+            if (!response.ok || !result.ok) alert('GitHub sync failed. Check Analytics Health for details.');
+          } catch {
+            alert('Could not confirm the sync. Refresh the dashboard to check its status.');
+          } finally {
+            el('syncBtn').disabled = false;
+          }
         });
 
         ['genPlatform', 'genCommunity', 'genCampaign', 'genType', 'genLabel'].forEach((id) => {

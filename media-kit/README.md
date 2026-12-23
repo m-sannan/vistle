@@ -10,12 +10,13 @@ https://github.com/m-sannan/vistle
 
 ## Choosing a file
 
-* Logo contains the scalable SVG and a 1024 x 1024 PNG for slides, video editors and social profiles. Keep the white whistle and black background together.
+* Logo contains the scalable SVG and a 1024 x 1024 PNG for slides, video editors and social profiles. For video overlays, use vistle-white-transparent.png (2048 x 2048). The white whistle and sound marks show up best on dark footage.
 * Social contains the square launch graphic, 1200 x 630 and 1280 x 640 link previews, and a 1600 x 1000 Reddit card.
 * Icons contains the Windows and Mac app icons and browser favicons.
 
 ## Individual files
 
+* [Transparent white logo for video](vistle-white-transparent.png)
 * [vistle-mark.svg](../assets/brand/vistle-mark.svg)
 * [vistle-mark-1024.png](../assets/brand/vistle-mark-1024.png)
 * [vistle.ico](../assets/brand/vistle.ico)

@@ -1,23 +1,23 @@
-**Vistle Beta (0.2.1 Beta 1)** — Say a short phrase you teach it, and Vistle presses the keyboard shortcut you picked.
+**Vistle Beta (0.2.2 Beta 1)** — Say a short phrase you teach it, and Vistle presses the keyboard shortcut you picked.
 
 Voice matching runs locally on your computer. Raw microphone audio is discarded after processing. Wispr Flow is separate software and must be installed and configured separately.
 
-## What's new in 0.2.1 Beta 1
+## What's new in 0.2.2 Beta 1
 
-- **Clearer states & About view:** Distinct listening, paused, testing (no keys pressed), mic unavailable, and permission denied indicators in the app, plus **About → Build details** for support.
-- **Mac Wispr Flow guidance:** Explains how to map Flow's Hands-free shortcut to `Control + Option + Space` when `Fn + Space` cannot be sent reliably.
-- **Soundalike feedback & test coverage:** Adds the Windows beta issue template, paired soundalike retest guidance, and the `CAL-BATCH` regression check. Matching sensitivity is unchanged.
-- **Friendly installer names:** Uses `Vistle-Setup-0.2.1.exe`, `Vistle-0.2.1-Mac-Apple-Silicon.dmg`, and `Vistle-0.2.1-Mac-Intel.dmg` while preserving existing AppId, bundle ID, and data folders.
-- **Packaging fix:** Guards optional SciPy `array_api_compat` hidden imports in `Vistle.spec` so builds succeed cleanly across SciPy versions.
+Choose **Record shortcut** when setting up or editing a phrase. Press the keys together, check the preview, then choose **Use shortcut**. You can now record combinations like Shift + P. Manual entry is still available.
+
+- Choose **Try again** to record another combination. Press Esc to cancel without changing the original shortcut.
+- Vistle pauses voice triggers during capture. Switching away cancels recording. Some operating system shortcuts can still run, so type those manually.
+- On Windows, exit Vistle from the tray and run the new installer over your existing copy. Your saved phrases and voice templates stay in place.
 
 ## Downloads
 
 | Platform | File | Status |
 | --- | --- | --- |
-| Windows 10/11 (x64) | `Vistle-Setup-0.2.1.exe` | Unsigned beta |
-| Windows portable (x64) | `Vistle-0.2.1-windows-portable.zip` | Unsigned beta |
-| Mac · Apple Silicon (M1–M4) | `Vistle-0.2.1-Mac-Apple-Silicon.dmg` | Unsigned / not notarized beta |
-| Mac · Intel (`x86_64`) | `Vistle-0.2.1-Mac-Intel.dmg` | Unsigned / not notarized beta |
+| Windows 10/11 (x64) | `Vistle-Setup-0.2.2.exe` | Unsigned beta |
+| Windows portable (x64) | `Vistle-0.2.2-windows-portable.zip` | Unsigned beta |
+| Mac · Apple Silicon (M1–M4) | `Vistle-0.2.2-Mac-Apple-Silicon.dmg` | Unsigned / not notarized beta |
+| Mac · Intel (`x86_64`) | `Vistle-0.2.2-Mac-Intel.dmg` | Unsigned / not notarized beta |
 
 **Verify your download:** Compare your file's SHA-256 hash against `SHA256SUMS.txt` attached below:
 - Windows: `certutil -hashfile <file> SHA256`

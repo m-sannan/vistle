@@ -421,7 +421,9 @@ export async function buildDashboardReport(db, params) {
       bounds,
       collection_start_utc: firstEventRow?.min_hour ? `${firstEventRow.min_hour}:00:00Z` : null,
       last_github_sync_utc: latestSyncRow?.finished_at || null,
-      last_github_error: latestSyncErrorRow ? { at: latestSyncErrorRow.finished_at, message: latestSyncErrorRow.error_message } : null,
+      last_github_error: latestSyncErrorRow && (!latestSyncRow || latestSyncErrorRow.id > latestSyncRow.id)
+        ? { at: latestSyncErrorRow.finished_at, message: latestSyncErrorRow.error_message }
+        : null,
       releases: releases.map((r) => r.release_tag),
     },
     overview,
